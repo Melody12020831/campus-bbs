@@ -1,0 +1,38 @@
+# 依赖
+node_modules/
+__pycache__/
+*.pyc
+target/
+*.class
+
+# 构建产物
+dist/
+build/
+out/
+*.jar
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+
+# 环境和密钥(重要!)
+.env
+.env.local
+*.key
+*.pem
+secrets/
+
+# 日志
+*.log
+logs/
+
+# 数据库
+*.db
+*.sqlite
+
+# 临时
+tmp/
+temp/
