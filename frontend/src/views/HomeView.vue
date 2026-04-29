@@ -1,7 +1,6 @@
 <template>
-  <div><h1>Latest Posts</h1><PostList /></div>
+  <section class="home-view">
+    <h1>Campus BBS Clean MVP</h1>
+    <p>Skeleton ready. MVP features start after Gate 4 approval.</p>
+  </section>
 </template>
-
-<script setup>
-import PostList from "../components/PostList.vue";
-</script>
