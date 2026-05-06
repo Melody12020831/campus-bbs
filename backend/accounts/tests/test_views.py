@@ -1,0 +1,126 @@
+import pytest
+from django.contrib.auth import get_user_model
+from rest_framework import status
+
+User = get_user_model()
+
+@pytest.mark.django_db
+class TestRegister:
+    def test_register_success(self, api_client):
+        data = {
+            "student_id": "2024001",
+            "username": "2024001",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+            "department": "Computer Science",
+            "enrollment_year": 2024,
+        }
+        response = api_client.post("/api/auth/register/", data)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["code"] == 0
+        assert User.objects.filter(student_id="2024001").exists()
+
+    def test_register_password_mismatch(self, api_client):
+        data = {
+            "student_id": "2024001",
+            "username": "2024001",
+            "password": "securepass123",
+            "password_confirm": "different",
+        }
+        response = api_client.post("/api/auth/register/", data)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["code"] == 1001
+
+    def test_register_duplicate_student_id(self, api_client, create_user):
+        create_user(student_id="2024001")
+        data = {
+            "student_id": "2024001",
+            "username": "2024001_new",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        response = api_client.post("/api/auth/register/", data)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+@pytest.mark.django_db
+class TestLogin:
+    def test_login_returns_tokens(self, api_client, create_user):
+        create_user(student_id="2024001", password="testpass123")
+        response = api_client.post("/api/auth/login/", {
+            "username": "2024001",
+            "password": "testpass123",
+        })
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["code"] == 0
+        assert "access" in response.data["data"]
+        assert "refresh" in response.data["data"]
+
+    def test_login_wrong_password(self, api_client, create_user):
+        create_user(student_id="2024001", password="testpass123")
+        response = api_client.post("/api/auth/login/", {
+            "username": "2024001",
+            "password": "wrong",
+        })
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        assert response.data["code"] == 2001
+
+@pytest.mark.django_db
+class TestProfile:
+    def test_get_profile_authenticated(self, authenticated_client):
+        client, user = authenticated_client
+        response = client.get("/api/auth/me/")
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["code"] == 0
+        assert response.data["data"]["student_id"] == user.student_id
+
+    def test_get_profile_unauthenticated(self, api_client):
+        response = api_client.get("/api/auth/me/")
+        # DRF 默认的未认证拦截，暂未自定义统一异常处理，因此只测状态码
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+@pytest.mark.django_db
+class TestAccountExtras:
+    def test_update_profile(self, authenticated_client):
+        client, user = authenticated_client
+        response = client.put("/api/auth/me/", {"nickname": "NewName", "signature": "Hello World"})
+        assert response.status_code == 200
+        assert response.data["data"]["nickname"] == "NewName"
+
+    def test_change_password_success(self, authenticated_client):
+        client, user = authenticated_client
+        response = client.post("/api/auth/change-password/", {
+            "old_password": "testpass123",
+            "new_password": "newsecurepass123"
+        })
+        assert response.status_code == 200
+        assert response.data["message"] == "密码修改成功"
+
+    def test_ban_user_as_admin(self, api_client, create_user):
+        admin = create_user(username="admin_user", student_id="ADMIN001", is_staff=True)
+        target = create_user(username="bad_user", student_id="BAD001")
+        api_client.force_authenticate(user=admin)
+        
+        # 确保使用 pk 并且 URL 拼接正确
+        response = api_client.post(f"/api/auth/ban/{target.pk}/", {
+            "reason": "违规发言",
+            "expires_at": "2026-12-31T23:59:59Z"
+        })
+        
+        # 如果这里失败了，说明 status 不是 200，你会看到具体的错误响应
+        assert response.status_code == 200, f"Expected 200 but got {response.status_code}. Response: {response.data}"
+        
+        from accounts.models import BanRecord
+        # 检查记录是否真的存在
+        assert BanRecord.objects.filter(user=target, is_active=True).exists()
+    def test_upload_avatar(self, authenticated_client):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        client, user = authenticated_client
+        
+        # 构造一个极小的测试图片
+        small_gif = b'\x47\x49\x46\x38\x39\x61\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;'
+        uploaded_file = SimpleUploadedFile('small.gif', small_gif, content_type='image/gif')
+        
+        response = client.put("/api/auth/me/", {"avatar": uploaded_file}, format='multipart')
+        assert response.status_code == 200
+        user.refresh_from_db()
+        assert user.avatar is not None
