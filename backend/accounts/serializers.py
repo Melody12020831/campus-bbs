@@ -28,3 +28,16 @@ class RegisterSerializer(serializers.ModelSerializer):
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(required=True)
     new_password = serializers.CharField(required=True, min_length=8)
+
+
+from .models import BanRecord
+
+class BanRecordSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BanRecord
+        fields = ('id', 'user', 'moderator', 'reason', 'expires_at', 'is_active', 'created_at')
+        read_only_fields = ('id', 'user', 'moderator', 'created_at') # 用户和执行人通常不可更改
+
+    def update(self, instance, validated_data):
+        # 当管理员手动将 is_active 设为 False 时，即视为解禁
+        return super().update(instance, validated_data)

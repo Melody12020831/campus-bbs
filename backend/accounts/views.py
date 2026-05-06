@@ -1,10 +1,10 @@
 from django.contrib.auth import get_user_model
-from rest_framework import views, permissions, status
+from rest_framework import views, permissions, generics, status
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.throttling import ScopedRateThrottle
 
 # 导入你自己的工具和序列化器
-from .serializers import RegisterSerializer, UserSerializer, ChangePasswordSerializer
+from .serializers import RegisterSerializer, UserSerializer, ChangePasswordSerializer, BanRecordSerializer
 from campus_bbs.utils import format_response
 
 from .models import BanRecord 
@@ -95,3 +95,26 @@ class BanUserView(views.APIView):
         except User.DoesNotExist:
             # 明确返回 404 状态码，方便调试
             return format_response(code=3001, message="用户不存在", status=status.HTTP_404_NOT_FOUND)
+
+
+
+class BanRecordDetailView(generics.RetrieveUpdateAPIView):
+    """
+    查看或修改单条封禁记录 (用于解禁)
+    """
+    queryset = BanRecord.objects.all()
+    serializer_class = BanRecordSerializer
+    permission_classes = [permissions.IsAdminUser] # 仅限管理员操作
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        
+        if serializer.is_valid():
+            self.perform_update(serializer)
+            # 适配统一响应格式
+            message = "解禁成功" if not serializer.data['is_active'] else "封禁记录已更新"
+            return format_response(data=serializer.data, message=message)
+        
+        return format_response(code=1001, message="参数错误", data=serializer.errors)
