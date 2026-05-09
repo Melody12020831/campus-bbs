@@ -1,3 +1,101 @@
-from django.shortcuts import render
+from rest_framework import permissions, status, viewsets
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.views import APIView
 
-# Create your views here.
+from campus_bbs.utils import format_response
+
+from .models import Favorite, Like
+from .serializers import FavoriteSerializer, LikeSerializer
+
+
+class StandardPageNumberPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+    def get_paginated_response(self, data):
+        return format_response(
+            data={
+                "count": self.page.paginator.count,
+                "next": self.get_next_link(),
+                "previous": self.get_previous_link(),
+                "results": data,
+            },
+        )
+
+
+class LikeToggleView(APIView):
+    """点赞/取消点赞切换"""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = LikeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = request.user
+        content_type = serializer.validated_data["content_type"]
+        target_id = serializer.validated_data["target_id"]
+
+        like, created = Like.objects.get_or_create(
+            user=user,
+            content_type=content_type,
+            object_id=target_id,
+        )
+
+        if not created:
+            like.delete()
+
+        like_count = Like.objects.filter(
+            content_type=content_type,
+            object_id=target_id,
+        ).count()
+
+        return format_response(
+            data={"liked": created, "like_count": like_count},
+            message="点赞成功" if created else "已取消点赞",
+            status=status.HTTP_200_OK,
+        )
+
+
+class FavoriteViewSet(viewsets.ModelViewSet):
+    """收藏管理：列表 / 添加 / 删除"""
+
+    serializer_class = FavoriteSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = StandardPageNumberPagination
+    http_method_names = ["get", "post", "delete", "head", "options"]
+
+    def get_queryset(self):
+        return (
+            Favorite.objects.filter(user=self.request.user)
+            .select_related("post")
+            .order_by("-created_at")
+        )
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        post = serializer.validated_data["post"]
+        _, created = Favorite.objects.get_or_create(user=request.user, post=post)
+
+        if not created:
+            return format_response(code=1001, message="已经收藏过了")
+
+        return format_response(
+            data=FavoriteSerializer(
+                Favorite.objects.select_related("post").get(user=request.user, post=post)
+            ).data,
+            message="收藏成功",
+            status=status.HTTP_201_CREATED,
+        )
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        return format_response(data=self.get_serializer(instance).data)
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        instance.delete()
+        return format_response(message="已取消收藏")
