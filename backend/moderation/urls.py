@@ -23,4 +23,8 @@ urlpatterns = [
     path("posts/<int:post_id>/feature/", views.AdminPostFeatureView.as_view(), name="admin-post-feature"),
     path("comments/", views.AdminCommentListView.as_view(), name="admin-comment-list"),
     path("comments/<int:comment_id>/", views.AdminCommentDeleteView.as_view(), name="admin-comment-delete"),
+    # 板块管理
+    path("boards/", views.AdminBoardListView.as_view(), name="admin-board-list"),
+    path("boards/<slug:slug>/", views.AdminBoardDetailView.as_view(), name="admin-board-detail"),
+    path("boards/<slug:slug>/moderator/", views.AdminAssignModeratorView.as_view(), name="admin-board-moderator"),
 ]

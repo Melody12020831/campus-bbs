@@ -12,7 +12,8 @@ from rest_framework import generics, status, views
 
 from accounts.models import BanRecord
 from campus_bbs.utils import format_response
-from posts.models import Comment, Post
+from posts.models import Board, Comment, Post
+from posts.serializers import BoardSerializer
 
 from .permissions import IsAdminOrModerator
 from .serializers import (
@@ -21,6 +22,7 @@ from .serializers import (
     AdminCommentListSerializer,
     AdminPostListSerializer,
     AdminUserListSerializer,
+    AssignModeratorSerializer,
     ChangeRoleSerializer,
     ToggleFeatureSerializer,
     TogglePinSerializer,
@@ -424,3 +426,105 @@ class AdminCommentDeleteView(views.APIView):
         comment = get_object_or_404(Comment, pk=comment_id)
         comment.delete()
         return format_response(message=f"回帖 #{comment_id} 已删除")
+
+
+# ============================================================
+# 板块管理
+# ============================================================
+
+
+class AdminBoardListView(generics.ListCreateAPIView):
+    """
+    管理员获取板块列表 / 创建板块。
+
+    HTTP GET /api/admin/boards/      → 板块列表
+    HTTP POST /api/admin/boards/     → 创建板块（需提供 name, slug）
+    """
+    queryset = Board.objects.all().select_related("parent", "moderator")
+    permission_classes = [IsAdminOrModerator]
+    pagination_class = None
+
+    def get_serializer_class(self):
+        return BoardSerializer
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = BoardSerializer(queryset, many=True)
+        return format_response(data=serializer.data)
+
+    def create(self, request, *args, **kwargs):
+        serializer = BoardSerializer(data=request.data)
+        if not serializer.is_valid():
+            return format_response(code=1001, message="参数错误", data=serializer.errors,
+                                   status=status.HTTP_400_BAD_REQUEST)
+        self.perform_create(serializer)
+        return format_response(data=serializer.data, message="板块创建成功",
+                               status=status.HTTP_201_CREATED)
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+
+class AdminBoardDetailView(views.APIView):
+    """
+    管理员更新 / 删除板块。
+
+    HTTP PUT /api/admin/boards/{slug}/    → 更新板块
+    HTTP DELETE /api/admin/boards/{slug}/ → 删除板块
+
+    参数:
+        slug: 板块标识
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def put(self, request, slug):
+        board = get_object_or_404(Board, slug=slug)
+        serializer = BoardSerializer(board, data=request.data)
+        if not serializer.is_valid():
+            return format_response(code=1001, message="参数错误", data=serializer.errors,
+                                   status=status.HTTP_400_BAD_REQUEST)
+        serializer.save()
+        return format_response(data=serializer.data, message="板块更新成功")
+
+    def delete(self, request, slug):
+        board = get_object_or_404(Board, slug=slug)
+        board.delete()
+        return format_response(message=f"板块 '{slug}' 已删除")
+
+
+class AdminAssignModeratorView(views.APIView):
+    """
+    任命/撤换版主。
+
+    HTTP PATCH /api/admin/boards/{slug}/moderator/
+
+    参数:
+        slug: 板块标识
+    请求体:
+        moderator_id: 版主用户 ID（不传或 null 则撤换版主）
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def patch(self, request, slug):
+        board = get_object_or_404(Board, slug=slug)
+        serializer = AssignModeratorSerializer(data=request.data)
+        if not serializer.is_valid():
+            return format_response(code=1001, message="参数错误", data=serializer.errors,
+                                   status=status.HTTP_400_BAD_REQUEST)
+
+        moderator_id = serializer.validated_data.get("moderator_id")
+        if moderator_id:
+            moderator = get_object_or_404(User, pk=moderator_id)
+            board.moderator = moderator
+            board.save(update_fields=["moderator"])
+            return format_response(
+                data={"slug": board.slug, "moderator": moderator.username},
+                message=f"已任命 {moderator.username} 为 '{board.name}' 版主",
+            )
+        else:
+            board.moderator = None
+            board.save(update_fields=["moderator"])
+            return format_response(
+                data={"slug": board.slug, "moderator": None},
+                message=f"已撤换 '{board.name}' 的版主",
+            )

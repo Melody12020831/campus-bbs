@@ -217,3 +217,13 @@ class ToggleFeatureSerializer(serializers.Serializer):
         is_featured: true=加精，false=取消加精
     """
     is_featured = serializers.BooleanField(required=True)
+
+
+class AssignModeratorSerializer(serializers.Serializer):
+    """
+    任命/撤换版主的请求参数校验。
+
+    字段说明：
+        moderator_id: 版主用户 ID，设为 null 则撤换版主
+    """
+    moderator_id = serializers.IntegerField(required=False, allow_null=True, help_text="版主用户 ID，不传或 null 则撤换版主")
