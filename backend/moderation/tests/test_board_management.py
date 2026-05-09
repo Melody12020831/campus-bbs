@@ -79,6 +79,23 @@ class TestAdminBoardList:
         assert response.status_code == status.HTTP_201_CREATED
         assert Board.objects.filter(slug="new-board").exists()
 
+    def test_normal_user_cannot_create_board(self, api_client, create_user):
+        """
+        验证：普通用户无法创建板块。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        normal = create_user(student_id="NORM_BD1", username="normal_bd1", role="user")
+        api_client.force_authenticate(user=normal)
+        response = api_client.post(
+            "/api/admin/boards/",
+            {"name": "违规板块", "slug": "bad-board"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
     def test_create_board_duplicate_slug(self, api_client, admin_user, sample_board):
         """
         验证：创建重复 slug 的板块会失败。
@@ -147,6 +164,31 @@ class TestAdminBoardDetail:
         response = api_client.delete("/api/admin/boards/nonexistent/")
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+    def test_unauthenticated_cannot_delete_board(self, api_client, sample_board):
+        """
+        验证：未登录用户无法删除板块。
+
+        参数:
+            api_client: API 测试客户端
+            sample_board: 测试板块夹具
+        """
+        response = api_client.delete(f"/api/admin/boards/{sample_board.slug}/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_delete_board(self, api_client, create_user, sample_board):
+        """
+        验证：普通用户无法删除板块。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+            sample_board: 测试板块夹具
+        """
+        normal = create_user(student_id="NORM_BD2", username="normal_bd2", role="user")
+        api_client.force_authenticate(user=normal)
+        response = api_client.delete(f"/api/admin/boards/{sample_board.slug}/")
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
 
 @pytest.mark.django_db
 class TestAdminAssignModerator:
@@ -213,3 +255,34 @@ class TestAdminAssignModerator:
             format="json",
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_unauthenticated_cannot_assign_moderator(self, api_client, sample_board):
+        """
+        验证：未登录用户不能任命版主。
+
+        参数:
+            api_client: API 测试客户端
+            sample_board: 测试板块夹具
+        """
+        response = api_client.patch(
+            f"/api/admin/boards/{sample_board.slug}/moderator/",
+            {"moderator_id": 1},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_assign_moderator_nonexistent_board(self, api_client, admin_user):
+        """
+        验证：任命不存在的板块的版主返回 404。
+
+        参数:
+            api_client: API 测试客户端
+            admin_user: 管理员夹具
+        """
+        api_client.force_authenticate(user=admin_user)
+        response = api_client.patch(
+            "/api/admin/boards/nonexistent/moderator/",
+            {"moderator_id": 1},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_404_NOT_FOUND

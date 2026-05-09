@@ -27,4 +27,6 @@ urlpatterns = [
     path("boards/", views.AdminBoardListView.as_view(), name="admin-board-list"),
     path("boards/<slug:slug>/", views.AdminBoardDetailView.as_view(), name="admin-board-detail"),
     path("boards/<slug:slug>/moderator/", views.AdminAssignModeratorView.as_view(), name="admin-board-moderator"),
+    # 审计日志
+    path("audit-logs/", views.AdminAuditLogListView.as_view(), name="admin-audit-log-list"),
 ]

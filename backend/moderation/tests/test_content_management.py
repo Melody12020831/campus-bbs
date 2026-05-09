@@ -178,6 +178,31 @@ class TestAdminPostDelete:
         response = api_client.delete("/api/admin/posts/99999/")
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+    def test_unauthenticated_cannot_delete_post(self, api_client, sample_post):
+        """
+        验证：未登录用户无法删除帖子。
+
+        参数:
+            api_client: API 测试客户端
+            sample_post: 测试帖子夹具
+        """
+        response = api_client.delete(f"/api/admin/posts/{sample_post.id}/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_delete_post(self, api_client, create_user, sample_post):
+        """
+        验证：普通用户无法删除帖子。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+            sample_post: 测试帖子夹具
+        """
+        normal = create_user(student_id="NORM_CT2", username="normal_ct2", role="user")
+        api_client.force_authenticate(user=normal)
+        response = api_client.delete(f"/api/admin/posts/{sample_post.id}/")
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
 
 @pytest.mark.django_db
 class TestAdminPostPin:
@@ -240,6 +265,37 @@ class TestAdminPostPin:
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
+    def test_unauthenticated_cannot_pin(self, api_client, sample_post):
+        """
+        验证：未登录用户无法置顶帖子。
+
+        参数:
+            api_client: API 测试客户端
+            sample_post: 测试帖子夹具
+        """
+        response = api_client.patch(
+            f"/api/admin/posts/{sample_post.id}/pin/",
+            {"is_pinned": True}, format="json",
+        )
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_pin(self, api_client, create_user, sample_post):
+        """
+        验证：普通用户无法置顶帖子。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+            sample_post: 测试帖子夹具
+        """
+        normal = create_user(student_id="NORM_CT3", username="normal_ct3", role="user")
+        api_client.force_authenticate(user=normal)
+        response = api_client.patch(
+            f"/api/admin/posts/{sample_post.id}/pin/",
+            {"is_pinned": True}, format="json",
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
 
 @pytest.mark.django_db
 class TestAdminPostFeature:
@@ -285,6 +341,54 @@ class TestAdminPostFeature:
         sample_post.refresh_from_db()
         assert sample_post.is_featured is False
 
+    def test_unauthenticated_cannot_feature(self, api_client, sample_post):
+        """
+        验证：未登录用户无法加精帖子。
+
+        参数:
+            api_client: API 测试客户端
+            sample_post: 测试帖子夹具
+        """
+        response = api_client.patch(
+            f"/api/admin/posts/{sample_post.id}/feature/",
+            {"is_featured": True}, format="json",
+        )
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_feature(self, api_client, create_user, sample_post):
+        """
+        验证：普通用户无法加精帖子。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+            sample_post: 测试帖子夹具
+        """
+        normal = create_user(student_id="NORM_CT4", username="normal_ct4", role="user")
+        api_client.force_authenticate(user=normal)
+        response = api_client.patch(
+            f"/api/admin/posts/{sample_post.id}/feature/",
+            {"is_featured": True}, format="json",
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_feature_invalid_params(self, api_client, admin_user, sample_post):
+        """
+        验证：加精接口参数错误返回 400。
+
+        参数:
+            api_client: API 测试客户端
+            admin_user: 管理员夹具
+            sample_post: 测试帖子夹具
+        """
+        api_client.force_authenticate(user=admin_user)
+        response = api_client.patch(
+            f"/api/admin/posts/{sample_post.id}/feature/",
+            {"is_featured": "not_a_bool"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
 
 @pytest.mark.django_db
 class TestAdminCommentList:
@@ -327,6 +431,29 @@ class TestAdminCommentList:
         assert "测试回帖内容" in bodies
         assert "另一个回帖" not in bodies
 
+    def test_unauthenticated_cannot_list_comments(self, api_client):
+        """
+        验证：未登录用户无法查看回帖列表。
+
+        参数:
+            api_client: API 测试客户端
+        """
+        response = api_client.get("/api/admin/comments/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_list_comments(self, api_client, create_user):
+        """
+        验证：普通用户无法查看回帖列表。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        normal = create_user(student_id="NORM_CT5", username="normal_ct5", role="user")
+        api_client.force_authenticate(user=normal)
+        response = api_client.get("/api/admin/comments/")
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
 
 @pytest.mark.django_db
 class TestAdminCommentDelete:
@@ -358,3 +485,28 @@ class TestAdminCommentDelete:
         api_client.force_authenticate(user=admin_user)
         response = api_client.delete("/api/admin/comments/99999/")
         assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_unauthenticated_cannot_delete_comment(self, api_client, sample_comment):
+        """
+        验证：未登录用户无法删除回帖。
+
+        参数:
+            api_client: API 测试客户端
+            sample_comment: 测试回帖夹具
+        """
+        response = api_client.delete(f"/api/admin/comments/{sample_comment.id}/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_delete_comment(self, api_client, create_user, sample_comment):
+        """
+        验证：普通用户无法删除回帖。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+            sample_comment: 测试回帖夹具
+        """
+        normal = create_user(student_id="NORM_CT6", username="normal_ct6", role="user")
+        api_client.force_authenticate(user=normal)
+        response = api_client.delete(f"/api/admin/comments/{sample_comment.id}/")
+        assert response.status_code == status.HTTP_403_FORBIDDEN

@@ -12,9 +12,11 @@ from rest_framework import generics, status, views
 
 from accounts.models import BanRecord
 from campus_bbs.utils import format_response
+from moderation.models import AuditLog
 from posts.models import Board, Comment, Post
 from posts.serializers import BoardSerializer
 
+from .mixins import log_audit
 from .permissions import IsAdminOrModerator
 from .serializers import (
     AdminBanRecordSerializer,
@@ -23,6 +25,7 @@ from .serializers import (
     AdminPostListSerializer,
     AdminUserListSerializer,
     AssignModeratorSerializer,
+    AuditLogListSerializer,
     ChangeRoleSerializer,
     ToggleFeatureSerializer,
     TogglePinSerializer,
@@ -149,8 +152,14 @@ class ChangeRoleView(views.APIView):
                 code=1001, message="参数错误", data=serializer.errors,
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        old_role = user.role
         user.role = serializer.validated_data["role"]
         user.save(update_fields=["role"])
+        log_audit(
+            request, action="change_role", target_type="user",
+            target_id=user.id,
+            detail={"old_role": old_role, "new_role": user.role},
+        )
         return format_response(
             data={"id": user.id, "username": user.username, "role": user.role},
             message=f"用户角色已变更为 {dict(User.ROLE_CHOICES).get(user.role, user.role)}",
@@ -238,6 +247,11 @@ class AdminBanUserView(views.APIView):
                 "expires_at": serializer.validated_data["expires_at"],
             },
         )
+        log_audit(
+            request, action="ban_user", target_type="user",
+            target_id=target_user.id,
+            detail={"reason": serializer.validated_data["reason"]},
+        )
         return format_response(
             message=f"用户 {target_user.username} 已封禁",
         )
@@ -267,6 +281,10 @@ class AdminUnbanView(views.APIView):
         record = get_object_or_404(BanRecord, pk=record_id)
         record.is_active = False
         record.save(update_fields=["is_active"])
+        log_audit(
+            request, action="unban_user", target_type="user",
+            target_id=record.user_id,
+        )
         return format_response(
             data={"id": record.id, "is_active": False},
             message="解禁成功",
@@ -324,7 +342,14 @@ class AdminPostDeleteView(views.APIView):
 
     def delete(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
+        post_title = post.title
+        post_id_val = post.id
         post.delete()
+        log_audit(
+            request, action="delete_post", target_type="post",
+            target_id=post_id_val,
+            detail={"title": post_title},
+        )
         return format_response(message=f"帖子 #{post_id} 已删除")
 
 
@@ -349,6 +374,11 @@ class AdminPostPinView(views.APIView):
                                    status=status.HTTP_400_BAD_REQUEST)
         post.is_pinned = serializer.validated_data["is_pinned"]
         post.save(update_fields=["is_pinned"])
+        log_audit(
+            request, action="pin_post" if post.is_pinned else "unpin_post",
+            target_type="post", target_id=post.id,
+            detail={"title": post.title, "is_pinned": post.is_pinned},
+        )
         action = "已置顶" if post.is_pinned else "已取消置顶"
         return format_response(
             data={"id": post.id, "title": post.title, "is_pinned": post.is_pinned},
@@ -377,6 +407,11 @@ class AdminPostFeatureView(views.APIView):
                                    status=status.HTTP_400_BAD_REQUEST)
         post.is_featured = serializer.validated_data["is_featured"]
         post.save(update_fields=["is_featured"])
+        log_audit(
+            request, action="feature_post" if post.is_featured else "unfeature_post",
+            target_type="post", target_id=post.id,
+            detail={"title": post.title, "is_featured": post.is_featured},
+        )
         action = "已加精" if post.is_featured else "已取消加精"
         return format_response(
             data={"id": post.id, "title": post.title, "is_featured": post.is_featured},
@@ -425,6 +460,10 @@ class AdminCommentDeleteView(views.APIView):
     def delete(self, request, comment_id):
         comment = get_object_or_404(Comment, pk=comment_id)
         comment.delete()
+        log_audit(
+            request, action="delete_comment", target_type="comment",
+            target_id=comment_id,
+        )
         return format_response(message=f"回帖 #{comment_id} 已删除")
 
 
@@ -488,7 +527,14 @@ class AdminBoardDetailView(views.APIView):
 
     def delete(self, request, slug):
         board = get_object_or_404(Board, slug=slug)
+        board_id = board.id
+        board_name = board.name
         board.delete()
+        log_audit(
+            request, action="delete_board", target_type="board",
+            target_id=board_id,
+            detail={"slug": slug, "name": board_name},
+        )
         return format_response(message=f"板块 '{slug}' 已删除")
 
 
@@ -517,6 +563,11 @@ class AdminAssignModeratorView(views.APIView):
             moderator = get_object_or_404(User, pk=moderator_id)
             board.moderator = moderator
             board.save(update_fields=["moderator"])
+            log_audit(
+                request, action="assign_moderator", target_type="board",
+                target_id=board.id,
+                detail={"slug": board.slug, "moderator_id": moderator.id, "moderator": moderator.username},
+            )
             return format_response(
                 data={"slug": board.slug, "moderator": moderator.username},
                 message=f"已任命 {moderator.username} 为 '{board.name}' 版主",
@@ -524,7 +575,47 @@ class AdminAssignModeratorView(views.APIView):
         else:
             board.moderator = None
             board.save(update_fields=["moderator"])
+            log_audit(
+                request, action="remove_moderator", target_type="board",
+                target_id=board.id,
+                detail={"slug": board.slug},
+            )
             return format_response(
                 data={"slug": board.slug, "moderator": None},
                 message=f"已撤换 '{board.name}' 的版主",
             )
+
+
+class AdminAuditLogListView(generics.ListAPIView):
+    """
+    管理员查看审计日志列表。
+
+    HTTP GET /api/admin/audit-logs/
+
+    查询参数:
+        action: 按操作类型筛选
+        operator: 按操作人 ID 筛选
+        target_type: 按对象类型筛选
+    """
+    queryset = AuditLog.objects.all().select_related("operator").order_by("-created_at")
+    serializer_class = AuditLogListSerializer
+    permission_classes = [IsAdminOrModerator]
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        action = self.request.query_params.get("action", "").strip()
+        if action:
+            queryset = queryset.filter(action=action)
+        operator = self.request.query_params.get("operator", "").strip()
+        if operator:
+            queryset = queryset.filter(operator_id=operator)
+        target_type = self.request.query_params.get("target_type", "").strip()
+        if target_type:
+            queryset = queryset.filter(target_type=target_type)
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(queryset, many=True)
+        return format_response(data=serializer.data)

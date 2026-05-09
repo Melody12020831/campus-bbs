@@ -155,6 +155,32 @@ class TestAdminUserDetail:
         response = api_client.get("/api/admin/users/99999/")
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+    def test_unauthenticated_cannot_view_detail(self, api_client, create_user):
+        """
+        验证：未登录用户无法查看用户详情。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        target = create_user(student_id="T004", username="target4")
+        response = api_client.get(f"/api/admin/users/{target.id}/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_view_detail(self, api_client, create_user):
+        """
+        验证：普通用户无法查看用户详情。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        normal = create_user(student_id="NORM01", username="normal", role="user")
+        target = create_user(student_id="T005", username="target5")
+        api_client.force_authenticate(user=normal)
+        response = api_client.get(f"/api/admin/users/{target.id}/")
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
 
 @pytest.mark.django_db
 class TestChangeRole:
@@ -198,6 +224,101 @@ class TestChangeRole:
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
+    def test_unauthenticated_cannot_change_role(self, api_client, create_user):
+        """
+        验证：未登录用户无法变更角色。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        target = create_user(student_id="T006", username="target6")
+        response = api_client.patch(
+            f"/api/admin/users/{target.id}/role/",
+            {"role": "moderator"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_change_role(self, api_client, create_user):
+        """
+        验证：普通用户无法变更角色。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        normal = create_user(student_id="NORM02", username="normal2", role="user")
+        target = create_user(student_id="T007", username="target7")
+        api_client.force_authenticate(user=normal)
+        response = api_client.patch(
+            f"/api/admin/users/{target.id}/role/",
+            {"role": "moderator"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+class TestUserBanHistory:
+    """测试封禁历史查询"""
+
+    def test_admin_can_view_ban_history(self, api_client, create_user):
+        from accounts.models import BanRecord
+        admin = create_user(student_id="ADM30", username="history_admin", role="admin", is_staff=True)
+        target = create_user(student_id="B003", username="history_user")
+        BanRecord.objects.create(
+            user=target, moderator=admin, reason="违规1",
+            expires_at="2026-12-31T23:59:59Z",
+        )
+        BanRecord.objects.create(
+            user=target, moderator=admin, reason="违规2",
+            expires_at="2026-12-31T23:59:59Z",
+        )
+        api_client.force_authenticate(user=admin)
+        response = api_client.get(f"/api/admin/users/{target.id}/ban-history/")
+        assert response.status_code == 200
+        assert response.data["data"]["count"] == 2
+
+    def test_unauthenticated_cannot_view_ban_history(self, api_client, create_user):
+        """
+        验证：未登录用户无法查看封禁历史。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        target = create_user(student_id="T008", username="target8")
+        response = api_client.get(f"/api/admin/users/{target.id}/ban-history/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_view_ban_history(self, api_client, create_user):
+        """
+        验证：普通用户无法查看封禁历史。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        normal = create_user(student_id="NORM03", username="normal3", role="user")
+        target = create_user(student_id="T009", username="target9")
+        api_client.force_authenticate(user=normal)
+        response = api_client.get(f"/api/admin/users/{target.id}/ban-history/")
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_ban_history_nonexistent_user(self, api_client, create_user):
+        """
+        验证：查看不存在的用户的封禁历史返回 404。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        admin = create_user(student_id="ADM31", username="history_admin2", role="admin", is_staff=True)
+        api_client.force_authenticate(user=admin)
+        response = api_client.get("/api/admin/users/99999/ban-history/")
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
 
 @pytest.mark.django_db
 class TestAdminBan:
@@ -224,6 +345,58 @@ class TestAdminBan:
         assert response.status_code == 200
         assert BanRecord.objects.filter(user=target, is_active=True).exists()
 
+    def test_unauthenticated_cannot_ban(self, api_client, create_user):
+        """
+        验证：未登录用户无法封禁用户。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        target = create_user(student_id="B004", username="target_ban")
+        response = api_client.post(
+            f"/api/admin/users/{target.id}/ban/",
+            {"reason": "违规", "expires_at": "2026-12-31T23:59:59Z"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_ban(self, api_client, create_user):
+        """
+        验证：普通用户无法封禁用户。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        normal = create_user(student_id="NORM04", username="normal4", role="user")
+        target = create_user(student_id="B005", username="target_ban2")
+        api_client.force_authenticate(user=normal)
+        response = api_client.post(
+            f"/api/admin/users/{target.id}/ban/",
+            {"reason": "违规", "expires_at": "2026-12-31T23:59:59Z"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_ban_missing_reason(self, api_client, create_user):
+        """
+        验证：封禁时缺少 reason 参数返回 400。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        admin = create_user(student_id="ADM22", username="ban_admin2", role="admin", is_staff=True)
+        target = create_user(student_id="B006", username="target_ban3")
+        api_client.force_authenticate(user=admin)
+        response = api_client.post(
+            f"/api/admin/users/{target.id}/ban/",
+            {"expires_at": "2026-12-31T23:59:59Z"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
     def test_admin_can_unban(self, api_client, create_user):
         """
         验证：管理员可以解禁用户。
@@ -249,32 +422,53 @@ class TestAdminBan:
         record.refresh_from_db()
         assert record.is_active is False
 
-
-@pytest.mark.django_db
-class TestBanHistory:
-    """测试封禁历史查询"""
-
-    def test_admin_can_view_ban_history(self, api_client, create_user):
+    def test_unauthenticated_cannot_unban(self, api_client, create_user):
         """
-        验证：管理员可以查看用户的封禁历史。
+        验证：未登录用户无法解禁。
 
         参数:
             api_client: API 测试客户端
             create_user: 创建用户夹具
         """
         from accounts.models import BanRecord
+        admin = create_user(student_id="ADM23", username="unban_admin2", role="admin", is_staff=True)
+        target = create_user(student_id="B007", username="target_unban")
+        record = BanRecord.objects.create(
+            user=target, moderator=admin, reason="test",
+            expires_at="2026-12-31T23:59:59Z", is_active=True,
+        )
+        response = api_client.patch(f"/api/admin/ban-records/{record.id}/unban/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
-        admin = create_user(student_id="ADM30", username="history_admin", role="admin", is_staff=True)
-        target = create_user(student_id="B003", username="history_user")
-        BanRecord.objects.create(
-            user=target, moderator=admin, reason="违规1",
-            expires_at="2026-12-31T23:59:59Z",
+    def test_normal_user_cannot_unban(self, api_client, create_user):
+        """
+        验证：普通用户无法解禁。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        from accounts.models import BanRecord
+        admin = create_user(student_id="ADM24", username="unban_admin3", role="admin", is_staff=True)
+        normal = create_user(student_id="NORM05", username="normal5", role="user")
+        target = create_user(student_id="B008", username="target_unban2")
+        record = BanRecord.objects.create(
+            user=target, moderator=admin, reason="test",
+            expires_at="2026-12-31T23:59:59Z", is_active=True,
         )
-        BanRecord.objects.create(
-            user=target, moderator=admin, reason="违规2",
-            expires_at="2026-12-31T23:59:59Z",
-        )
+        api_client.force_authenticate(user=normal)
+        response = api_client.patch(f"/api/admin/ban-records/{record.id}/unban/")
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_unban_nonexistent_record(self, api_client, create_user):
+        """
+        验证：解禁不存在的封禁记录返回 404。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+        """
+        admin = create_user(student_id="ADM25", username="unban_admin4", role="admin", is_staff=True)
         api_client.force_authenticate(user=admin)
-        response = api_client.get(f"/api/admin/users/{target.id}/ban-history/")
-        assert response.status_code == 200
-        assert response.data["data"]["count"] == 2
+        response = api_client.patch("/api/admin/ban-records/99999/unban/")
+        assert response.status_code == status.HTTP_404_NOT_FOUND

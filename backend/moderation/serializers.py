@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from accounts.models import BanRecord
+from moderation.models import AuditLog
 from posts.models import Board, Comment, Post
 
 User = get_user_model()
@@ -227,3 +228,38 @@ class AssignModeratorSerializer(serializers.Serializer):
         moderator_id: 版主用户 ID，设为 null 则撤换版主
     """
     moderator_id = serializers.IntegerField(required=False, allow_null=True, help_text="版主用户 ID，不传或 null 则撤换版主")
+
+
+class AuditLogListSerializer(serializers.ModelSerializer):
+    """
+    审计日志列表序列化器。
+
+    字段说明：
+        id: 日志 ID
+        operator: 操作人信息
+        action: 操作类型
+        target_type: 对象类型
+        target_id: 对象 ID
+        detail: 操作详情
+        created_at: 操作时间
+    """
+    operator_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AuditLog
+        fields = (
+            "id",
+            "operator",
+            "operator_name",
+            "action",
+            "target_type",
+            "target_id",
+            "detail",
+            "created_at",
+        )
+        read_only_fields = fields
+
+    def get_operator_name(self, obj):
+        if obj.operator:
+            return obj.operator.username
+        return "系统"
