@@ -7,6 +7,10 @@ moderation 模型定义。
 from django.conf import settings
 from django.db import models
 
+# 导入 fallback Report 模型（当 P3 的 interactions.Report 未就绪时使用）
+# TODO(P3 完成 Report 模型后): 删除此 import，改为 from interactions.models import Report
+from .fallback_models import Report
+
 
 class AuditLog(models.Model):
     """

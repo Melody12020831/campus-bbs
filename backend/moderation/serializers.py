@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from accounts.models import BanRecord
-from moderation.models import AuditLog
+from moderation.models import AuditLog, Report
 from posts.models import Board, Comment, Post
 
 User = get_user_model()
@@ -228,6 +228,51 @@ class AssignModeratorSerializer(serializers.Serializer):
         moderator_id: 版主用户 ID，设为 null 则撤换版主
     """
     moderator_id = serializers.IntegerField(required=False, allow_null=True, help_text="版主用户 ID，不传或 null 则撤换版主")
+
+
+class AdminReportSerializer(serializers.ModelSerializer):
+    """
+    举报记录序列化器（管理员视角）。
+
+    字段说明：
+        id: 举报 ID
+        reporter: 举报人信息
+        post: 被举报帖子 ID
+        comment: 被举报回帖 ID
+        reason: 举报原因
+        status: 处理状态
+        created_at: 举报时间
+    """
+    reporter_name = serializers.SerializerMethodField()
+    post_title = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Report
+        fields = (
+            "id", "reporter", "reporter_name",
+            "post", "post_title", "comment",
+            "reason", "status", "created_at",
+        )
+        read_only_fields = ("id", "reporter", "created_at")
+
+    def get_reporter_name(self, obj):
+        return obj.reporter.username if obj.reporter else None
+
+    def get_post_title(self, obj):
+        return obj.post.title if obj.post else None
+
+
+class AdminReportUpdateSerializer(serializers.Serializer):
+    """
+    处理举报的请求参数校验。
+
+    字段说明：
+        status: 目标状态，"resolved"=已处理，"dismissed"=已驳回
+    """
+    status = serializers.ChoiceField(
+        choices=["resolved", "dismissed"],
+        help_text="处理结果：resolved（已处理）/ dismissed（已驳回）",
+    )
 
 
 class AuditLogListSerializer(serializers.ModelSerializer):

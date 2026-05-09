@@ -29,4 +29,11 @@ urlpatterns = [
     path("boards/<slug:slug>/moderator/", views.AdminAssignModeratorView.as_view(), name="admin-board-moderator"),
     # 审计日志
     path("audit-logs/", views.AdminAuditLogListView.as_view(), name="admin-audit-log-list"),
+    # 数据统计
+    path("stats/overview/", views.StatsOverviewView.as_view(), name="admin-stats-overview"),
+    path("stats/daily/", views.DailyStatsView.as_view(), name="admin-stats-daily"),
+    path("stats/active-users/", views.ActiveUsersView.as_view(), name="admin-stats-active-users"),
+    # 举报队列
+    path("reports/", views.AdminReportListView.as_view(), name="admin-report-list"),
+    path("reports/<int:report_id>/", views.AdminReportUpdateView.as_view(), name="admin-report-update"),
 ]

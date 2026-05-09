@@ -12,7 +12,7 @@ from rest_framework import generics, status, views
 
 from accounts.models import BanRecord
 from campus_bbs.utils import format_response
-from moderation.models import AuditLog
+from moderation.models import AuditLog, Report
 from posts.models import Board, Comment, Post
 from posts.serializers import BoardSerializer
 
@@ -24,6 +24,8 @@ from .serializers import (
     AdminCommentListSerializer,
     AdminPostListSerializer,
     AdminUserListSerializer,
+    AdminReportSerializer,
+    AdminReportUpdateSerializer,
     AssignModeratorSerializer,
     AuditLogListSerializer,
     ChangeRoleSerializer,
@@ -619,3 +621,196 @@ class AdminAuditLogListView(generics.ListAPIView):
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
         return format_response(data=serializer.data)
+
+
+# ============================================================
+# 数据统计
+# ============================================================
+
+
+class StatsOverviewView(views.APIView):
+    """
+    数据概览统计。
+
+    HTTP GET /api/admin/stats/overview/
+
+    返回总用户数、总帖子数、总回帖数、板块数。
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def get(self, request):
+        total_users = User.objects.count()
+        total_posts = Post.objects.count()
+        total_comments = Comment.objects.count()
+        total_boards = Board.objects.count()
+        return format_response(data={
+            "total_users": total_users,
+            "total_posts": total_posts,
+            "total_comments": total_comments,
+            "total_boards": total_boards,
+        })
+
+
+class DailyStatsView(views.APIView):
+    """
+    每日统计数据。
+
+    HTTP GET /api/admin/stats/daily/?days=7
+
+    查询参数:
+        days: 最近 N 天（默认 7）
+
+    返回每日新增用户数、发帖量、回帖量。
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def get(self, request):
+        from datetime import datetime, timedelta
+
+        from django.db.models import Count
+        from django.utils import timezone
+
+        days = request.query_params.get("days", 7)
+        try:
+            days = int(days)
+        except (ValueError, TypeError):
+            days = 7
+        if days < 1:
+            days = 7
+        if days > 365:
+            days = 365
+
+        today = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        daily_data = []
+        for i in range(days - 1, -1, -1):
+            day_start = today - timedelta(days=i)
+            day_end = day_start + timedelta(days=1)
+            date_str = day_start.strftime("%Y-%m-%d")
+
+            new_users = User.objects.filter(
+                date_joined__gte=day_start, date_joined__lt=day_end
+            ).count()
+            new_posts = Post.objects.filter(
+                created_at__gte=day_start, created_at__lt=day_end
+            ).count()
+            new_comments = Comment.objects.filter(
+                created_at__gte=day_start, created_at__lt=day_end
+            ).count()
+
+            daily_data.append({
+                "date": date_str,
+                "new_users": new_users,
+                "new_posts": new_posts,
+                "new_comments": new_comments,
+            })
+
+        return format_response(data=daily_data)
+
+
+class ActiveUsersView(views.APIView):
+    """
+    活跃用户统计。
+
+    HTTP GET /api/admin/stats/active-users/
+
+    返回日活（DAU）和周活（WAU）用户数。
+    活跃定义为当天/当周有回帖或发帖的用户。
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def get(self, request):
+        from datetime import timedelta
+
+        from django.db.models import Count
+        from django.utils import timezone
+
+        now = timezone.now()
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        week_start = today_start - timedelta(days=today_start.weekday())
+
+        # 日活：今天有发帖或回帖的用户
+        dau_users = set()
+        for model in (Post, Comment):
+            ids = model.objects.filter(
+                created_at__gte=today_start
+            ).values_list("author_id", flat=True).distinct()
+            dau_users.update(ids)
+
+        # 周活：本周有发帖或回帖的用户
+        wau_users = set()
+        for model in (Post, Comment):
+            ids = model.objects.filter(
+                created_at__gte=week_start
+            ).values_list("author_id", flat=True).distinct()
+            wau_users.update(ids)
+
+        return format_response(data={
+            "dau": len(dau_users),
+            "wau": len(wau_users),
+        })
+
+
+# ============================================================
+# 举报队列
+# ============================================================
+
+
+class AdminReportListView(generics.ListAPIView):
+    """
+    管理员查看举报队列。
+
+    HTTP GET /api/admin/reports/
+
+    查询参数:
+        status: 按状态筛选（pending / resolved / dismissed）
+    """
+    queryset = Report.objects.all().select_related("reporter", "post", "comment").order_by("-created_at")
+    serializer_class = AdminReportSerializer
+    permission_classes = [IsAdminOrModerator]
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        status = self.request.query_params.get("status", "").strip()
+        if status:
+            queryset = queryset.filter(status=status)
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(queryset, many=True)
+        return format_response(data=serializer.data)
+
+
+class AdminReportUpdateView(views.APIView):
+    """
+    管理员处理举报。
+
+    HTTP PATCH /api/admin/reports/{id}/
+
+    参数:
+        id: 举报记录 ID
+    请求体:
+        status: "resolved"（通过）或 "dismissed"（驳回）
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def patch(self, request, report_id):
+        from django.utils import timezone
+
+        report = get_object_or_404(Report, pk=report_id)
+        serializer = AdminReportUpdateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return format_response(
+                code=1001, message="参数错误", data=serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        report.status = serializer.validated_data["status"]
+        report.save(update_fields=["status"])
+        log_audit(
+            request, action="handle_report", target_type="report",
+            target_id=report.id,
+            detail={"status": report.status},
+        )
+        status_text = "已处理" if report.status == "resolved" else "已驳回"
+        return format_response(message=f"举报 #{report_id} {status_text}")

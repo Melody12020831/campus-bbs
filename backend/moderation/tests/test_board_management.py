@@ -137,6 +137,39 @@ class TestAdminBoardDetail:
         sample_board.refresh_from_db()
         assert sample_board.name == "更新后的板块"
 
+    def test_unauthenticated_cannot_update_board(self, api_client, sample_board):
+        """
+        验证：未登录用户无法更新板块。
+
+        参数:
+            api_client: API 测试客户端
+            sample_board: 测试板块夹具
+        """
+        response = api_client.put(
+            f"/api/admin/boards/{sample_board.slug}/",
+            {"name": "新名字", "slug": "test-board"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_normal_user_cannot_update_board(self, api_client, create_user, sample_board):
+        """
+        验证：普通用户无法更新板块。
+
+        参数:
+            api_client: API 测试客户端
+            create_user: 创建用户夹具
+            sample_board: 测试板块夹具
+        """
+        normal = create_user(student_id="NORM_BD3", username="normal_bd3", role="user")
+        api_client.force_authenticate(user=normal)
+        response = api_client.put(
+            f"/api/admin/boards/{sample_board.slug}/",
+            {"name": "新名字", "slug": "test-board"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
     def test_admin_can_delete_board(self, api_client, admin_user, sample_board):
         """
         验证：管理员可以删除板块。
