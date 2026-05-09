@@ -12,13 +12,18 @@ from rest_framework import generics, status, views
 
 from accounts.models import BanRecord
 from campus_bbs.utils import format_response
+from posts.models import Comment, Post
 
 from .permissions import IsAdminOrModerator
 from .serializers import (
     AdminBanRecordSerializer,
     AdminBanSerializer,
+    AdminCommentListSerializer,
+    AdminPostListSerializer,
     AdminUserListSerializer,
     ChangeRoleSerializer,
+    ToggleFeatureSerializer,
+    TogglePinSerializer,
 )
 
 User = get_user_model()
@@ -264,3 +269,158 @@ class AdminUnbanView(views.APIView):
             data={"id": record.id, "is_active": False},
             message="解禁成功",
         )
+
+
+# ============================================================
+# 内容管理
+# ============================================================
+
+
+class AdminPostListView(generics.ListAPIView):
+    """
+    管理员查看所有帖子列表。
+
+    包含草稿和匿名帖子，管理员可见真实作者。
+
+    HTTP GET /api/admin/posts/
+
+    查询参数:
+        board: 按板块 slug 筛选
+        search: 按标题搜索
+    """
+    queryset = Post.objects.all().select_related("author", "board").order_by("-created_at")
+    serializer_class = AdminPostListSerializer
+    permission_classes = [IsAdminOrModerator]
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        board = self.request.query_params.get("board", "").strip()
+        if board:
+            queryset = queryset.filter(board__slug=board)
+        search = self.request.query_params.get("search", "").strip()
+        if search:
+            queryset = queryset.filter(title__icontains=search)
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(queryset, many=True)
+        return format_response(data=serializer.data)
+
+
+class AdminPostDeleteView(views.APIView):
+    """
+    管理员强制删除帖子。
+
+    HTTP DELETE /api/admin/posts/{id}/
+
+    参数:
+        id: 帖子 ID
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def delete(self, request, post_id):
+        post = get_object_or_404(Post, pk=post_id)
+        post.delete()
+        return format_response(message=f"帖子 #{post_id} 已删除")
+
+
+class AdminPostPinView(views.APIView):
+    """
+    管理员置顶/取消置顶帖子。
+
+    HTTP PATCH /api/admin/posts/{id}/pin/
+
+    参数:
+        id: 帖子 ID
+    请求体:
+        is_pinned: true=置顶，false=取消置顶
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def patch(self, request, post_id):
+        post = get_object_or_404(Post, pk=post_id)
+        serializer = TogglePinSerializer(data=request.data)
+        if not serializer.is_valid():
+            return format_response(code=1001, message="参数错误", data=serializer.errors,
+                                   status=status.HTTP_400_BAD_REQUEST)
+        post.is_pinned = serializer.validated_data["is_pinned"]
+        post.save(update_fields=["is_pinned"])
+        action = "已置顶" if post.is_pinned else "已取消置顶"
+        return format_response(
+            data={"id": post.id, "title": post.title, "is_pinned": post.is_pinned},
+            message=f"帖子 '{post.title}' {action}",
+        )
+
+
+class AdminPostFeatureView(views.APIView):
+    """
+    管理员加精/取消加精帖子。
+
+    HTTP PATCH /api/admin/posts/{id}/feature/
+
+    参数:
+        id: 帖子 ID
+    请求体:
+        is_featured: true=加精，false=取消加精
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def patch(self, request, post_id):
+        post = get_object_or_404(Post, pk=post_id)
+        serializer = ToggleFeatureSerializer(data=request.data)
+        if not serializer.is_valid():
+            return format_response(code=1001, message="参数错误", data=serializer.errors,
+                                   status=status.HTTP_400_BAD_REQUEST)
+        post.is_featured = serializer.validated_data["is_featured"]
+        post.save(update_fields=["is_featured"])
+        action = "已加精" if post.is_featured else "已取消加精"
+        return format_response(
+            data={"id": post.id, "title": post.title, "is_featured": post.is_featured},
+            message=f"帖子 '{post.title}' {action}",
+        )
+
+
+class AdminCommentListView(generics.ListAPIView):
+    """
+    管理员查看所有回帖列表。
+
+    HTTP GET /api/admin/comments/
+
+    查询参数:
+        post: 按帖子 ID 筛选
+    """
+    queryset = Comment.objects.all().select_related("author", "post").order_by("-created_at")
+    serializer_class = AdminCommentListSerializer
+    permission_classes = [IsAdminOrModerator]
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        post_id = self.request.query_params.get("post", "").strip()
+        if post_id:
+            queryset = queryset.filter(post_id=post_id)
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(queryset, many=True)
+        return format_response(data=serializer.data)
+
+
+class AdminCommentDeleteView(views.APIView):
+    """
+    管理员强制删除回帖。
+
+    HTTP DELETE /api/admin/comments/{id}/
+
+    参数:
+        id: 回帖 ID
+    """
+    permission_classes = [IsAdminOrModerator]
+
+    def delete(self, request, comment_id):
+        comment = get_object_or_404(Comment, pk=comment_id)
+        comment.delete()
+        return format_response(message=f"回帖 #{comment_id} 已删除")

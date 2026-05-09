@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from accounts.models import BanRecord
+from posts.models import Board, Comment, Post
 
 User = get_user_model()
 
@@ -112,3 +113,107 @@ class AdminBanRecordSerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = ("id", "user", "moderator", "created_at")
+
+
+class AdminPostListSerializer(serializers.ModelSerializer):
+    """
+    管理员视角的帖子列表序列化器。
+
+    显示所有帖子（含草稿），包含作者和板块信息。
+
+    字段说明：
+        id: 帖子 ID
+        title: 标题
+        author: 作者信息
+        board: 板块信息
+        is_pinned: 是否置顶
+        is_featured: 是否加精
+        is_draft: 是否草稿
+        is_anonymous: 是否匿名
+        view_count: 浏览量
+        comment_count: 回帖数
+        created_at: 创建时间
+        updated_at: 更新时间
+    """
+    author = serializers.SerializerMethodField()
+    board_name = serializers.CharField(source="board.name", read_only=True)
+    comment_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Post
+        fields = (
+            "id",
+            "title",
+            "author",
+            "board",
+            "board_name",
+            "is_pinned",
+            "is_featured",
+            "is_draft",
+            "is_anonymous",
+            "view_count",
+            "comment_count",
+            "created_at",
+            "updated_at",
+        )
+
+    def get_author(self, obj):
+        if obj.author:
+            return {"id": obj.author.id, "username": obj.author.username}
+        return None
+
+    def get_comment_count(self, obj):
+        return obj.comments.count()
+
+
+class AdminCommentListSerializer(serializers.ModelSerializer):
+    """
+    管理员视角的回帖列表序列化器。
+
+    字段说明：
+        id: 回帖 ID
+        post: 所属帖子 ID
+        author: 作者信息
+        body: 回帖内容
+        is_anonymous: 是否匿名
+        created_at: 创建时间
+    """
+    author = serializers.SerializerMethodField()
+    post_title = serializers.CharField(source="post.title", read_only=True)
+
+    class Meta:
+        model = Comment
+        fields = (
+            "id",
+            "post",
+            "post_title",
+            "author",
+            "body",
+            "is_anonymous",
+            "created_at",
+        )
+
+    def get_author(self, obj):
+        if obj.author:
+            return {"id": obj.author.id, "username": obj.author.username}
+        return None
+
+
+class TogglePinSerializer(serializers.Serializer):
+    """
+    置顶/取消置顶的请求参数校验。
+
+    字段说明：
+        is_pinned: true=置顶，false=取消置顶
+    """
+    is_pinned = serializers.BooleanField(required=True)
+
+
+class ToggleFeatureSerializer(serializers.Serializer):
+    """
+    加精/取消加精的请求参数校验。
+
+    字段说明：
+        is_featured: true=加精，false=取消加精
+    """
+    is_featured = serializers.BooleanField(required=True)

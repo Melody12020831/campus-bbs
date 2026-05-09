@@ -16,4 +16,11 @@ urlpatterns = [
     path("users/<int:user_id>/ban-history/", views.UserBanHistoryView.as_view(), name="admin-user-ban-history"),
     path("users/<int:user_id>/ban/", views.AdminBanUserView.as_view(), name="admin-user-ban"),
     path("ban-records/<int:record_id>/unban/", views.AdminUnbanView.as_view(), name="admin-ban-record-unban"),
+    # 内容管理
+    path("posts/", views.AdminPostListView.as_view(), name="admin-post-list"),
+    path("posts/<int:post_id>/", views.AdminPostDeleteView.as_view(), name="admin-post-delete"),
+    path("posts/<int:post_id>/pin/", views.AdminPostPinView.as_view(), name="admin-post-pin"),
+    path("posts/<int:post_id>/feature/", views.AdminPostFeatureView.as_view(), name="admin-post-feature"),
+    path("comments/", views.AdminCommentListView.as_view(), name="admin-comment-list"),
+    path("comments/<int:comment_id>/", views.AdminCommentDeleteView.as_view(), name="admin-comment-delete"),
 ]
