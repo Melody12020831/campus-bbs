@@ -5,12 +5,13 @@ from rest_framework.views import APIView
 
 from campus_bbs.utils import format_response
 
-from .models import Favorite, Follow, Like, Report
+from .models import Favorite, Follow, Like, Notification, Report
 from .serializers import (
     FavoriteSerializer,
     FollowSerializer,
     FollowUserSerializer,
     LikeSerializer,
+    NotificationSerializer,
     ReportSerializer,
 )
 
@@ -188,4 +189,70 @@ class ReportCreateView(APIView):
             data=serializer.data,
             message="举报提交成功",
             status=status.HTTP_201_CREATED,
+        )
+
+
+class NotificationViewSet(viewsets.ModelViewSet):
+    """通知管理：列表 / 未读数 / 标记已读"""
+
+    serializer_class = NotificationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = StandardPageNumberPagination
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        return (
+            Notification.objects.filter(recipient=self.request.user)
+            .select_related("sender", "post", "comment")
+        )
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+
+        is_read = request.query_params.get("is_read")
+        if is_read is not None:
+            queryset = queryset.filter(is_read=is_read.lower() == "true")
+
+        unread_count = self.get_queryset().filter(is_read=False).count()
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            resp = self.get_paginated_response(serializer.data)
+            resp.data["data"]["unread_count"] = unread_count
+            return resp
+
+        serializer = self.get_serializer(queryset, many=True)
+        return format_response(data={"results": serializer.data, "unread_count": unread_count})
+
+
+class MarkNotificationReadView(APIView):
+    """标记单条通知为已读"""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        updated = Notification.objects.filter(
+            pk=pk, recipient=request.user, is_read=False
+        ).update(is_read=True)
+
+        if not updated:
+            return format_response(code=1003, message="通知不存在或已读")
+
+        return format_response(message="已标记为已读")
+
+
+class MarkAllNotificationsReadView(APIView):
+    """标记所有通知为已读"""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        count = Notification.objects.filter(
+            recipient=request.user, is_read=False
+        ).update(is_read=True)
+
+        return format_response(
+            data={"marked_count": count},
+            message=f"已将 {count} 条通知标记为已读",
         )

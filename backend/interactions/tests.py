@@ -3,7 +3,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import APIClient
 
-from interactions.models import Favorite, Follow, Like, Report
+from interactions.models import Favorite, Follow, Like, Notification, Report
+from interactions.utils import generate_anonymous_id
 from posts.models import Board, Comment, Post
 
 User = get_user_model()
@@ -291,3 +292,211 @@ class TestReport:
             self.endpoint, {"post": post.id, "reason": "违规"}
         )
         assert resp.status_code == 401
+
+
+# ===================== Notification Signal Tests =====================
+
+
+class TestNotificationSignals:
+
+    def test_like_post_creates_notification(self, api_client, create_user, board):
+        author = create_user()
+        liker = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=liker)
+        api_client.post("/api/interactions/like/", {"target_type": "post", "target_id": p.id})
+
+        notif = Notification.objects.get(recipient=author)
+        assert notif.type == "like"
+        assert notif.sender == liker
+        assert notif.post == p
+
+    def test_like_own_post_no_notification(self, api_client, create_user, board):
+        author = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=author)
+        api_client.post("/api/interactions/like/", {"target_type": "post", "target_id": p.id})
+
+        assert Notification.objects.count() == 0
+
+    def test_comment_creates_notification(self, api_client, create_user, board):
+        author = create_user()
+        commenter = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=commenter)
+        api_client.post(f"/api/posts/{p.id}/comments/", {"body": "good post"})
+
+        notif = Notification.objects.get(recipient=author)
+        assert notif.type == "comment"
+        assert notif.sender == commenter
+
+    def test_reply_creates_notification_for_parent_author(self, api_client, create_user, board):
+        post_author = create_user()
+        commenter = create_user()
+        replier = create_user()
+        p = Post.objects.create(title="t", body="b", author=post_author, board=board)
+
+        api_client.force_authenticate(user=commenter)
+        resp = api_client.post(f"/api/posts/{p.id}/comments/", {"body": "comment"})
+        comment_id = resp.json()["data"]["id"]
+
+        Notification.objects.all().delete()
+
+        api_client.force_authenticate(user=replier)
+        api_client.post(f"/api/posts/{p.id}/comments/", {"body": "reply", "parent": comment_id})
+
+        types = set(Notification.objects.values_list("type", flat=True))
+        assert "reply" in types
+
+        reply_notif = Notification.objects.get(type="reply")
+        assert reply_notif.recipient == commenter
+        assert reply_notif.sender == replier
+
+    def test_comment_on_own_post_no_notification(self, api_client, create_user, board):
+        author = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=author)
+        api_client.post(f"/api/posts/{p.id}/comments/", {"body": "self comment"})
+
+        assert Notification.objects.count() == 0
+
+    def test_favorite_creates_notification(self, api_client, create_user, board):
+        author = create_user()
+        collector = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=collector)
+        api_client.post("/api/interactions/favorites/", {"post": p.id})
+
+        notif = Notification.objects.get(recipient=author)
+        assert notif.type == "favorite"
+        assert notif.sender == collector
+        assert notif.post == p
+
+    def test_favorite_own_post_no_notification(self, api_client, create_user, board):
+        author = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=author)
+        api_client.post("/api/interactions/favorites/", {"post": p.id})
+
+        assert Notification.objects.count() == 0
+
+    def test_follow_creates_notification(self, api_client, create_user):
+        target = create_user()
+        follower = create_user()
+
+        api_client.force_authenticate(user=follower)
+        api_client.post("/api/interactions/follow/", {"user_id": target.id})
+
+        notif = Notification.objects.get(recipient=target)
+        assert notif.type == "follow"
+        assert notif.sender == follower
+
+
+# ===================== Notification API Tests =====================
+
+
+class TestNotificationAPI:
+    endpoint = "/api/interactions/notifications/"
+
+    def test_list_notifications(self, api_client, create_user, board):
+        author = create_user()
+        liker = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=liker)
+        api_client.post("/api/interactions/like/", {"target_type": "post", "target_id": p.id})
+
+        api_client.force_authenticate(user=author)
+        resp = api_client.get(self.endpoint)
+        assert resp.status_code == 200
+        assert resp.json()["data"]["count"] == 1
+        assert resp.json()["data"]["unread_count"] == 1
+
+    def test_filter_unread(self, api_client, create_user, board):
+        author = create_user()
+        liker = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=liker)
+        api_client.post("/api/interactions/like/", {"target_type": "post", "target_id": p.id})
+
+        Notification.objects.create(
+            recipient=author, sender=liker, type="system", is_read=True
+        )
+
+        api_client.force_authenticate(user=author)
+        resp = api_client.get(f"{self.endpoint}?is_read=false")
+        assert resp.json()["data"]["count"] == 1
+
+    def test_mark_single_read(self, api_client, create_user, board):
+        author = create_user()
+        liker = create_user()
+        p = Post.objects.create(title="t", body="b", author=author, board=board)
+
+        api_client.force_authenticate(user=liker)
+        api_client.post("/api/interactions/like/", {"target_type": "post", "target_id": p.id})
+
+        notif = Notification.objects.get(recipient=author)
+        api_client.force_authenticate(user=author)
+        resp = api_client.post(f"/api/interactions/notifications/{notif.id}/read/")
+        assert resp.status_code == 200
+
+        notif.refresh_from_db()
+        assert notif.is_read is True
+
+    def test_mark_all_read(self, api_client, create_user, board):
+        author = create_user()
+        for _ in range(3):
+            Notification.objects.create(
+                recipient=author, type="system", is_read=False
+            )
+
+        api_client.force_authenticate(user=author)
+        resp = api_client.post("/api/interactions/notifications/read-all/")
+        assert resp.status_code == 200
+        assert resp.json()["data"]["marked_count"] == 3
+        assert Notification.objects.filter(recipient=author, is_read=False).count() == 0
+
+    def test_cannot_see_others_notifications(self, api_client, create_user):
+        user_a = create_user()
+        user_b = create_user()
+        Notification.objects.create(recipient=user_a, type="system")
+
+        api_client.force_authenticate(user=user_b)
+        resp = api_client.get(self.endpoint)
+        assert resp.json()["data"]["count"] == 0
+
+    def test_notification_requires_auth(self, api_client):
+        resp = api_client.get(self.endpoint)
+        assert resp.status_code == 401
+
+
+# ===================== Anonymous Utility Tests =====================
+
+
+class TestAnonymousId:
+
+    def test_same_user_same_post_consistent(self, db):
+        id1 = generate_anonymous_id(1, 100)
+        id2 = generate_anonymous_id(1, 100)
+        assert id1 == id2
+
+    def test_different_users_different_ids(self, db):
+        id1 = generate_anonymous_id(1, 100)
+        id2 = generate_anonymous_id(2, 100)
+        assert id1 != id2
+
+    def test_same_user_different_posts_different_ids(self, db):
+        id1 = generate_anonymous_id(1, 100)
+        id2 = generate_anonymous_id(1, 200)
+        assert id1 != id2
+
+    def test_format_starts_with_prefix(self, db):
+        aid = generate_anonymous_id(1, 1)
+        assert aid.startswith("匿名")

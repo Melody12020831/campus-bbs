@@ -111,6 +111,7 @@ class Notification(models.Model):
     TYPE_COMMENT = "comment"
     TYPE_REPLY = "reply"
     TYPE_FOLLOW = "follow"
+    TYPE_FAVORITE = "favorite"
     TYPE_SYSTEM = "system"
 
     TYPE_CHOICES = [
@@ -118,6 +119,7 @@ class Notification(models.Model):
         (TYPE_COMMENT, "评论"),
         (TYPE_REPLY, "回复"),
         (TYPE_FOLLOW, "关注"),
+        (TYPE_FAVORITE, "收藏"),
         (TYPE_SYSTEM, "系统"),
     ]
 

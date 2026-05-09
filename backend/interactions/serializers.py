@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from posts.models import Comment, Post
 
-from .models import Favorite, Follow, Like, Report
+from .models import Favorite, Follow, Like, Notification, Report
 
 User = get_user_model()
 
@@ -98,3 +98,30 @@ class ReportSerializer(serializers.ModelSerializer):
         if post and comment:
             raise serializers.ValidationError("不能同时举报帖子和评论，请分开提交")
         return attrs
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    """通知序列化器"""
+
+    sender_name = serializers.SerializerMethodField()
+    post_title = serializers.CharField(source="post.title", read_only=True, default=None)
+
+    class Meta:
+        model = Notification
+        fields = (
+            "id",
+            "sender",
+            "sender_name",
+            "type",
+            "post",
+            "post_title",
+            "comment",
+            "is_read",
+            "created_at",
+        )
+        read_only_fields = fields
+
+    def get_sender_name(self, obj):
+        if obj.sender is None:
+            return "系统"
+        return obj.sender.nickname or obj.sender.username
