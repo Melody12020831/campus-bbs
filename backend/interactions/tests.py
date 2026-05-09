@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import APIClient
 
-from interactions.models import Favorite, Like
+from interactions.models import Favorite, Follow, Like, Report
 from posts.models import Board, Comment, Post
 
 User = get_user_model()
@@ -181,3 +181,113 @@ class TestFavorite:
         api_client.force_authenticate(user=user_b)
         resp = api_client.get(self.endpoint)
         assert resp.json()["data"]["count"] == 0
+
+
+# ===================== Follow Tests =====================
+
+
+class TestFollow:
+    endpoint = "/api/interactions/follow/"
+
+    def test_follow_user(self, authenticated_client, create_user):
+        target = create_user()
+        resp = authenticated_client.post(self.endpoint, {"user_id": target.id})
+        assert resp.status_code == 200
+        assert resp.json()["data"]["followed"] is True
+        assert Follow.objects.count() == 1
+
+    def test_unfollow_user(self, authenticated_client, create_user):
+        target = create_user()
+        authenticated_client.post(self.endpoint, {"user_id": target.id})
+        resp = authenticated_client.post(self.endpoint, {"user_id": target.id})
+        assert resp.json()["data"]["followed"] is False
+        assert Follow.objects.count() == 0
+
+    def test_cannot_follow_self(self, authenticated_client, user):
+        resp = authenticated_client.post(self.endpoint, {"user_id": user.id})
+        assert resp.status_code == 400
+
+    def test_follow_nonexistent_user(self, authenticated_client):
+        resp = authenticated_client.post(self.endpoint, {"user_id": 99999})
+        assert resp.status_code == 400
+
+    def test_follow_requires_auth(self, api_client, user):
+        resp = api_client.post(self.endpoint, {"user_id": user.id})
+        assert resp.status_code == 401
+
+    def test_following_list(self, authenticated_client, create_user):
+        target_a = create_user()
+        target_b = create_user()
+        authenticated_client.post(self.endpoint, {"user_id": target_a.id})
+        authenticated_client.post(self.endpoint, {"user_id": target_b.id})
+
+        resp = authenticated_client.get("/api/interactions/following/")
+        assert resp.status_code == 200
+        assert len(resp.json()["data"]) == 2
+
+    def test_follower_list(self, api_client, create_user):
+        target = create_user()
+        follower_a = create_user()
+        follower_b = create_user()
+
+        api_client.force_authenticate(user=follower_a)
+        api_client.post(self.endpoint, {"user_id": target.id})
+        api_client.force_authenticate(user=follower_b)
+        api_client.post(self.endpoint, {"user_id": target.id})
+
+        api_client.force_authenticate(user=target)
+        resp = api_client.get("/api/interactions/followers/")
+        assert resp.status_code == 200
+        assert len(resp.json()["data"]) == 2
+
+
+# ===================== Report Tests =====================
+
+
+class TestReport:
+    endpoint = "/api/interactions/report/"
+
+    def test_report_post(self, authenticated_client, post):
+        resp = authenticated_client.post(
+            self.endpoint, {"post": post.id, "reason": "违规内容"}
+        )
+        assert resp.status_code == 201
+        assert Report.objects.count() == 1
+        assert Report.objects.first().status == "pending"
+
+    def test_report_comment(self, authenticated_client, comment):
+        resp = authenticated_client.post(
+            self.endpoint, {"comment": comment.id, "reason": "恶意攻击"}
+        )
+        assert resp.status_code == 201
+
+    def test_report_requires_reason(self, authenticated_client, post):
+        resp = authenticated_client.post(self.endpoint, {"post": post.id})
+        assert resp.status_code == 400
+
+    def test_report_must_specify_target(self, authenticated_client):
+        resp = authenticated_client.post(self.endpoint, {"reason": "违规"})
+        assert resp.status_code == 400
+
+    def test_cannot_report_both_post_and_comment(self, authenticated_client, post, comment):
+        resp = authenticated_client.post(
+            self.endpoint,
+            {"post": post.id, "comment": comment.id, "reason": "违规"},
+        )
+        assert resp.status_code == 400
+
+    def test_duplicate_pending_report(self, authenticated_client, post):
+        authenticated_client.post(
+            self.endpoint, {"post": post.id, "reason": "违规内容"}
+        )
+        resp = authenticated_client.post(
+            self.endpoint, {"post": post.id, "reason": "再次举报"}
+        )
+        assert resp.json()["code"] == 1002
+        assert Report.objects.count() == 1
+
+    def test_report_requires_auth(self, api_client, post):
+        resp = api_client.post(
+            self.endpoint, {"post": post.id, "reason": "违规"}
+        )
+        assert resp.status_code == 401

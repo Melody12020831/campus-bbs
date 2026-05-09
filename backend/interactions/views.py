@@ -1,11 +1,20 @@
+from django.contrib.auth import get_user_model
 from rest_framework import permissions, status, viewsets
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.views import APIView
 
 from campus_bbs.utils import format_response
 
-from .models import Favorite, Like
-from .serializers import FavoriteSerializer, LikeSerializer
+from .models import Favorite, Follow, Like, Report
+from .serializers import (
+    FavoriteSerializer,
+    FollowSerializer,
+    FollowUserSerializer,
+    LikeSerializer,
+    ReportSerializer,
+)
+
+User = get_user_model()
 
 
 class StandardPageNumberPagination(PageNumberPagination):
@@ -99,3 +108,84 @@ class FavoriteViewSet(viewsets.ModelViewSet):
         instance = self.get_object()
         instance.delete()
         return format_response(message="已取消收藏")
+
+
+class FollowToggleView(APIView):
+    """关注/取消关注切换"""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = FollowSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+
+        target_user_id = serializer.validated_data["user_id"]
+        follow, created = Follow.objects.get_or_create(
+            follower=request.user,
+            following_id=target_user_id,
+        )
+
+        if not created:
+            follow.delete()
+
+        return format_response(
+            data={"followed": created},
+            message="关注成功" if created else "已取消关注",
+        )
+
+
+class FollowingListView(APIView):
+    """我的关注列表"""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        following_ids = Follow.objects.filter(follower=request.user).values_list(
+            "following_id", flat=True
+        )
+        users = User.objects.filter(pk__in=following_ids)
+        data = FollowUserSerializer(users, many=True).data
+        return format_response(data=data)
+
+
+class FollowerListView(APIView):
+    """我的粉丝列表"""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        follower_ids = Follow.objects.filter(following=request.user).values_list(
+            "follower_id", flat=True
+        )
+        users = User.objects.filter(pk__in=follower_ids)
+        data = FollowUserSerializer(users, many=True).data
+        return format_response(data=data)
+
+
+class ReportCreateView(APIView):
+    """提交举报"""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = ReportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        post = serializer.validated_data.get("post")
+        comment = serializer.validated_data.get("comment")
+
+        exists = Report.objects.filter(
+            reporter=request.user,
+            post=post,
+            comment=comment,
+            status=Report.STATUS_PENDING,
+        ).exists()
+        if exists:
+            return format_response(code=1002, message="您已举报过该内容，正在处理中")
+
+        serializer.save(reporter=request.user)
+        return format_response(
+            data=serializer.data,
+            message="举报提交成功",
+            status=status.HTTP_201_CREATED,
+        )
