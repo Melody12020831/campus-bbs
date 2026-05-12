@@ -1,3 +1,203 @@
-from django.shortcuts import render
+from datetime import timedelta
 
-# Create your views here.
+from django.db.models import Count, ExpressionWrapper, F, IntegerField, Q, Value
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import permissions, status, viewsets
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.pagination import PageNumberPagination
+
+from campus_bbs.utils import format_response
+
+from .models import Board, Comment, Post
+from .permissions import IsAuthorOrReadOnly
+from .serializers import (
+    BoardSerializer,
+    CommentSerializer,
+    PostDetailSerializer,
+    PostListSerializer,
+)
+
+
+POST_EDIT_TIME_LIMIT = timedelta(minutes=30)
+
+
+class StandardPageNumberPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+    def get_paginated_response(self, data):
+        return format_response(
+            data={
+                "count": self.page.paginator.count,
+                "next": self.get_next_link(),
+                "previous": self.get_previous_link(),
+                "results": data,
+            },
+        )
+
+
+class StandardResponseModelViewSet(viewsets.ModelViewSet):
+    pagination_class = StandardPageNumberPagination
+    create_success_message = "创建成功"
+    update_success_message = "更新成功"
+    destroy_success_message = "删除成功"
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        return format_response(data=serializer.data)
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return format_response(
+            data=serializer.data,
+            message=self.create_success_message,
+            status=status.HTTP_201_CREATED,
+        )
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return format_response(data=serializer.data, message=self.update_success_message)
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        self.perform_destroy(instance)
+        return format_response(message=self.destroy_success_message)
+
+
+class BoardViewSet(StandardResponseModelViewSet):
+    """
+    Board API for listing campus sections and maintaining section metadata.
+    """
+
+    queryset = Board.objects.select_related("parent", "moderator").all()
+    serializer_class = BoardSerializer
+    lookup_field = "slug"
+
+    def get_permissions(self):
+        if self.action in ("create", "update", "partial_update", "destroy"):
+            return [permissions.IsAdminUser()]
+        return [permissions.AllowAny()]
+
+
+class PostViewSet(StandardResponseModelViewSet):
+    """
+    Post API for list, detail, create, update, delete and ordered pagination.
+    """
+
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
+    create_success_message = "帖子创建成功"
+    update_success_message = "帖子更新成功"
+    destroy_success_message = "帖子删除成功"
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return PostListSerializer
+        return PostDetailSerializer
+
+    def get_queryset(self):
+        queryset = (
+            Post.objects.select_related("author", "board", "board__parent")
+            .annotate(comment_count=Count("comments", distinct=True))
+            .annotate(
+                hot_score=ExpressionWrapper(
+                    F("view_count") + F("comment_count") * Value(2),
+                    output_field=IntegerField(),
+                ),
+            )
+        )
+
+        if self.action in ("list", "retrieve"):
+            user = self.request.user
+            if user.is_authenticated:
+                queryset = queryset.filter(Q(is_draft=False) | Q(author=user))
+            else:
+                queryset = queryset.filter(is_draft=False)
+
+        board_slug = self.request.query_params.get("board") or self.request.query_params.get("board_slug")
+        if board_slug:
+            queryset = queryset.filter(board__slug=board_slug)
+
+        return self._order_queryset(queryset)
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        Post.objects.filter(pk=instance.pk).update(view_count=F("view_count") + 1)
+        instance.refresh_from_db(fields=["view_count"])
+        serializer = self.get_serializer(instance)
+        return format_response(data=serializer.data)
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
+
+    def perform_update(self, serializer):
+        self._enforce_edit_time_limit(serializer.instance)
+        serializer.save()
+
+    def _order_queryset(self, queryset):
+        ordering = self.request.query_params.get("ordering") or self.request.query_params.get("sort") or "latest"
+        if ordering in ("time", "latest", "-created_at"):
+            return queryset.order_by("-is_pinned", "-created_at")
+        if ordering in ("oldest", "created_at"):
+            return queryset.order_by("created_at")
+        if ordering in ("hot", "hot_score"):
+            return queryset.order_by("-is_pinned", "-is_featured", "-hot_score", "-created_at")
+        if ordering in ("replies", "comments", "reply_count"):
+            return queryset.order_by("-is_pinned", "-comment_count", "-created_at")
+        return queryset.order_by("-is_pinned", "-created_at")
+
+    def _enforce_edit_time_limit(self, post):
+        if timezone.now() - post.created_at > POST_EDIT_TIME_LIMIT:
+            raise PermissionDenied("帖子超过 30 分钟后不可编辑")
+
+
+class CommentViewSet(StandardResponseModelViewSet):
+    """
+    Comment API for creating, editing and deleting post replies.
+    """
+
+    serializer_class = CommentSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
+    create_success_message = "回复创建成功"
+    update_success_message = "回复更新成功"
+    destroy_success_message = "回复删除成功"
+
+    def get_queryset(self):
+        queryset = Comment.objects.select_related(
+            "post",
+            "author",
+            "parent",
+            "quote",
+            "quote__author",
+        )
+        post_pk = self.kwargs.get("post_pk") or self.request.query_params.get("post")
+        if post_pk:
+            queryset = queryset.filter(post_id=post_pk)
+        return queryset
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        post_pk = self.kwargs.get("post_pk")
+        if post_pk:
+            context["post"] = get_object_or_404(Post, pk=post_pk, is_draft=False)
+        return context
+
+    def perform_create(self, serializer):
+        post = serializer.context.get("post") or serializer.validated_data.get("post")
+        self._enforce_commentable_post(post)
+        if post is not None:
+            serializer.save(author=self.request.user, post=post)
+            return
+        serializer.save(author=self.request.user)
+
+    def _enforce_commentable_post(self, post):
+        if post is not None and post.is_draft and post.author_id != self.request.user.id:
+            raise PermissionDenied("不能回复未公开的草稿")

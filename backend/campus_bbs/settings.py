@@ -11,7 +11,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 from pathlib import Path
-
+import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -41,7 +41,10 @@ INSTALLED_APPS = [
     'corsheaders',
     'accounts',
     'posts',
+    'interactions',
     'discovery',
+    'moderation',
+    'reputation',
 ]
 
 MIDDLEWARE = [
@@ -134,6 +137,13 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
+    
+    # --- 新增：限流配置 ---
+    'DEFAULT_THROTTLE_RATES': {
+        'user': '1000/day',      # 登录用户一天 1000 次
+        'anon': '100/day',       # 未登录用户一天 100 次
+        'login': '5/minute',     # 登录接口每分钟限制 5 次，防止暴力破解
+    }
 }
 
 CACHES = {
@@ -153,3 +163,9 @@ SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
 }
+# 替换默认用户模型为自定义模型
+AUTH_USER_MODEL = 'accounts.User'
+
+# 配置文件上传路径
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
