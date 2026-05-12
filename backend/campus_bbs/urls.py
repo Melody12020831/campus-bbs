@@ -23,6 +23,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("api/auth/", include("accounts.urls")),
     path('api/posts/', include('posts.urls')),
+    path('api/interactions/', include('interactions.urls')),
     path('api/admin/', include('moderation.urls')),
 ]
 if settings.DEBUG:
