@@ -8,7 +8,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework import status
 
-from moderation.models import Report
+from interactions.models import Report
 from posts.models import Board, Post
 
 User = get_user_model()

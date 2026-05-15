@@ -8,7 +8,8 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from accounts.models import BanRecord
-from moderation.models import AuditLog, Report
+from interactions.models import Report
+from moderation.models import AuditLog
 from posts.models import Board, Comment, Post
 
 User = get_user_model()
