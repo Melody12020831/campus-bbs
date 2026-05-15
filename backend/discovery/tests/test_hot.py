@@ -64,6 +64,7 @@ def test_hot_dependency_missing_returns_clear_503():
     assert "posts.Post" in response.data["detail"]
 
 
+@pytest.mark.django_db
 @pytest.mark.skipif(not has_post_model(), reason="M2 posts.Post is not implemented in this workspace.")
 def test_hot_cache_key_exists_after_successful_request():
     cache.delete(HOT_POSTS_CACHE_KEY)
