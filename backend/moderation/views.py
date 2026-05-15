@@ -12,7 +12,8 @@ from rest_framework import generics, status, views
 
 from accounts.models import BanRecord
 from campus_bbs.utils import format_response
-from moderation.models import AuditLog, Report
+from interactions.models import Report
+from moderation.models import AuditLog
 from posts.models import Board, Comment, Post
 from posts.serializers import BoardSerializer
 

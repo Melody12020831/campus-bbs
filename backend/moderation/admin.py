@@ -6,25 +6,7 @@ moderation 后台管理注册。
 
 from django.contrib import admin
 
-from .models import AuditLog, Report
-
-
-@admin.register(Report)
-class ReportAdmin(admin.ModelAdmin):
-    """
-    举报记录后台管理。
-
-    列表显示字段：
-        reporter: 举报人
-        post: 被举报帖子
-        comment: 被举报回帖
-        status: 处理状态
-        created_at: 创建时间
-    """
-    list_display = ("reporter", "post", "comment", "status", "created_at")
-    list_filter = ("status", "created_at")
-    search_fields = ("reporter__username", "reporter__student_id", "reason")
-    readonly_fields = ("created_at",)
+from .models import AuditLog
 
 
 @admin.register(AuditLog)
