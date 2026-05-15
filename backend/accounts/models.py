@@ -21,7 +21,7 @@ class User(AbstractUser):
     department = models.CharField(max_length=100, blank=True, verbose_name="院系")
     enrollment_year = models.PositiveIntegerField(null=True, blank=True, verbose_name="入学年份")
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_USER, verbose_name="角色")
-
+    REQUIRED_FIELDS = ['student_id', 'email']
     class Meta:
         db_table = "users"
         verbose_name = "用户"
