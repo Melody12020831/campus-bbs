@@ -146,6 +146,13 @@ REST_FRAMEWORK = {
     }
 }
 
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'campus-bbs-discovery',
+    }
+}
+
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
 ]

@@ -1,4 +1,10 @@
 from django.urls import path
 
-# 占位路由
-urlpatterns = []
+from .views import HotPostsView, SearchView
+
+
+urlpatterns = [
+    path("hot/", HotPostsView.as_view(), name="discovery-hot"),
+    path("search/", SearchView.as_view(), name="discovery-search"),
+]
+
