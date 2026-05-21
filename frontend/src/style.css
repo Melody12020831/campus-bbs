@@ -472,9 +472,7 @@ select:focus {
 }
 
 
-.top-links.is-open {
-  display: flex;
-}
+/* .top-links.is-open 仅在移动端 media query 内生效，见下方 */
 
 .toast-host {
   position: fixed;
@@ -678,7 +676,27 @@ select:focus {
 
   .top-links {
     display: none;
-    flex-wrap: wrap;
+  }
+
+  .top-links.is-open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    padding: 8px;
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
+    gap: 2px;
+  }
+
+  .top-links.is-open a {
+    padding: 10px 12px;
+    border-radius: 8px;
   }
 
   .mobile-menu-button {
