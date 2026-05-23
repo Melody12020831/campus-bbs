@@ -73,6 +73,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'
+import { formatDate } from '../../utils/format'
 
 const adminStore = useAdminStore()
 const appStore = useAppStore()
@@ -129,11 +130,6 @@ async function doDelete() {
   }
 }
 
-function formatDate(d) {
-  if (!d) return '-'
-  return new Date(d).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
-}
-
 onMounted(loadComments)
 </script>
 
@@ -148,103 +144,10 @@ onMounted(loadComments)
   max-width: 260px;
 }
 
-.table-wrap {
-  padding: 0;
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-.data-table th,
-.data-table td {
-  padding: 10px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.data-table th {
-  font-weight: 600;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.data-table tbody tr:hover {
-  background: rgba(37, 99, 235, 0.03);
-}
-
 .body-cell {
   max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tag-anon {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 4px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  background: rgba(107, 114, 128, 0.1);
-  color: var(--text-secondary);
-}
-
-.text-muted {
-  color: var(--text-secondary);
-}
-
-.action-link {
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 4px;
-  transition: background 0.15s ease;
-}
-
-.action-link:hover {
-  background: rgba(37, 99, 235, 0.08);
-}
-
-.action-link.danger {
-  color: var(--danger);
-}
-
-.action-link.danger:hover {
-  background: rgba(220, 38, 38, 0.08);
-}
-
-.inline-error {
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(220, 38, 38, 0.06);
-  border: 1px solid rgba(220, 38, 38, 0.2);
-  color: var(--danger);
-  font-size: 0.9rem;
-}
-
-.loading-text {
-  color: var(--text-secondary);
-  padding: 20px;
-  text-align: center;
-}
-
-.page-placeholder {
-  color: var(--text-secondary);
-  padding: 40px 20px;
-  text-align: center;
-  border: 2px dashed var(--border);
-  border-radius: 12px;
-  background: var(--surface-card);
 }
 </style>

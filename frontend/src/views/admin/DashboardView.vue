@@ -159,13 +159,4 @@ onMounted(loadAll)
 .data-table tbody tr:hover {
   background: rgba(37, 99, 235, 0.03);
 }
-
-.inline-error {
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(220, 38, 38, 0.06);
-  border: 1px solid rgba(220, 38, 38, 0.2);
-  color: var(--danger);
-  font-size: 0.9rem;
-}
 </style>
