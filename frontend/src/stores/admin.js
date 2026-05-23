@@ -151,14 +151,14 @@ export const useAdminStore = defineStore('admin', {
       }
     },
     async fetchLeaderboard(period = 'all', limit = 50) {
-      const data = await client.get(`/api/reputation/leaderboard/?period=${period}&limit=${limit}`)
+      const data = await client.get(`/reputation/leaderboard/?period=${period}&limit=${limit}`)
       this.leaderboard = data
       this.leaderboardPeriod = period
       return data
     },
     async fetchMyLevel() {
       try {
-        const data = await client.get('/api/reputation/level/')
+        const data = await client.get('/reputation/level/')
         this.myLevel = data
         return data
       } catch {
@@ -168,7 +168,7 @@ export const useAdminStore = defineStore('admin', {
     },
     async fetchMyPoints() {
       try {
-        const data = await client.get('/api/reputation/history/')
+        const data = await client.get('/reputation/history/')
         this.myPoints = data
         return data
       } catch {

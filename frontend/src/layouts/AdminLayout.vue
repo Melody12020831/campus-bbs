@@ -134,10 +134,6 @@ function handleLogout() {
   background: var(--surface-card);
 }
 
-.leaderboard-view {
-  display: grid;
-  gap: 18px;
-}
 </style>
 
 <style scoped>
