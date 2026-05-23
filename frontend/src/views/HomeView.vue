@@ -1,6 +1,11 @@
 <template>
   <section class="home-view">
-    <h1>Campus BBS Clean MVP</h1>
-    <p>Skeleton ready. MVP features start after Gate 4 approval.</p>
+    <div class="home-hero panel">
+      <p class="panel-kicker">Campus BBS · Home</p>
+      <h1>首页占位</h1>
+    </div>
   </section>
 </template>
+
+<script setup>
+</script>
