@@ -87,10 +87,12 @@ export const useAdminStore = defineStore('admin', {
     async toggleFeature(postId, isFeatured) {
       return client.patch(`/admin/posts/${postId}/feature/`, { is_featured: isFeatured })
     },
-    async fetchComments({ page = 1, post = '' } = {}) {
+    async fetchComments({ page = 1, search = '', author = '', post = '' } = {}) {
       this.commentsLoading = true
       try {
         const params = { page }
+        if (search) params.search = search
+        if (author) params.author = author
         if (post) params.post = post
         const data = await client.get('/admin/comments/', { params })
         this.comments = data

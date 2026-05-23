@@ -438,6 +438,12 @@ class AdminCommentListView(generics.ListAPIView):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        search = self.request.query_params.get("search", "").strip()
+        if search:
+            queryset = queryset.filter(body__icontains=search)
+        author = self.request.query_params.get("author", "").strip()
+        if author:
+            queryset = queryset.filter(author__username__icontains=author)
         post_id = self.request.query_params.get("post", "").strip()
         if post_id:
             queryset = queryset.filter(post_id=post_id)
