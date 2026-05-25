@@ -26,10 +26,7 @@
 
       <div class="topbar-right">
         <div class="topbar-actions">
-          <RouterLink class="icon-button ghost notification-button" to="/notifications" aria-label="通知">
-            <span class="notification-icon">🔔</span>
-            <span v-if="unreadCount" class="badge">{{ unreadCount }}</span>
-          </RouterLink>
+          <NotificationDropdown />
 
           <button
             v-if="userStore.isLoggedIn"
@@ -74,6 +71,7 @@ import { ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import ChangePasswordDialog from '../components/common/ChangePasswordDialog.vue'
+import NotificationDropdown from '../components/notification/NotificationDropdown.vue'
 
 const userStore = useUserStore()
 const router = useRouter()
@@ -81,7 +79,6 @@ const searchQuery = ref('')
 const userMenuOpen = ref(false)
 const passwordDialogOpen = ref(false)
 const mobileMenuOpen = ref(false)
-const unreadCount = ref(0)
 
 function handleLogout() {
   userStore.logout()
