@@ -1,14 +1,121 @@
 import { createRouter, createWebHistory } from 'vue-router'
+
+import DefaultLayout from '../layouts/DefaultLayout.vue'
 import HomeView from '../views/HomeView.vue'
+import LoginView from '../views/auth/LoginView.vue'
+import NotificationView from '../views/notification/NotificationView.vue'
+import RegisterView from '../views/auth/RegisterView.vue'
+import adminRoutes, { leaderboardRoute } from './admin'
+import { useUserStore } from '../stores/user'
+import { setAuthFailureHandler } from '../api/client'
 
 const routes = [
-  { path: '/', name: 'home', component: HomeView },
-  { path: '/post/:id', name: 'post-detail', component: () => import('../views/post/PostDetailView.vue') },
+  {
+    path: '/login',
+    name: 'login',
+    component: LoginView,
+    meta: {
+      guestOnly: true,
+    },
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: RegisterView,
+    meta: {
+      guestOnly: true,
+    },
+  },
+  {
+    path: '/',
+    component: DefaultLayout,
+    meta: {
+      requiresAuth: true,
+    },
+    children: [
+      {
+        path: '',
+        name: 'home',
+        component: HomeView,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'notifications',
+        name: 'notifications',
+        component: NotificationView,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'post/:id',
+        name: 'post-detail',
+        component: () => import('../views/post/PostDetailView.vue'),
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      leaderboardRoute,
+    ],
+  },
+  adminRoutes,
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/',
+  },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior() {
+    return { top: 0 }
+  },
+})
+
+setAuthFailureHandler(() => {
+  const userStore = useUserStore()
+  userStore.clearSession()
+
+  const currentRoute = router.currentRoute.value
+  const nextPath = currentRoute?.fullPath || '/'
+  if (currentRoute?.name !== 'login') {
+    router.replace({
+      name: 'login',
+      query: {
+        redirect: nextPath,
+      },
+    })
+  }
+})
+
+router.beforeEach(async (to) => {
+  const userStore = useUserStore()
+
+  if (!userStore.bootstrapped) {
+    await userStore.bootstrap()
+  }
+
+  if (to.meta.requiresAuth && !userStore.isLoggedIn) {
+    return {
+      name: 'login',
+      query: {
+        redirect: to.fullPath,
+      },
+    }
+  }
+
+  if (to.meta.guestOnly && userStore.isLoggedIn) {
+    return { name: 'home' }
+  }
+
+  if (to.meta.requiresAdmin && !userStore.isAdmin) {
+    return { name: 'home' }
+  }
+
+  return true
 })
 
 export default router

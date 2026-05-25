@@ -112,7 +112,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import MarkdownIt from 'markdown-it'
-import client from '../../api/client'
+import client, { getStoredAccessToken } from '../../api/client'
 import CommentList from '../../components/comment/CommentList.vue'
 import CommentInput from '../../components/comment/CommentInput.vue'
 import ActionBar from '../../components/post/ActionBar.vue'
@@ -214,8 +214,7 @@ async function fetchPost() {
   error.value = ''
 
   try {
-    const response = await client.get(`/posts/${postId.value}/`)
-    post.value = response.data?.data ?? response.data
+    post.value = await client.get(`/posts/${postId.value}/`)
     if (!post.value || typeof post.value !== 'object') {
       throw new Error('Post API returned an invalid response.')
     }
@@ -249,8 +248,7 @@ async function fetchComments({ append = false } = {}) {
     const params = append
       ? undefined
       : { ordering: commentSort.value === 'newest' ? '-created_at' : 'created_at' }
-    const response = await client.get(url, { params })
-    const payload = response.data?.data ?? response.data
+    const payload = await client.get(url, { params })
     const results = Array.isArray(payload?.results) ? payload.results : payload
     if (!Array.isArray(results)) {
       throw new Error('Comments API returned an invalid response.')
@@ -339,11 +337,10 @@ async function togglePostLike() {
 
   interactionBusyTarget.value = 'like'
   try {
-    const response = await client.post('/interactions/like/', {
+    const data = await client.post('/interactions/like/', {
       target_type: 'post',
       target_id: post.value.id,
     })
-    const data = response.data?.data ?? response.data
     postInteraction.value.liked = Boolean(data.liked)
     postInteraction.value.likeCount = data.like_count ?? postInteraction.value.likeCount
   } catch (err) {
@@ -357,11 +354,10 @@ async function toggleCommentLike(comment) {
   if (!ensureLoggedIn('Please log in before liking comments.')) return
 
   try {
-    const response = await client.post('/interactions/like/', {
+    const data = await client.post('/interactions/like/', {
       target_type: 'comment',
       target_id: comment.id,
     })
-    const data = response.data?.data ?? response.data
     updateCommentInTree(comment.id, {
       liked: Boolean(data.liked),
       like_count: data.like_count ?? comment.like_count,
@@ -377,14 +373,14 @@ async function addFavorite() {
 
   interactionBusyTarget.value = 'favorite'
   try {
-    const response = await client.post('/interactions/favorites/', { post: post.value.id })
-    if ((response.data?.code ?? 0) === 1001) {
-      postInteraction.value.favorited = true
-      commentSubmitError.value = response.data?.message || ''
-      return
-    }
+    await client.post('/interactions/favorites/', { post: post.value.id })
     postInteraction.value.favorited = true
   } catch (err) {
+    if (err.message === '已经收藏过了') {
+      postInteraction.value.favorited = true
+      commentSubmitError.value = err.message
+      return
+    }
     commentSubmitError.value = getRequestError(err, 'Failed to favorite post.')
   } finally {
     interactionBusyTarget.value = ''
@@ -478,14 +474,13 @@ function ensureLoggedIn(message) {
 
 function hasAccessToken() {
   return Boolean(
-    localStorage.getItem('access_token')
-      || localStorage.getItem('accessToken')
-      || localStorage.getItem('token'),
+    getStoredAccessToken(),
   )
 }
 
 function getRequestError(err, fallback) {
-  return err.response?.data?.message
+  return err.message
+    || err.response?.data?.message
     || extractFirstError(err.response?.data?.data)
     || err.message
     || fallback
