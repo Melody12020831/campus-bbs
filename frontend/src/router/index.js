@@ -5,6 +5,7 @@ import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/auth/LoginView.vue'
 import NotificationView from '../views/notification/NotificationView.vue'
 import RegisterView from '../views/auth/RegisterView.vue'
+import adminRoutes, { leaderboardRoute } from './admin'
 import { useUserStore } from '../stores/user'
 import { setAuthFailureHandler } from '../api/client'
 
@@ -48,8 +49,10 @@ const routes = [
           requiresAuth: true,
         },
       },
+      leaderboardRoute,
     ],
   },
+  adminRoutes,
   {
     path: '/:pathMatch(.*)*',
     redirect: '/',
