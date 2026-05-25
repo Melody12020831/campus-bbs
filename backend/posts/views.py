@@ -78,7 +78,9 @@ class BoardViewSet(StandardResponseModelViewSet):
     Board API for listing campus sections and maintaining section metadata.
     """
 
-    queryset = Board.objects.select_related("parent", "moderator").all()
+    queryset = Board.objects.select_related("parent", "moderator").annotate(
+        post_count=Count("posts", filter=Q(posts__is_draft=False))
+    ).all()
     serializer_class = BoardSerializer
     lookup_field = "slug"
 
