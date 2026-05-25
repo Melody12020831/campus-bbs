@@ -9,6 +9,10 @@ import adminRoutes, { leaderboardRoute } from './admin'
 import { useUserStore } from '../stores/user'
 import { setAuthFailureHandler } from '../api/client'
 
+const PostCreateView = () => import('../views/post/PostCreateView.vue')
+const ProfileView = () => import('../views/profile/ProfileView.vue')
+const UserView = () => import('../views/profile/UserView.vue')
+
 const routes = [
   {
     path: '/login',
@@ -48,6 +52,34 @@ const routes = [
         meta: {
           requiresAuth: true,
         },
+      },
+      {
+        path: 'post/create',
+        name: 'post-create',
+        component: PostCreateView,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: 'new-topics',
+        redirect: { name: 'post-create' },
+      },
+      {
+        path: 'post/:id/edit',
+        name: 'post-edit',
+        component: PostCreateView,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: 'profile',
+        name: 'profile',
+        component: ProfileView,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: 'user/:id',
+        name: 'user-profile',
+        component: UserView,
+        meta: { requiresAuth: true },
       },
       leaderboardRoute,
     ],

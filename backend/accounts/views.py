@@ -55,6 +55,17 @@ class ProfileView(views.APIView):
             return format_response(data=serializer.data, message="资料更新成功")
         return format_response(code=1001, data=serializer.errors, message="更新失败")
 
+class UserDetailView(generics.RetrieveAPIView):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        return format_response(data=serializer.data)
+
+
 class ChangePasswordView(views.APIView):
     """修改密码"""
     permission_classes = [permissions.IsAuthenticated]
