@@ -1,38 +1,49 @@
-# 依赖
-node_modules/
-__pycache__/
-*.pyc
-target/
-*.class
+# === Project-specific ignores ===
+ready_to_read/
+git-workflow.md
 
-# 构建产物
+# === Python ===
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
 dist/
 build/
-out/
-*.jar
+.eggs/
+*.whl
 
-# IDE
-.idea/
-.vscode/
-*.iml
-*.swp
-.DS_Store
-
-# 环境和密钥(重要!)
-.env
-.env.local
-*.key
-*.pem
-secrets/
-
-# 日志
+# === Django ===
+backend/db.sqlite3
+backend/media/
+backend/staticfiles/
 *.log
-logs/
 
-# 数据库
-*.db
-*.sqlite
+# === Node / Frontend ===
+frontend/node_modules/
+frontend/dist/
 
-# 临时
-tmp/
-temp/
+# === Testing / Cache ===
+.pytest_cache/
+.coverage
+htmlcov/
+.vitest/
+
+# === IDE / OS ===
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === Environment ===
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+
+# === Claude ===
+.claude/
+docs/specs/

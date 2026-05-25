@@ -1,0 +1,7 @@
+{
+  "post": { "points": 5, "description": "发帖" },
+  "comment": { "points": 2, "description": "回帖" },
+  "liked": { "points": 1, "description": "被赞" },
+  "featured": { "points": 10, "description": "被加精" },
+  "daily_login": { "points": 1, "description": "每日登录" }
+}
