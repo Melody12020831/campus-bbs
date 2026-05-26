@@ -1,0 +1,131 @@
+<template>
+  <article class="post-card panel" :class="{ 'is-pinned': post.is_pinned, 'is-featured': post.is_featured }">
+    <div class="post-header">
+      <RouterLink v-if="post.board" class="post-board-tag" :to="{ name: 'board', params: { slug: post.board.slug } }">
+        {{ post.board.name }}
+      </RouterLink>
+      <span v-if="post.is_pinned" class="pin-badge">置顶</span>
+      <span v-if="post.is_featured" class="feat-badge">精</span>
+    </div>
+
+    <h3 class="post-title">{{ post.title }}</h3>
+
+    <div class="post-meta">
+      <span class="post-author">
+        {{ post.anonymous ? '匿名 ' + (post.temp_author_id || '游客') : (post.author?.nickname || post.author?.username || '未知') }}
+      </span>
+      <span class="post-time">{{ formatTime(post.created_at) }}</span>
+      <span class="post-views">{{ post.view_count ?? 0 }} 浏览</span>
+      <span class="post-comments">{{ post.comment_count ?? 0 }} 评论</span>
+    </div>
+  </article>
+</template>
+
+<script setup>
+import { RouterLink } from 'vue-router'
+
+defineProps({
+  post: {
+    type: Object,
+    required: true,
+  },
+})
+
+function formatTime(dateStr) {
+  if (!dateStr) return ''
+  const d = new Date(dateStr)
+  const now = new Date()
+  const diff = now - d
+  if (diff < 60000) return '刚刚'
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前'
+  if (diff < 604800000) return Math.floor(diff / 86400000) + ' 天前'
+  return d.toLocaleDateString('zh-CN')
+}
+</script>
+
+<style scoped>
+.post-card {
+  padding: 18px 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.post-card.is-pinned {
+  border-left: 3px solid var(--accent);
+}
+
+.post-card.is-featured {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.03), transparent);
+}
+
+.post-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.post-board-tag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(37, 99, 235, 0.08);
+  text-decoration: none;
+}
+
+.post-board-tag:hover {
+  background: rgba(37, 99, 235, 0.15);
+}
+
+.pin-badge, .feat-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+.pin-badge {
+  color: var(--accent);
+  background: rgba(37, 99, 235, 0.1);
+}
+
+.feat-badge {
+  color: var(--accent-warm);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.post-title-link {
+  text-decoration: none;
+}
+
+.post-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.post-title-link:hover .post-title {
+  color: var(--accent);
+}
+
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.post-meta span::before {
+  content: '·';
+  margin-right: 6px;
+}
+
+.post-meta span:first-child::before {
+  content: '';
+}
+</style>
