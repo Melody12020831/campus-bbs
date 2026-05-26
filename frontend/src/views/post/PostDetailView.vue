@@ -1,0 +1,776 @@
+<template>
+  <section class="post-detail-view">
+    <RouterLink class="back-link" to="/">Back to home</RouterLink>
+
+    <div v-if="loading" class="state-block">Loading post...</div>
+
+    <div v-else-if="error" class="state-block state-block--error">
+      <p>{{ error }}</p>
+      <button type="button" class="retry-button" @click="fetchPost">Retry</button>
+    </div>
+
+    <article v-else-if="post" class="post-article">
+      <div class="post-tags">
+        <span v-if="post.board" class="tag">{{ post.board.name }}</span>
+        <span v-if="post.is_pinned" class="tag tag--pin">Pinned</span>
+        <span v-if="post.is_featured" class="tag tag--feature">Featured</span>
+      </div>
+
+      <h1 class="post-title">{{ post.title }}</h1>
+
+      <hr class="divider" />
+
+      <div class="post-meta-row">
+        <div class="meta-left">
+          <span class="meta-label">{{ formattedCreatedAt }}</span>
+          <span class="meta-sep">&middot;</span>
+          <span class="meta-label">{{ post.view_count ?? 0 }} views</span>
+          <span v-if="post.comment_count !== undefined" class="meta-sep">&middot;</span>
+          <span v-if="post.comment_count !== undefined" class="meta-label">
+            {{ post.comment_count }} comments
+          </span>
+        </div>
+
+        <div class="post-author">
+          <div class="avatar" :class="{ 'avatar--anon': post.is_anonymous }">
+            {{ authorInitial }}
+          </div>
+          <span class="author-name">{{ authorName }}</span>
+        </div>
+      </div>
+
+      <div class="post-body" v-html="renderedBody"></div>
+
+      <section v-if="attachments.length" class="attachment-section">
+        <h2 class="attachment-title">Attachments</h2>
+        <div class="attachment-grid">
+          <a
+            v-for="attachment in attachments"
+            :key="attachment.url || attachment.name"
+            class="attachment-item"
+            :href="attachment.url"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <img
+              v-if="attachment.type === 'image'"
+              class="attachment-image"
+              :src="attachment.url"
+              :alt="attachment.name || 'post attachment'"
+            />
+            <span v-else class="attachment-file">{{ attachment.name || attachment.url }}</span>
+          </a>
+        </div>
+      </section>
+
+      <ActionBar
+        :liked="postInteraction.liked"
+        :like-count="postInteraction.likeCount"
+        :favorited="postInteraction.favorited"
+        :busy-target="interactionBusyTarget"
+        @like="togglePostLike"
+        @favorite="addFavorite"
+        @report="openReportDialog('post', post.id)"
+      />
+
+      <CommentList
+        :comments="comments"
+        :total-count="commentTotal"
+        :loading="commentsLoading"
+        :error="commentsError"
+        :has-more="Boolean(nextCommentsUrl)"
+        :sort-order="commentSort"
+        @load-more="fetchComments({ append: true })"
+        @retry="fetchComments()"
+        @sort-change="changeCommentSort"
+        @reply="setReplyTarget"
+        @like-comment="toggleCommentLike"
+      />
+
+      <CommentInput
+        :submitting="commentSubmitting"
+        :error="commentSubmitError"
+        :reply-target="replyTarget"
+        :allow-anonymous="post.is_anonymous"
+        :reset-key="commentInputResetKey"
+        @submit="submitComment"
+        @cancel-reply="replyTarget = null"
+      />
+
+      <ReportDialog
+        :open="reportDialogOpen"
+        :submitting="reportSubmitting"
+        :error="reportError"
+        @close="closeReportDialog"
+        @submit="submitReport"
+      />
+    </article>
+  </section>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import MarkdownIt from 'markdown-it'
+import client, { getStoredAccessToken } from '../../api/client'
+import CommentList from '../../components/comment/CommentList.vue'
+import CommentInput from '../../components/comment/CommentInput.vue'
+import ActionBar from '../../components/post/ActionBar.vue'
+import ReportDialog from '../../components/report/ReportDialog.vue'
+
+const route = useRoute()
+const markdown = new MarkdownIt({
+  breaks: true,
+  linkify: true,
+})
+
+const post = ref(null)
+const loading = ref(false)
+const error = ref('')
+const comments = ref([])
+const commentTotal = ref(0)
+const nextCommentsUrl = ref('')
+const commentsLoading = ref(false)
+const commentsError = ref('')
+const commentSort = ref('oldest')
+const replyTarget = ref(null)
+const commentSubmitting = ref(false)
+const commentSubmitError = ref('')
+const commentInputResetKey = ref(0)
+const interactionBusyTarget = ref('')
+const postInteraction = ref({
+  liked: false,
+  likeCount: 0,
+  favorited: false,
+})
+const reportDialogOpen = ref(false)
+const reportSubmitting = ref(false)
+const reportError = ref('')
+const reportTarget = ref(null)
+
+const postId = computed(() => route.params.id)
+
+const authorName = computed(() => {
+  if (!post.value) return ''
+  if (post.value.is_anonymous) return `Anonymous #${post.value.id}`
+  return post.value.author?.nickname || post.value.author?.username || 'Unknown user'
+})
+
+const authorInitial = computed(() => {
+  if (!post.value) return ''
+  if (post.value.is_anonymous) return '?'
+  return authorName.value.trim().charAt(0).toUpperCase() || 'U'
+})
+
+const formattedCreatedAt = computed(() => {
+  if (!post.value?.created_at) return 'Unknown time'
+  const date = new Date(post.value.created_at)
+  if (Number.isNaN(date.getTime())) return post.value.created_at
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+})
+
+const renderedBody = computed(() => markdown.render(post.value?.body || ''))
+
+const attachments = computed(() => {
+  const rawAttachments = post.value?.attachments || post.value?.images || []
+  if (!Array.isArray(rawAttachments)) return []
+
+  return rawAttachments
+    .map((item) => {
+      if (typeof item === 'string') {
+        return {
+          url: item,
+          name: item.split('/').pop(),
+          type: isImageUrl(item) ? 'image' : 'file',
+        }
+      }
+
+      const url = item.url || item.file || item.image
+      if (!url) return null
+
+      return {
+        url,
+        name: item.name || item.filename || url.split('/').pop(),
+        type: item.type || (isImageUrl(url) ? 'image' : 'file'),
+      }
+    })
+    .filter(Boolean)
+})
+
+function isImageUrl(url) {
+  return /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(url)
+}
+
+async function fetchPost() {
+  if (!postId.value) return
+
+  loading.value = true
+  error.value = ''
+
+  try {
+    post.value = await client.get(`/posts/${postId.value}/`)
+    if (!post.value || typeof post.value !== 'object') {
+      throw new Error('Post API returned an invalid response.')
+    }
+    postInteraction.value.likeCount = post.value.like_count ?? postInteraction.value.likeCount
+  } catch (err) {
+    error.value = err.response?.data?.message || err.message || 'Failed to load post.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function normalizeCommentForUi(comment) {
+  return {
+    ...comment,
+    liked: comment.liked ?? false,
+    like_count: comment.like_count ?? 0,
+    replies: (comment.replies || []).map(normalizeCommentForUi),
+  }
+}
+
+async function fetchComments({ append = false } = {}) {
+  if (!postId.value) return
+
+  commentsLoading.value = true
+  commentsError.value = ''
+
+  try {
+    const url = append && nextCommentsUrl.value
+      ? toClientUrl(nextCommentsUrl.value)
+      : `/posts/${postId.value}/comments/`
+    const params = append
+      ? undefined
+      : { ordering: commentSort.value === 'newest' ? '-created_at' : 'created_at' }
+    const payload = await client.get(url, { params })
+    const results = Array.isArray(payload?.results) ? payload.results : payload
+    if (!Array.isArray(results)) {
+      throw new Error('Comments API returned an invalid response.')
+    }
+
+    const mergedComments = append ? [...comments.value, ...results] : results
+    comments.value = sortCommentTree(buildCommentTree(mergedComments)).map(normalizeCommentForUi)
+    commentTotal.value = payload?.count ?? comments.value.length
+    nextCommentsUrl.value = payload?.next || ''
+  } catch (err) {
+    commentsError.value = err.response?.data?.message || err.message || 'Failed to load comments.'
+  } finally {
+    commentsLoading.value = false
+  }
+}
+
+function buildCommentTree(items) {
+  if (!Array.isArray(items)) return []
+
+  const byId = new Map()
+  const roots = []
+
+  items.forEach((item) => {
+    byId.set(item.id, { ...item, replies: [...(item.replies || [])] })
+  })
+
+  byId.forEach((item) => {
+    const parentId = typeof item.parent === 'object' ? item.parent?.id : item.parent
+    if (parentId && byId.has(parentId)) {
+      byId.get(parentId).replies.push(item)
+    } else if (!parentId) {
+      roots.push(item)
+    }
+  })
+
+  return roots
+}
+
+function sortCommentTree(items) {
+  const direction = commentSort.value === 'newest' ? -1 : 1
+
+  return [...items]
+    .sort((left, right) => direction * compareDate(left.created_at, right.created_at))
+    .map((item) => ({
+      ...item,
+      replies: sortReplies(item.replies || []),
+    }))
+}
+
+function sortReplies(items) {
+  return [...items]
+    .sort((left, right) => compareDate(left.created_at, right.created_at))
+    .map((item) => ({
+      ...item,
+      replies: sortReplies(item.replies || []),
+    }))
+}
+
+function compareDate(left, right) {
+  return new Date(left || 0).getTime() - new Date(right || 0).getTime()
+}
+
+function toClientUrl(url) {
+  if (!url) return url
+  try {
+    const parsed = new URL(url)
+    return `${parsed.pathname.replace(/^\/api/, '')}${parsed.search}`
+  } catch {
+    return url.replace(/^\/api/, '')
+  }
+}
+
+function changeCommentSort(sortOrder) {
+  if (commentSort.value === sortOrder) return
+  commentSort.value = sortOrder
+  fetchComments()
+}
+
+function setReplyTarget(comment) {
+  replyTarget.value = comment
+  commentSubmitError.value = ''
+}
+
+async function togglePostLike() {
+  if (!ensureLoggedIn('Please log in before liking this post.')) return
+
+  interactionBusyTarget.value = 'like'
+  try {
+    const data = await client.post('/interactions/like/', {
+      target_type: 'post',
+      target_id: post.value.id,
+    })
+    postInteraction.value.liked = Boolean(data.liked)
+    postInteraction.value.likeCount = data.like_count ?? postInteraction.value.likeCount
+  } catch (err) {
+    commentSubmitError.value = getRequestError(err, 'Failed to update like.')
+  } finally {
+    interactionBusyTarget.value = ''
+  }
+}
+
+async function toggleCommentLike(comment) {
+  if (!ensureLoggedIn('Please log in before liking comments.')) return
+
+  try {
+    const data = await client.post('/interactions/like/', {
+      target_type: 'comment',
+      target_id: comment.id,
+    })
+    updateCommentInTree(comment.id, {
+      liked: Boolean(data.liked),
+      like_count: data.like_count ?? comment.like_count,
+    })
+  } catch (err) {
+    commentSubmitError.value = getRequestError(err, 'Failed to update comment like.')
+  }
+}
+
+async function addFavorite() {
+  if (!ensureLoggedIn('Please log in before favoriting this post.')) return
+  if (postInteraction.value.favorited) return
+
+  interactionBusyTarget.value = 'favorite'
+  try {
+    await client.post('/interactions/favorites/', { post: post.value.id })
+    postInteraction.value.favorited = true
+  } catch (err) {
+    if (err.message === '已经收藏过了') {
+      postInteraction.value.favorited = true
+      commentSubmitError.value = err.message
+      return
+    }
+    commentSubmitError.value = getRequestError(err, 'Failed to favorite post.')
+  } finally {
+    interactionBusyTarget.value = ''
+  }
+}
+
+function openReportDialog(type, id) {
+  if (!ensureLoggedIn('Please log in before reporting content.')) return
+
+  reportTarget.value = { type, id }
+  reportError.value = ''
+  reportDialogOpen.value = true
+}
+
+function closeReportDialog() {
+  reportDialogOpen.value = false
+  reportTarget.value = null
+  reportError.value = ''
+}
+
+async function submitReport(reason) {
+  if (!reportTarget.value) return
+
+  reportSubmitting.value = true
+  reportError.value = ''
+
+  try {
+    const payload = { reason }
+    if (reportTarget.value.type === 'post') {
+      payload.post = reportTarget.value.id
+    } else {
+      payload.comment = reportTarget.value.id
+    }
+    await client.post('/interactions/report/', payload)
+    closeReportDialog()
+  } catch (err) {
+    reportError.value = getRequestError(err, 'Failed to submit report.')
+  } finally {
+    reportSubmitting.value = false
+  }
+}
+
+function updateCommentInTree(commentId, patch) {
+  const applyPatch = (items) => items.map((item) => {
+    if (item.id === commentId) {
+      return { ...item, ...patch }
+    }
+    return { ...item, replies: applyPatch(item.replies || []) }
+  })
+
+  comments.value = applyPatch(comments.value)
+}
+
+async function submitComment(payload) {
+  if (!ensureLoggedIn('Please log in before commenting.')) return
+
+  commentSubmitting.value = true
+  commentSubmitError.value = ''
+
+  try {
+    const requestBody = {
+      body: payload.body,
+      is_anonymous: payload.is_anonymous,
+    }
+
+    if (replyTarget.value) {
+      requestBody.parent = replyTarget.value.id
+      requestBody.quote_id = replyTarget.value.id
+    }
+
+    await client.post(`/posts/${postId.value}/comments/`, requestBody)
+    replyTarget.value = null
+    commentInputResetKey.value += 1
+    await fetchComments()
+    await fetchPost()
+  } catch (err) {
+    commentSubmitError.value = err.response?.data?.message
+      || extractFirstError(err.response?.data?.data)
+      || err.message
+      || 'Failed to send comment.'
+  } finally {
+    commentSubmitting.value = false
+  }
+}
+
+function ensureLoggedIn(message) {
+  if (hasAccessToken()) return true
+  commentSubmitError.value = message
+  return false
+}
+
+function hasAccessToken() {
+  return Boolean(
+    getStoredAccessToken(),
+  )
+}
+
+function getRequestError(err, fallback) {
+  return err.message
+    || err.response?.data?.message
+    || extractFirstError(err.response?.data?.data)
+    || err.message
+    || fallback
+}
+
+function extractFirstError(data) {
+  if (!data || typeof data !== 'object') return ''
+  const firstValue = Object.values(data)[0]
+  return Array.isArray(firstValue) ? firstValue[0] : String(firstValue || '')
+}
+
+async function loadPostPage() {
+  await fetchPost()
+  await fetchComments()
+}
+
+onMounted(loadPostPage)
+watch(postId, loadPostPage)
+</script>
+
+<style scoped>
+.post-detail-view {
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  padding: var(--space-10) 0 var(--space-16);
+}
+
+.back-link {
+  display: inline-flex;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-10);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--color-text-primary);
+}
+
+.state-block {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  padding: var(--space-6);
+}
+
+.state-block--error {
+  background: var(--color-danger-light);
+  border-color: color-mix(in srgb, var(--color-danger), transparent 70%);
+  color: var(--color-danger);
+}
+
+.state-block p {
+  margin: 0 0 var(--space-4);
+}
+
+.retry-button {
+  background: var(--color-danger);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: white;
+  cursor: pointer;
+  padding: 6px var(--space-3);
+}
+
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.tag {
+  background: var(--color-accent-light);
+  border-radius: var(--radius-xs);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px var(--space-2);
+}
+
+.tag--pin {
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+}
+
+.tag--feature {
+  background: var(--color-warm-light);
+  color: var(--color-warm);
+}
+
+.post-title {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  margin: 0 0 var(--space-6);
+  max-width: 640px;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--color-divider);
+  margin: var(--space-8) 0;
+}
+
+.post-meta-row {
+  align-items: center;
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  margin-bottom: var(--space-10);
+}
+
+.meta-left {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.meta-label,
+.meta-sep {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.post-author {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.avatar {
+  align-items: center;
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+  color: #fff;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  height: 28px;
+  justify-content: center;
+  width: 28px;
+}
+
+.avatar--anon {
+  background: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.author-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.post-body {
+  color: var(--color-text-primary);
+  font-family: var(--font-reading);
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+}
+
+.post-body :deep(h1),
+.post-body :deep(h2),
+.post-body :deep(h3) {
+  font-family: var(--font-sans);
+  line-height: var(--leading-tight);
+}
+
+.post-body :deep(h1) {
+  font-size: var(--text-2xl);
+  margin: var(--space-10) 0 var(--space-4);
+}
+
+.post-body :deep(h2) {
+  font-size: var(--text-xl);
+  margin: var(--space-8) 0 var(--space-3);
+}
+
+.post-body :deep(h3) {
+  font-size: var(--text-base);
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+.post-body :deep(p) {
+  margin: 0 0 var(--space-4);
+}
+
+.post-body :deep(a) {
+  color: var(--color-accent);
+}
+
+.post-body :deep(ul),
+.post-body :deep(ol) {
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-6);
+}
+
+.post-body :deep(blockquote) {
+  border-left: 2px solid var(--color-divider);
+  color: var(--color-text-secondary);
+  font-size: var(--text-base);
+  font-style: italic;
+  margin: var(--space-4) 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.post-body :deep(code) {
+  background: var(--color-border-light);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 2px 5px;
+}
+
+.post-body :deep(pre) {
+  background: var(--color-code-bg);
+  border-radius: var(--radius-md);
+  color: var(--color-code-text);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  margin: var(--space-4) 0;
+  overflow-x: auto;
+  padding: var(--space-5);
+}
+
+.post-body :deep(pre code) {
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+
+.post-body :deep(img) {
+  border-radius: var(--radius-md);
+  display: block;
+  height: auto;
+  margin: var(--space-6) 0;
+  max-width: 100%;
+}
+
+.attachment-section {
+  border-top: 1px solid var(--color-border-light);
+  margin-top: var(--space-10);
+  padding-top: var(--space-6);
+}
+
+.attachment-title {
+  font-size: var(--text-base);
+  margin: 0 0 var(--space-4);
+}
+
+.attachment-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.attachment-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.attachment-image {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.attachment-file {
+  display: block;
+  padding: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .post-detail-view {
+    padding-top: var(--space-6);
+  }
+
+  .post-title {
+    font-size: var(--text-2xl);
+  }
+
+  .post-meta-row {
+    align-items: flex-start;
+    flex-direction: column-reverse;
+  }
+}
+</style>

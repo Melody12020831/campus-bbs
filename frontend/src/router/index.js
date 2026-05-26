@@ -53,6 +53,14 @@ const routes = [
         },
       },
       {
+        path: 'post/:id',
+        name: 'post-detail',
+        component: () => import('../views/post/PostDetailView.vue'),
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
         path: 'board/:slug',
         name: 'board',
         component: BoardView,
