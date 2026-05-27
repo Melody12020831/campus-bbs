@@ -482,7 +482,6 @@ function getRequestError(err, fallback) {
   return err.message
     || err.response?.data?.message
     || extractFirstError(err.response?.data?.data)
-    || err.message
     || fallback
 }
 

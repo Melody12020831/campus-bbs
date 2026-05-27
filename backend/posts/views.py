@@ -1,11 +1,16 @@
+import os
+import uuid
 from datetime import timedelta
 
+from django.core.files.storage import default_storage
 from django.db.models import Count, ExpressionWrapper, F, IntegerField, Q, Value
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.views import APIView
 
 from campus_bbs.utils import format_response
 
@@ -128,6 +133,14 @@ class PostViewSet(StandardResponseModelViewSet):
         if board_slug:
             queryset = queryset.filter(board__slug=board_slug)
 
+        author_id = self.request.query_params.get("author")
+        if author_id:
+            queryset = queryset.filter(author_id=author_id)
+
+        is_draft = self.request.query_params.get("is_draft")
+        if is_draft is not None:
+            queryset = queryset.filter(is_draft=is_draft.lower() == "true")
+
         return self._order_queryset(queryset)
 
     def retrieve(self, request, *args, **kwargs):
@@ -159,6 +172,27 @@ class PostViewSet(StandardResponseModelViewSet):
     def _enforce_edit_time_limit(self, post):
         if timezone.now() - post.created_at > POST_EDIT_TIME_LIMIT:
             raise PermissionDenied("帖子超过 30 分钟后不可编辑")
+
+
+class ImageUploadView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        file = request.FILES.get("image")
+        if not file:
+            return format_response(
+                code=1001, message="请选择图片", status=status.HTTP_400_BAD_REQUEST
+            )
+        ext = os.path.splitext(file.name)[1].lower()
+        if ext not in (".jpg", ".jpeg", ".png", ".gif", ".webp"):
+            return format_response(
+                code=1002, message="仅支持 jpg/png/gif/webp 格式", status=status.HTTP_400_BAD_REQUEST
+            )
+        filename = f"posts/{uuid.uuid4().hex}{ext}"
+        path = default_storage.save(filename, file)
+        url = f"/media/{path}"
+        return format_response(data={"url": url}, message="上传成功", status=status.HTTP_201_CREATED)
 
 
 class CommentViewSet(StandardResponseModelViewSet):
