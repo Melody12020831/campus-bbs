@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': 'http://localhost:8000', // 代理 API 请求到后端服务器，仅限开发环境使用
+      '/media': 'http://localhost:8000',
     },
   },
 })

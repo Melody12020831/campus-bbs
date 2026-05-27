@@ -38,6 +38,7 @@ class BoardSerializer(serializers.ModelSerializer):
         allow_null=True,
         write_only=True,
     )
+    post_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Board
@@ -51,6 +52,7 @@ class BoardSerializer(serializers.ModelSerializer):
             "rules",
             "moderator",
             "moderator_id",
+            "post_count",
         )
         read_only_fields = ("id",)
 

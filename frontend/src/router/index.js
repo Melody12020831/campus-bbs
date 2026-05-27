@@ -5,11 +5,15 @@ import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/auth/LoginView.vue'
 import NotificationView from '../views/notification/NotificationView.vue'
 import RegisterView from '../views/auth/RegisterView.vue'
+import BoardView from '../views/board/BoardView.vue'
+import BoardsView from '../views/board/BoardsView.vue'
+import SearchView from '../views/search/SearchView.vue'
 import adminRoutes, { leaderboardRoute } from './admin'
 import { useUserStore } from '../stores/user'
 import { setAuthFailureHandler } from '../api/client'
 
 const PostCreateView = () => import('../views/post/PostCreateView.vue')
+const PostDetailView = () => import('../views/post/PostDetailView.vue')
 const ProfileView = () => import('../views/profile/ProfileView.vue')
 const UserView = () => import('../views/profile/UserView.vue')
 
@@ -68,6 +72,38 @@ const routes = [
         name: 'post-edit',
         component: PostCreateView,
         meta: { requiresAuth: true },
+      },
+      {
+        path: 'post/:id',
+        name: 'post-detail',
+        component: PostDetailView,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'board/:slug',
+        name: 'board',
+        component: BoardView,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'search',
+        name: 'search',
+        component: SearchView,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'boards',
+        name: 'boards',
+        component: BoardsView,
+        meta: {
+          requiresAuth: true,
+        },
       },
       {
         path: 'profile',
