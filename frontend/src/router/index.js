@@ -7,7 +7,6 @@ import NotificationView from '../views/notification/NotificationView.vue'
 import RegisterView from '../views/auth/RegisterView.vue'
 import BoardView from '../views/board/BoardView.vue'
 import BoardsView from '../views/board/BoardsView.vue'
-import PostDetailView from '../views/board/PostDetailView.vue'
 import SearchView from '../views/search/SearchView.vue'
 import UserProfileView from '../views/user/UserProfileView.vue'
 import adminRoutes, { leaderboardRoute } from './admin'
@@ -16,6 +15,7 @@ import { setAuthFailureHandler } from '../api/client'
 
 const PostCreateView = () => import('../views/post/PostCreateView.vue')
 const PostDetailView = () => import('../views/post/PostDetailView.vue')
+const NewTopicsView = () => import('../views/post/NewTopicsView.vue')
 const ProfileView = () => import('../views/profile/ProfileView.vue')
 const UserView = () => import('../views/profile/UserView.vue')
 
@@ -67,7 +67,9 @@ const routes = [
       },
       {
         path: 'new-topics',
-        redirect: { name: 'post-create' },
+        name: 'new-topics',
+        component: NewTopicsView,
+        meta: { requiresAuth: true },
       },
       {
         path: 'post/:id/edit',
