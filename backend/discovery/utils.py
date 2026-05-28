@@ -157,16 +157,11 @@ def relation_payload(obj, field_name: str):
 
 def author_payload(obj):
     if getattr(obj, "is_anonymous", False):
-        return None
+        return {"anonymous": True, "temp_author_id": getattr(obj, "temp_author_id", None)}
     author = getattr(obj, "author", None)
     if author is None:
         return None
-
-    payload = {"id": getattr(author, "id", None)}
-    for attr in ("username", "nickname"):
-        if hasattr(author, attr):
-            payload[attr] = getattr(author, attr)
-    return payload
+    return {"id": getattr(author, "id", None), "username": getattr(author, "username", None), "nickname": getattr(author, "nickname", None)}
 
 
 def serialize_post(obj, *, include_hot_score: bool = False, include_rank: bool = False, query: str = ""):
@@ -174,6 +169,8 @@ def serialize_post(obj, *, include_hot_score: bool = False, include_rank: bool =
         "id": getattr(obj, "id", None),
         "title": getattr(obj, "title", ""),
         "author": author_payload(obj),
+        "is_anonymous": getattr(obj, "is_anonymous", False),
+        "temp_author_id": getattr(obj, "temp_author_id", None),
         "created_at": getattr(obj, "created_at", None),
         "view_count": read_count(obj, "_discovery_view_count")
         if hasattr(obj, "_discovery_view_count")

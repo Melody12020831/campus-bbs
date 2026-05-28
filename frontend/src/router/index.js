@@ -7,7 +7,9 @@ import NotificationView from '../views/notification/NotificationView.vue'
 import RegisterView from '../views/auth/RegisterView.vue'
 import BoardView from '../views/board/BoardView.vue'
 import BoardsView from '../views/board/BoardsView.vue'
+import PostDetailView from '../views/board/PostDetailView.vue'
 import SearchView from '../views/search/SearchView.vue'
+import UserProfileView from '../views/user/UserProfileView.vue'
 import adminRoutes, { leaderboardRoute } from './admin'
 import { useUserStore } from '../stores/user'
 import { setAuthFailureHandler } from '../api/client'
@@ -72,6 +74,22 @@ const routes = [
         path: 'boards',
         name: 'boards',
         component: BoardsView,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'post/:id',
+        name: 'post-detail',
+        component: PostDetailView,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'user/:id',
+        name: 'user-profile',
+        component: UserProfileView,
         meta: {
           requiresAuth: true,
         },

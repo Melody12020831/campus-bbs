@@ -110,11 +110,67 @@ class BanRecordDetailView(generics.RetrieveUpdateAPIView):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
-        
+
         if serializer.is_valid():
             self.perform_update(serializer)
             # 适配统一响应格式
             message = "解禁成功" if not serializer.data['is_active'] else "封禁记录已更新"
             return format_response(data=serializer.data, message=message)
-        
+
         return format_response(code=1001, message="参数错误", data=serializer.errors)
+
+
+class UserDetailView(views.APIView):
+    """用户详情"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, user_id):
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return format_response(code=3001, message="用户不存在", status=status.HTTP_404_NOT_FOUND)
+
+        serializer = UserSerializer(user)
+        data = serializer.data
+        # 补充额外字段
+        data['created_at'] = user.date_joined.isoformat() if hasattr(user, 'date_joined') else None
+        data['post_count'] = user.posts.count() if hasattr(user, 'posts') else 0
+        data['comment_count'] = user.comments.count() if hasattr(user, 'comments') else 0
+        return format_response(data=data)
+
+
+class UserPostsView(views.APIView):
+    """用户帖子列表"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, user_id):
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return format_response(code=3001, message="用户不存在", status=status.HTTP_404_NOT_FOUND)
+
+        if not hasattr(user, 'posts'):
+            return format_response(data=[])
+
+        posts = user.posts.all().order_by('-created_at')
+        results = []
+        for post in posts:
+            if post.is_anonymous:
+                author_data = {"anonymous": True, "temp_author_id": getattr(post, 'temp_author_id', None)}
+            elif post.author is None:
+                author_data = None
+            else:
+                author_data = {"id": post.author.id, "username": post.author.username, "nickname": getattr(post.author, 'nickname', None)}
+
+            results.append({
+                'id': post.id,
+                'title': post.title,
+                'author': author_data,
+                'is_anonymous': post.is_anonymous,
+                'temp_author_id': getattr(post, 'temp_author_id', None),
+                'created_at': post.created_at.isoformat(),
+                'view_count': post.view_count,
+                'comment_count': post.comments.count(),
+                'board': {'id': post.board.id, 'slug': post.board.slug, 'name': post.board.name} if post.board else None,
+            })
+        return format_response(data=results)

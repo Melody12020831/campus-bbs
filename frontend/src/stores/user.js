@@ -117,6 +117,18 @@ export const useUserStore = defineStore('user', {
       this.user = profile
       return profile
     },
+    async fetchUserProfile(id) {
+      try {
+        const profile = await client.get(`/auth/${id}/`)
+        return profile
+      } catch {
+        return null
+      }
+    },
+    async fetchUserPosts(id) {
+      const data = await client.get(`/auth/${id}/posts/`)
+      return data
+    },
     async updateProfile(payload) {
       const profile = await client.put('/auth/me/', payload)
       this.user = profile

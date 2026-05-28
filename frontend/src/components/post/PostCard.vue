@@ -8,11 +8,16 @@
       <span v-if="post.is_featured" class="feat-badge">精</span>
     </div>
 
-    <h3 class="post-title">{{ post.title }}</h3>
+    <h3 class="post-title">
+      <RouterLink class="post-title-link" :to="{ name: 'post-detail', params: { id: post.id } }">{{ post.title }}</RouterLink>
+    </h3>
 
     <div class="post-meta">
       <span class="post-author">
-        {{ post.anonymous ? '匿名 ' + (post.temp_author_id || '游客') : (post.author?.nickname || post.author?.username || '未知') }}
+        <RouterLink v-if="!post.is_anonymous && post.author?.id" :to="{ name: 'user-profile', params: { id: post.author.id } }">
+          {{ post.author?.nickname || post.author?.username || '未知' }}
+        </RouterLink>
+        <template v-else>{{ post.is_anonymous ? '匿名 ' + (post.temp_author_id || '游客') : (post.author?.nickname || post.author?.username || '未知') }}</template>
       </span>
       <span class="post-time">{{ formatTime(post.created_at) }}</span>
       <span class="post-views">{{ post.view_count ?? 0 }} 浏览</span>
@@ -96,10 +101,6 @@ function formatTime(dateStr) {
   background: rgba(245, 158, 11, 0.1);
 }
 
-.post-title-link {
-  text-decoration: none;
-}
-
 .post-title {
   margin: 0;
   font-size: 1.05rem;
@@ -108,7 +109,12 @@ function formatTime(dateStr) {
   color: var(--text-primary);
 }
 
-.post-title-link:hover .post-title {
+.post-title-link {
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.post-title-link:hover {
   color: var(--accent);
 }
 
@@ -127,5 +133,14 @@ function formatTime(dateStr) {
 
 .post-meta span:first-child::before {
   content: '';
+}
+
+.post-author a {
+  text-decoration: none;
+  color: var(--text-secondary);
+}
+
+.post-author a:hover {
+  color: var(--accent);
 }
 </style>
