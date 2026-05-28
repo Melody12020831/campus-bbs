@@ -112,6 +112,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import MarkdownIt from 'markdown-it'
+import sub from 'markdown-it-sub'
+import sup from 'markdown-it-sup'
 import client, { getStoredAccessToken } from '../../api/client'
 import CommentList from '../../components/comment/CommentList.vue'
 import CommentInput from '../../components/comment/CommentInput.vue'
@@ -120,9 +122,10 @@ import ReportDialog from '../../components/report/ReportDialog.vue'
 
 const route = useRoute()
 const markdown = new MarkdownIt({
+  html: true,
   breaks: true,
   linkify: true,
-})
+}).use(sub).use(sup)
 
 const post = ref(null)
 const loading = ref(false)
