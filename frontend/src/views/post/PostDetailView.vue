@@ -274,8 +274,8 @@ function buildCommentTree(items) {
   const byId = new Map()
   const roots = []
 
-  items.forEach((item) => {
-    byId.set(item.id, { ...item, replies: [...(item.replies || [])] })
+  flattenComments(items).forEach((item) => {
+    byId.set(item.id, { ...item, replies: [] })
   })
 
   byId.forEach((item) => {
@@ -288,6 +288,23 @@ function buildCommentTree(items) {
   })
 
   return roots
+}
+
+function flattenComments(items) {
+  const flattened = []
+  const seen = new Set()
+
+  const visit = (comment) => {
+    if (!comment || seen.has(comment.id)) return
+
+    seen.add(comment.id)
+    flattened.push(comment)
+    const replies = comment.replies || []
+    replies.forEach(visit)
+  }
+
+  items.forEach(visit)
+  return flattened
 }
 
 function sortCommentTree(items) {
