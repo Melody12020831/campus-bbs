@@ -143,5 +143,14 @@ export const usePostStore = defineStore('post', {
       const page = url.searchParams.get('page') || this.searchPage + 1
       return this.search({ query: this.lastSearchQuery, page })
     },
+
+    async fetchPost(id) {
+      try {
+        const data = await client.get(`/posts/${id}/`)
+        return data
+      } catch {
+        return null
+      }
+    },
   },
 })

@@ -68,6 +68,8 @@ class AnonymousAuthorMixin:
     def get_author(self, obj):
         if obj.is_anonymous:
             return None
+        if obj.author is None:
+            return None
         return UserSummarySerializer(obj.author).data
 
 

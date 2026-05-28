@@ -38,7 +38,7 @@
           <ul v-else class="hot-list">
             <li v-for="(post, idx) in postStore.hotPosts" :key="post.id" class="hot-item">
               <span class="hot-rank" :class="{ top: idx < 3 }">{{ idx + 1 }}</span>
-              <span class="hot-title">{{ post.title }}</span>
+              <RouterLink class="hot-title" :to="{ name: 'post-detail', params: { id: post.id } }">{{ post.title }}</RouterLink>
             </li>
           </ul>
         </div>
