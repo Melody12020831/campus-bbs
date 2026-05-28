@@ -14,6 +14,11 @@ import adminRoutes, { leaderboardRoute } from './admin'
 import { useUserStore } from '../stores/user'
 import { setAuthFailureHandler } from '../api/client'
 
+const PostCreateView = () => import('../views/post/PostCreateView.vue')
+const PostDetailView = () => import('../views/post/PostDetailView.vue')
+const ProfileView = () => import('../views/profile/ProfileView.vue')
+const UserView = () => import('../views/profile/UserView.vue')
+
 const routes = [
   {
     path: '/login',
@@ -55,6 +60,30 @@ const routes = [
         },
       },
       {
+        path: 'post/create',
+        name: 'post-create',
+        component: PostCreateView,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: 'new-topics',
+        redirect: { name: 'post-create' },
+      },
+      {
+        path: 'post/:id/edit',
+        name: 'post-edit',
+        component: PostCreateView,
+        meta: { requiresAuth: true },
+      },
+      {
+        path: 'post/:id',
+        name: 'post-detail',
+        component: PostDetailView,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
         path: 'board/:slug',
         name: 'board',
         component: BoardView,
@@ -79,20 +108,16 @@ const routes = [
         },
       },
       {
-        path: 'post/:id',
-        name: 'post-detail',
-        component: PostDetailView,
-        meta: {
-          requiresAuth: true,
-        },
+        path: 'profile',
+        name: 'profile',
+        component: ProfileView,
+        meta: { requiresAuth: true },
       },
       {
         path: 'user/:id',
         name: 'user-profile',
-        component: UserProfileView,
-        meta: {
-          requiresAuth: true,
-        },
+        component: UserView,
+        meta: { requiresAuth: true },
       },
       leaderboardRoute,
     ],

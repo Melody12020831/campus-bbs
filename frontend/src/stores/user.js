@@ -108,7 +108,7 @@ export const useUserStore = defineStore('user', {
       await client.post('/auth/register/', payload)
 
       return this.login({
-        studentId: payload.student_id,
+        studentId: payload.username,
         password: payload.password,
       })
     },

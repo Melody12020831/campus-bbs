@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import BoardViewSet, CommentViewSet, PostViewSet
+from .views import BoardViewSet, CommentViewSet, ImageUploadView, PostViewSet
 
 
 board_list = BoardViewSet.as_view({"get": "list", "post": "create"})
@@ -35,6 +35,7 @@ comment_detail = CommentViewSet.as_view(
 urlpatterns = [
     path("boards/", board_list, name="board-list"),
     path("boards/<slug:slug>/", board_detail, name="board-detail"),
+    path("upload/", ImageUploadView.as_view(), name="image-upload"),
     path("comments/", comment_list, name="comment-list"),
     path("comments/<int:pk>/", comment_detail, name="comment-detail"),
     path("<int:post_pk>/comments/", post_comments, name="post-comments"),

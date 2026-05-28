@@ -44,6 +44,7 @@
           <RouterLink v-else class="secondary-link" to="/login">登录</RouterLink>
 
           <div v-if="userMenuOpen" class="user-menu">
+            <button type="button" @click="goToProfile">个人中心</button>
             <button type="button" @click="openChangePassword">修改密码</button>
             <button type="button" @click="handleLogout">退出登录</button>
           </div>
@@ -97,6 +98,11 @@ function onSearch() {
 
 function toggleUserMenu() {
   userMenuOpen.value = !userMenuOpen.value
+}
+
+function goToProfile() {
+  userMenuOpen.value = false
+  router.push({ name: 'profile' })
 }
 
 function openChangePassword() {
