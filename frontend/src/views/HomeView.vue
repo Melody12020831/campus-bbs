@@ -6,7 +6,7 @@
       <p class="home-subtitle">浏览板块、发现热帖、搜索内容</p>
       <div class="home-actions">
         <RouterLink class="secondary-link" to="/boards">浏览所有板块</RouterLink>
-        <RouterLink class="primary-button" to="/new-topic">发布新帖</RouterLink>
+        <RouterLink class="primary-button" :to="{ name: 'post-create' }">发布新帖</RouterLink>
       </div>
     </div>
 

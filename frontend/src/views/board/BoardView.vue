@@ -22,7 +22,7 @@
           <button :class="{ active: ordering === '-created_at' }" @click="setOrdering('-created_at')">最新</button>
           <button :class="{ active: ordering === '-hot_score' }" @click="setOrdering('-hot_score')">最热</button>
         </div>
-        <RouterLink class="primary-button" to="/new-topic">发布新帖</RouterLink>
+        <RouterLink class="primary-button" :to="{ name: 'post-create' }">发布新帖</RouterLink>
       </div>
 
       <div v-if="postsLoading" class="loading-text">加载帖子中...</div>
