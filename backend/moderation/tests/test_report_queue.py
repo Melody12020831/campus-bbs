@@ -8,8 +8,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework import status
 
-from interactions.models import Report
-from posts.models import Board, Post
+from interactions.models import Notification, Report
+from posts.models import Board, Comment, Post
 
 User = get_user_model()
 
@@ -134,6 +134,10 @@ class TestAdminReportUpdate:
         assert response.status_code == status.HTTP_200_OK
         sample_report.refresh_from_db()
         assert sample_report.status == "resolved"
+        assert Notification.objects.filter(
+            recipient=sample_report.reporter,
+            type=Notification.TYPE_SYSTEM,
+        ).exists()
 
     def test_admin_can_dismiss_report(self, api_client, admin_user, sample_report):
         """
@@ -152,6 +156,57 @@ class TestAdminReportUpdate:
         assert response.status_code == status.HTTP_200_OK
         sample_report.refresh_from_db()
         assert sample_report.status == "dismissed"
+        assert Notification.objects.filter(
+            recipient=sample_report.reporter,
+            type=Notification.TYPE_SYSTEM,
+        ).exists()
+
+    def test_resolve_report_can_delete_reported_post(self, api_client, admin_user, sample_report):
+        api_client.force_authenticate(user=admin_user)
+        post_id = sample_report.post_id
+
+        response = api_client.patch(
+            f"/api/admin/reports/{sample_report.id}/",
+            {"status": "resolved", "action": "delete_post", "resolution_note": "违规"},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert not Post.objects.filter(pk=post_id).exists()
+        assert Notification.objects.filter(
+            recipient=sample_report.reporter,
+            type=Notification.TYPE_SYSTEM,
+        ).exists()
+
+    def test_resolve_report_can_delete_reported_comment(self, api_client, admin_user, create_user, post):
+        reporter = create_user(student_id="RP_REP_C", username="reporter_comment")
+        comment = Comment.objects.create(post=post, author=post.author, body="违规评论")
+        report = Report.objects.create(reporter=reporter, comment=comment, reason="违规")
+        api_client.force_authenticate(user=admin_user)
+
+        response = api_client.patch(
+            f"/api/admin/reports/{report.id}/",
+            {"status": "resolved", "action": "delete_comment", "resolution_note": "违规"},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert not Comment.objects.filter(pk=comment.pk).exists()
+        assert Notification.objects.filter(
+            recipient=reporter,
+            type=Notification.TYPE_SYSTEM,
+        ).exists()
+
+    def test_cannot_delete_comment_for_post_report(self, api_client, admin_user, sample_report):
+        api_client.force_authenticate(user=admin_user)
+
+        response = api_client.patch(
+            f"/api/admin/reports/{sample_report.id}/",
+            {"status": "resolved", "action": "delete_comment"},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_update_invalid_status(self, api_client, admin_user, sample_report):
         """
