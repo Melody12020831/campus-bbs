@@ -12,7 +12,7 @@ from rest_framework import generics, status, views
 
 from accounts.models import BanRecord
 from campus_bbs.utils import format_response
-from interactions.models import Report
+from interactions.models import Notification, Report
 from moderation.models import AuditLog
 from posts.models import Board, Comment, Post
 from posts.serializers import BoardSerializer
@@ -347,11 +347,19 @@ class AdminPostDeleteView(views.APIView):
         post = get_object_or_404(Post, pk=post_id)
         post_title = post.title
         post_id_val = post.id
+        author = post.author
+        author_id = getattr(author, "id", None)
+        if author_id:
+            Notification.objects.create(
+                recipient=author,
+                sender=request.user,
+                type=Notification.TYPE_SYSTEM,
+            )
         post.delete()
         log_audit(
             request, action="delete_post", target_type="post",
             target_id=post_id_val,
-            detail={"title": post_title},
+            detail={"title": post_title, "notified_author_id": author_id},
         )
         return format_response(message=f"帖子 #{post_id} 已删除")
 
