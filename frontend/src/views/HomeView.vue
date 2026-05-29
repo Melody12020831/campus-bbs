@@ -65,14 +65,18 @@ onMounted(async () => {
       boardsLoading.value = false
     })(),
     (async () => {
-      await postStore.fetchHotPosts()
+      await postStore.fetchHotPosts(hotTab.value)
       hotLoading.value = false
     })(),
   ])
 })
 
-function switchHotTab(tab) {
+async function switchHotTab(tab) {
+  if (hotTab.value === tab) return
   hotTab.value = tab
+  hotLoading.value = true
+  await postStore.fetchHotPosts(tab)
+  hotLoading.value = false
 }
 </script>
 

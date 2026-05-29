@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from django.apps import apps
@@ -14,7 +14,14 @@ from django.utils.dateparse import parse_date, parse_datetime
 from django.utils.html import escape
 
 
-HOT_POSTS_CACHE_KEY = "discovery:hot_posts:v1"
+HOT_POSTS_DEFAULT_PERIOD = "all"
+HOT_POSTS_PERIODS = {
+    "week": 7,
+    "month": 30,
+    "all": None,
+}
+HOT_POSTS_CACHE_KEY_PREFIX = "discovery:hot_posts:v2"
+HOT_POSTS_CACHE_KEY = f"{HOT_POSTS_CACHE_KEY_PREFIX}:{HOT_POSTS_DEFAULT_PERIOD}"
 HOT_POSTS_CACHE_TTL = 300
 
 
@@ -141,6 +148,25 @@ def attach_hot_scores(posts, now=None):
         setattr(post, "_discovery_hot_score", score)
         scored.append(post)
     return sorted(scored, key=lambda item: item._discovery_hot_score, reverse=True)
+
+
+def normalize_hot_period(value: str | None) -> str:
+    period = (value or HOT_POSTS_DEFAULT_PERIOD).strip().lower()
+    if period not in HOT_POSTS_PERIODS:
+        valid_periods = ", ".join(HOT_POSTS_PERIODS)
+        raise ValueError(f"Invalid hot period: {period}. Valid values are: {valid_periods}.")
+    return period
+
+
+def hot_period_since(period: str, now=None):
+    days = HOT_POSTS_PERIODS[period]
+    if days is None:
+        return None
+    return (now or timezone.now()) - timedelta(days=days)
+
+
+def hot_posts_cache_key(period: str) -> str:
+    return f"{HOT_POSTS_CACHE_KEY_PREFIX}:{period}"
 
 
 def relation_payload(obj, field_name: str):

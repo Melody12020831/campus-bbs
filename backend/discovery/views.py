@@ -1,11 +1,11 @@
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .serializers import HotPostSerializer, SearchPostSerializer
 from .utils import (
-    HOT_POSTS_CACHE_KEY,
     HOT_POSTS_CACHE_TTL,
     DiscoveryDependencyUnavailable,
     annotate_hot_counts,
@@ -15,6 +15,9 @@ from .utils import (
     apply_time_filters,
     attach_hot_scores,
     get_post_model,
+    hot_period_since,
+    hot_posts_cache_key,
+    normalize_hot_period,
     public_posts_queryset,
 )
 
@@ -26,20 +29,30 @@ class DiscoveryDependencyMixin:
 
 class HotPostsView(DiscoveryDependencyMixin, APIView):
     def get(self, request):
-        cached = cache.get(HOT_POSTS_CACHE_KEY)
+        try:
+            period = normalize_hot_period(request.query_params.get("period"))
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        cache_key = hot_posts_cache_key(period)
+        cached = cache.get(cache_key)
         if cached is not None:
             return Response(cached)
 
         try:
             post_model = get_post_model()
+            now = timezone.now()
             qs = annotate_hot_counts(public_posts_queryset(post_model), post_model)
+            since = hot_period_since(period, now=now)
+            if since is not None:
+                qs = qs.filter(created_at__gte=since)
             candidates = qs.order_by("-created_at")[:100]
-            top_posts = attach_hot_scores(candidates)[:10]
+            top_posts = attach_hot_scores(candidates, now=now)[:10]
             data = HotPostSerializer(top_posts, many=True).data
         except DiscoveryDependencyUnavailable as exc:
             return self.dependency_unavailable_response(exc)
 
-        cache.set(HOT_POSTS_CACHE_KEY, data, HOT_POSTS_CACHE_TTL)
+        cache.set(cache_key, data, HOT_POSTS_CACHE_TTL)
         return Response(data)
 
 
