@@ -1,7 +1,20 @@
 <template>
-  <article class="post-card panel" :class="{ 'is-pinned': post.is_pinned, 'is-featured': post.is_featured }">
+  <article
+    class="post-card panel"
+    :class="{ 'is-pinned': post.is_pinned, 'is-featured': post.is_featured }"
+    role="link"
+    tabindex="0"
+    @click="goToDetail"
+    @keydown.enter.prevent="goToDetail"
+    @keydown.space.prevent="goToDetail"
+  >
     <div class="post-header">
-      <RouterLink v-if="post.board" class="post-board-tag" :to="{ name: 'board', params: { slug: post.board.slug } }">
+      <RouterLink
+        v-if="post.board"
+        class="post-board-tag"
+        :to="{ name: 'board', params: { slug: post.board.slug } }"
+        @click.stop
+      >
         {{ post.board.name }}
       </RouterLink>
       <span v-if="post.is_pinned" class="pin-badge">置顶</span>
@@ -14,7 +27,11 @@
 
     <div class="post-meta">
       <span class="post-author">
-        <RouterLink v-if="!post.is_anonymous && post.author?.id" :to="{ name: 'user-profile', params: { id: post.author.id } }">
+        <RouterLink
+          v-if="!post.is_anonymous && post.author?.id"
+          :to="{ name: 'user-profile', params: { id: post.author.id } }"
+          @click.stop
+        >
           {{ post.author?.nickname || post.author?.username || '未知' }}
         </RouterLink>
         <template v-else>{{ post.is_anonymous ? '匿名 ' + (post.temp_author_id || '游客') : (post.author?.nickname || post.author?.username || '未知') }}</template>
@@ -27,14 +44,21 @@
 </template>
 
 <script setup>
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
-defineProps({
+const props = defineProps({
   post: {
     type: Object,
     required: true,
   },
 })
+
+const router = useRouter()
+
+function goToDetail() {
+  if (!props.post?.id) return
+  router.push({ name: 'post-detail', params: { id: props.post.id } })
+}
 
 function formatTime(dateStr) {
   if (!dateStr) return ''
@@ -54,6 +78,12 @@ function formatTime(dateStr) {
   padding: 18px 20px;
   display: grid;
   gap: 10px;
+  cursor: pointer;
+}
+
+.post-card:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.25);
+  outline-offset: 2px;
 }
 
 .post-card.is-pinned {
