@@ -68,8 +68,10 @@
         :like-count="postInteraction.likeCount"
         :favorited="postInteraction.favorited"
         :busy-target="interactionBusyTarget"
+        :like-animating="interactionStore.isAnimating(`like:post:${post.id}`)"
+        :favorite-animating="interactionStore.isAnimating(`favorite:${post.id}`)"
         @like="togglePostLike"
-        @favorite="addFavorite"
+        @favorite="toggleFavorite"
         @report="openReportDialog('post', post.id)"
       />
 
@@ -80,6 +82,7 @@
         :error="commentsError"
         :has-more="Boolean(nextCommentsUrl)"
         :sort-order="commentSort"
+        :is-comment-animating="isCommentAnimating"
         @load-more="fetchComments({ append: true })"
         @retry="fetchComments()"
         @sort-change="changeCommentSort"
@@ -119,8 +122,10 @@ import CommentList from '../../components/comment/CommentList.vue'
 import CommentInput from '../../components/comment/CommentInput.vue'
 import ActionBar from '../../components/post/ActionBar.vue'
 import ReportDialog from '../../components/report/ReportDialog.vue'
+import { useInteractionStore } from '../../stores/interaction'
 
 const route = useRoute()
+const interactionStore = useInteractionStore()
 const markdown = new MarkdownIt({
   html: true,
   breaks: true,
@@ -221,7 +226,9 @@ async function fetchPost() {
     if (!post.value || typeof post.value !== 'object') {
       throw new Error('Post API returned an invalid response.')
     }
+    postInteraction.value.liked = Boolean(post.value.liked ?? postInteraction.value.liked)
     postInteraction.value.likeCount = post.value.like_count ?? postInteraction.value.likeCount
+    await syncFavoriteStatus()
   } catch (err) {
     error.value = err.response?.data?.message || err.message || 'Failed to load post.'
   } finally {
@@ -357,12 +364,9 @@ async function togglePostLike() {
 
   interactionBusyTarget.value = 'like'
   try {
-    const data = await client.post('/interactions/like/', {
-      target_type: 'post',
-      target_id: post.value.id,
-    })
+    const data = await interactionStore.toggleLikeStatus('post', post.value.id)
     postInteraction.value.liked = Boolean(data.liked)
-    postInteraction.value.likeCount = data.like_count ?? postInteraction.value.likeCount
+    postInteraction.value.likeCount = data.likeCount ?? postInteraction.value.likeCount
   } catch (err) {
     commentSubmitError.value = getRequestError(err, 'Failed to update like.')
   } finally {
@@ -374,27 +378,25 @@ async function toggleCommentLike(comment) {
   if (!ensureLoggedIn('Please log in before liking comments.')) return
 
   try {
-    const data = await client.post('/interactions/like/', {
-      target_type: 'comment',
-      target_id: comment.id,
-    })
+    const data = await interactionStore.toggleLikeStatus('comment', comment.id)
     updateCommentInTree(comment.id, {
       liked: Boolean(data.liked),
-      like_count: data.like_count ?? comment.like_count,
+      like_count: data.likeCount ?? comment.like_count,
     })
   } catch (err) {
     commentSubmitError.value = getRequestError(err, 'Failed to update comment like.')
   }
 }
 
-async function addFavorite() {
+async function toggleFavorite() {
   if (!ensureLoggedIn('Please log in before favoriting this post.')) return
-  if (postInteraction.value.favorited) return
 
   interactionBusyTarget.value = 'favorite'
   try {
-    await client.post('/interactions/favorites/', { post: post.value.id })
-    postInteraction.value.favorited = true
+    const data = postInteraction.value.favorited
+      ? await interactionStore.removeFavoriteStatus(post.value.id)
+      : await interactionStore.addFavoriteStatus(post.value.id)
+    postInteraction.value.favorited = Boolean(data?.favorited)
   } catch (err) {
     if (err.message === '已经收藏过了') {
       postInteraction.value.favorited = true
@@ -405,6 +407,21 @@ async function addFavorite() {
   } finally {
     interactionBusyTarget.value = ''
   }
+}
+
+async function syncFavoriteStatus() {
+  if (!hasAccessToken() || !post.value?.id) return
+
+  try {
+    await interactionStore.loadFavoriteStatus()
+    postInteraction.value.favorited = Boolean(interactionStore.favoriteMap[post.value.id]?.favorited)
+  } catch {
+    postInteraction.value.favorited = false
+  }
+}
+
+function isCommentAnimating(commentId) {
+  return interactionStore.isAnimating(`like:comment:${commentId}`)
 }
 
 function openReportDialog(type, id) {
