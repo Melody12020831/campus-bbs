@@ -8,6 +8,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework import status
 
+from interactions.models import Notification
 from posts.models import Board, Comment, Post
 
 User = get_user_model()
@@ -165,6 +166,11 @@ class TestAdminPostDelete:
         response = api_client.delete(f"/api/admin/posts/{post_id}/")
         assert response.status_code == status.HTTP_200_OK
         assert Post.objects.filter(pk=post_id).exists() is False
+        assert Notification.objects.filter(
+            recipient=sample_post.author,
+            sender=admin_user,
+            type=Notification.TYPE_SYSTEM,
+        ).exists()
 
     def test_delete_nonexistent_post(self, api_client, admin_user):
         """
