@@ -97,7 +97,6 @@ async function handleSubmit() {
   } catch (error) {
     const message = error?.message || '登录失败，请检查学号和密码。'
     errorMessage.value = message
-    appStore.pushToast(message, 'error')
   } finally {
     appStore.hideLoading()
     submitting.value = false
