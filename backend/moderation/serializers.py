@@ -270,10 +270,29 @@ class AdminReportUpdateSerializer(serializers.Serializer):
     字段说明：
         status: 目标状态，"resolved"=已处理，"dismissed"=已驳回
     """
+    ACTION_CHOICES = ["mark_only", "delete_post", "delete_comment"]
+
     status = serializers.ChoiceField(
         choices=["resolved", "dismissed"],
         help_text="处理结果：resolved（已处理）/ dismissed（已驳回）",
     )
+    action = serializers.ChoiceField(
+        choices=ACTION_CHOICES,
+        required=False,
+        default="mark_only",
+        help_text="处理动作：mark_only/delete_post/delete_comment",
+    )
+    resolution_note = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=500,
+        help_text="处理说明或驳回理由",
+    )
+
+    def validate(self, attrs):
+        if attrs["status"] == "dismissed" and attrs.get("action") != "mark_only":
+            raise serializers.ValidationError("驳回举报时不能执行内容处理动作")
+        return attrs
 
 
 class AuditLogListSerializer(serializers.ModelSerializer):

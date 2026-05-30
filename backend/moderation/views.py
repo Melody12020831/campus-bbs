@@ -820,12 +820,71 @@ class AdminReportUpdateView(views.APIView):
                 code=1001, message="参数错误", data=serializer.errors,
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        report.status = serializer.validated_data["status"]
+
+        target_status = serializer.validated_data["status"]
+        action = serializer.validated_data.get("action", "mark_only")
+        resolution_note = serializer.validated_data.get("resolution_note", "")
+
+        if action == "delete_post" and not report.post_id:
+            return format_response(
+                code=1001, message="该举报没有关联帖子", status=status.HTTP_400_BAD_REQUEST,
+            )
+        if action == "delete_comment" and not report.comment_id:
+            return format_response(
+                code=1001, message="该举报没有关联评论", status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        target_snapshot = {
+            "post_id": report.post_id,
+            "post_title": report.post.title if report.post_id else None,
+            "comment_id": report.comment_id,
+        }
+
+        log_detail = {
+            "status": target_status,
+            "action": action,
+            "resolution_note": resolution_note,
+            **target_snapshot,
+        }
+
+        if target_status == Report.STATUS_RESOLVED and action in ("delete_post", "delete_comment"):
+            self._notify_reporter(report, action, resolution_note, request.user, include_target=False)
+            log_audit(
+                request, action="handle_report", target_type="report",
+                target_id=report.id,
+                detail=log_detail,
+            )
+            if action == "delete_post":
+                report.post.delete()
+            else:
+                report.comment.delete()
+            return format_response(
+                data={"id": report.id, "status": target_status, "action": action},
+                message=f"举报 #{report_id} 已处理",
+            )
+
+        report.status = target_status
         report.save(update_fields=["status"])
+        self._notify_reporter(report, action, resolution_note, request.user)
         log_audit(
             request, action="handle_report", target_type="report",
             target_id=report.id,
-            detail={"status": report.status},
+            detail=log_detail,
         )
         status_text = "已处理" if report.status == "resolved" else "已驳回"
-        return format_response(message=f"举报 #{report_id} {status_text}")
+        return format_response(
+            data={"id": report.id, "status": report.status, "action": action},
+            message=f"举报 #{report_id} {status_text}",
+        )
+
+    def _notify_reporter(self, report, action, resolution_note, operator, include_target=True):
+        if not report.reporter_id:
+            return
+
+        Notification.objects.create(
+            recipient=report.reporter,
+            sender=operator,
+            type=Notification.TYPE_SYSTEM,
+            post=report.post if include_target and report.post_id else None,
+            comment=report.comment if include_target and report.comment_id else None,
+        )
