@@ -275,7 +275,7 @@ onMounted(loadUsers)
 }
 
 .role-moderator {
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--color-accent-light);
   color: var(--accent);
 }
 

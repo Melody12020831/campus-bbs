@@ -128,10 +128,12 @@ onMounted(() => {
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  color: #fff;
-  font-weight: 700;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--color-bg);
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 0.75rem;
   text-align: center;
   line-height: 1.2;
@@ -159,11 +161,13 @@ onMounted(() => {
 
 .tab-btn {
   border: 1px solid var(--border);
-  background: var(--surface-card);
+  background: transparent;
   padding: 8px 18px;
-  border-radius: 8px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 1px;
   cursor: pointer;
   transition: all 0.15s ease;
   color: var(--text-primary);
@@ -176,7 +180,7 @@ onMounted(() => {
 
 .tab-btn.is-active {
   background: var(--accent);
-  color: #fff;
+  color: var(--color-bg);
   border-color: var(--accent);
 }
 
@@ -199,20 +203,21 @@ onMounted(() => {
 }
 
 .data-table th {
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
   color: var(--text-secondary);
   font-size: 0.8rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 1.6px;
 }
 
 .data-table tbody tr:hover {
-  background: rgba(37, 99, 235, 0.03);
+  background: color-mix(in srgb, var(--color-accent), transparent 97%);
 }
 
 .data-table tbody tr.is-me {
-  background: rgba(37, 99, 235, 0.08);
-  font-weight: 600;
+  background: var(--color-accent-light);
+  font-weight: 400;
 }
 
 .col-rank {
@@ -231,18 +236,19 @@ onMounted(() => {
 }
 
 .username {
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .me-tag {
   display: inline-block;
   margin-left: 6px;
   padding: 1px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-full);
   background: var(--accent);
-  color: #fff;
+  color: var(--color-bg);
   font-size: 0.7rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
   vertical-align: middle;
 }
 
@@ -261,7 +267,9 @@ onMounted(() => {
 .page-header h2 {
   margin: 0;
   font-size: 1.4rem;
-  font-weight: 700;
+  font-weight: 400;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
 }
 
 .page-placeholder {
@@ -269,7 +277,7 @@ onMounted(() => {
   padding: 40px 20px;
   text-align: center;
   border: 2px dashed var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--surface-card);
 }
 
@@ -281,7 +289,7 @@ onMounted(() => {
 
 .inline-error {
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgba(220, 38, 38, 0.06);
   border: 1px solid rgba(220, 38, 38, 0.2);
   color: var(--danger);

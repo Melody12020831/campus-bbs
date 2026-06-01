@@ -123,12 +123,12 @@ onMounted(() => {
   color: var(--accent);
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--color-accent-light);
   text-decoration: none;
 }
 
 .post-board-tag:hover {
-  background: rgba(37, 99, 235, 0.15);
+  background: color-mix(in srgb, var(--color-accent), transparent 85%);
 }
 
 .pin-badge, .feat-badge {
@@ -140,7 +140,7 @@ onMounted(() => {
 
 .pin-badge {
   color: var(--accent);
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--color-accent-light);
 }
 
 .feat-badge {

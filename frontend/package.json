@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "generate:gemini-demo": "node scripts/redesign-demo/generate-gemini-demo.mjs"
   },
   "dependencies": {
     "axios": "^1.15.2",

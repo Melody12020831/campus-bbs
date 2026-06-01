@@ -242,7 +242,8 @@ function goToPost(post) {
 
 .hero-bg {
   height: 140px;
-  background: linear-gradient(135deg, #7c3aed 0%, #2563eb 50%, #06b6d4 100%);
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .hero-body {
@@ -259,10 +260,10 @@ function goToPost(post) {
   height: 88px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  border: 4px solid #fff;
-  background: linear-gradient(135deg, #f5df8f, #ffb06f);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-divider);
+  background: var(--color-accent);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -274,8 +275,9 @@ function goToPost(post) {
 
 .avatar-initials {
   font-size: 1.8rem;
-  font-weight: 800;
-  color: #0d1628;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--color-bg);
 }
 
 .hero-info-row {
@@ -293,6 +295,9 @@ function goToPost(post) {
 .hero-name {
   margin: 0 0 8px;
   font-size: 1.4rem;
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
 }
 
 .hero-meta {
@@ -304,15 +309,18 @@ function goToPost(post) {
 
 .meta-chip {
   padding: 3px 10px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-family: var(--font-mono);
   font-size: 0.82rem;
   color: var(--text-secondary);
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 1px;
 }
 
 .role-chip {
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--color-accent-light);
   color: var(--accent);
 }
 
@@ -324,21 +332,23 @@ function goToPost(post) {
 
 .follow-button {
   flex-shrink: 0;
-  border: none;
+  border: 1px solid var(--accent);
   padding: 10px 24px;
-  border-radius: 10px;
-  font-weight: 700;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 0.95rem;
+  letter-spacing: 1.6px;
   cursor: pointer;
   transition: all 0.2s ease;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+  color: var(--color-bg);
+  background: var(--accent);
+  box-shadow: none;
 }
 
 .follow-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.3);
+  background: var(--accent-strong);
+  box-shadow: none;
 }
 
 .follow-button.following {
@@ -370,6 +380,8 @@ function goToPost(post) {
 
 .stat-item strong {
   font-size: 1.4rem;
+  font-family: var(--font-mono);
+  font-weight: 400;
   color: var(--text-primary);
 }
 
@@ -386,6 +398,9 @@ function goToPost(post) {
 .section-header h2 {
   margin: 0;
   font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
 }
 
 /* Post items */
@@ -408,24 +423,28 @@ function goToPost(post) {
 
 .post-badge {
   padding: 2px 8px;
-  border-radius: 4px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 400;
+  letter-spacing: 1px;
 }
 
 .pin-badge {
-  background: rgba(37, 99, 235, 0.1);
+  background: transparent;
   color: var(--accent);
 }
 
 .feat-badge {
-  background: rgba(245, 158, 11, 0.12);
-  color: #d97706;
+  background: transparent;
+  color: var(--color-warm);
 }
 
 .post-title {
   margin: 0;
   font-size: 1.05rem;
+  font-weight: 400;
 }
 
 .post-excerpt {
@@ -444,6 +463,8 @@ function goToPost(post) {
   flex-wrap: wrap;
   gap: 14px;
   font-size: 0.82rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
   color: var(--text-secondary);
 }
 

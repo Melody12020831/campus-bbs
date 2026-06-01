@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Campus BBS - 移动端首页</title>
+<style>
+/* ========== Reset & Base ========== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-page: #FAF9F6;
+  --bg-card: #FFFFFF;
+  --primary: #2E7D60;
+  --primary-hover: #1E6B4F;
+  --text-primary: #1A1A1A;
+  --text-secondary: #52525B;
+  --text-muted: #9A9A9A;
+  --border: #E5E2DD;
+  --danger: #C53030;
+  --warning: #C27803;
+  --success: #2A8A5C;
+  --shadow-card: 0 1px 2px rgba(26,26,26,0.03);
+  --radius-card: 8px;
+  --radius-tag: 4px;
+  --font-stack: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --transition: 200ms ease;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-stack);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.5;
+  max-width: 390px;
+  margin: 0 auto;
+  min-height: 844px;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== MobileTopBar ========== */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+}
+
+.top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px;
+  letter-spacing: -0.5px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background var(--transition);
+  position: relative;
+  color: var(--text-secondary);
+  font-size: 20px;
+}
+
+.icon-btn:active {
+  background: rgba(0,0,0,0.04);
+}
+
+.notification-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a8d5ba, #2E7D60);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* ========== HamburgerMenu (overlay) ========== */
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0,0,0,0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms ease;
+}
+
+.menu-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.menu-drawer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 280px;
+  height: 100%;
+  background: var(--bg-card);
+  transform: translateX(-100%);
+  transition: transform 300ms ease;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.menu-overlay.open .menu-drawer {
+  transform: translateX(0);
+}
+
+.menu-header {
+  padding: 24px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.menu-user-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a8d5ba, #2E7D60);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.menu-user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-user-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.menu-user-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.menu-nav {
+  padding: 8px 0;
+}
+
+.menu-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  height: 48px;
+  font-size: 15px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.menu-nav-item:active {
+  background: rgba(0,0,0,0.04);
+}
+
+.menu-nav-item .nav-icon {
+  width: 22px;
+  text-align: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.menu-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+/* ========== Main Content ========== */
+.main-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Welcome + New Post */
+.welcome-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.welcome-text {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 16px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background var(--transition);
+  font-family: var(--font-stack);
+}
+
+.btn-primary:active {
+  background: var(--primary-hover);
+}
+
+/* ========== BoardChip Section ========== */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.section-link {
+  font-size: 13px;
+  color: var(--primary);
+  cursor: pointer;
+  transition: color var(--transition);
+}
+
+.section-link:active {
+  color: var(--primary-hover);
+}
+
+.board-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.board-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* BoardChip */
+.board-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  height: 72px;
+  padding: 10px 12px 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.board-chip:active {
+  border-color: var(--primary);
+}
+
+.board-chip-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.board-chip-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ========== HotPostPanel ========== */
+.hot-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 14px 16px;
+}
+
+.hot-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.hot-panel-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tab-switcher {
+  display: flex;
+  gap: 0;
+  background: var(--bg-page);
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.tab-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font-stack);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.tab-btn.active {
+  background: var(--bg-card);
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+.hot-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.hot-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.hot-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.hot-rank {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.hot-rank.rank-1 { background: var(--danger); color: #fff; }
+.hot-rank.rank-2 { background: var(--warning); color: #fff; }
+.hot-rank.rank-3 { background: var(--primary); color: #fff; }
+.hot-rank.rank-n { background: var(--bg-page); color: var(--text-muted); }
+
+.hot-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.hot-item-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hot-item-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.hot-views {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+/* ========== PostCard (Recent Posts Feed) ========== */
+.post-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.post-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+
+.post-card:active {
+  border-color: #ccc;
+}
+
+.post-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.board-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: var(--radius-tag);
+  white-space: nowrap;
+}
+
+.board-tag.academic { background: #E8F5E9; color: #2E7D60; }
+.board-tag.campus { background: #FFF8E1; color: #C27803; }
+.board-tag.job { background: #E3F2FD; color: #1565C0; }
+.board-tag.trade { background: #FBE9E7; color: #C53030; }
+.board-tag.tech { background: #EDE7F6; color: #6A1B9A; }
+.board-tag.chat { background: #F3E5F5; color: #8E24AA; }
+
+.post-pin-badge {
+  font-size: 11px;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.post-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.45;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.post-card-excerpt {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.post-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.post-author-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.post-author-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ddd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #999;
+}
+
+.post-author-avatar.anon {
+  background: #eee;
+}
+
+.post-author-name {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.post-time {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.post-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.post-stat {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.post-stat .stat-icon {
+  font-size: 13px;
+}
+
+/* ========== Utility ========== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== MobileTopBar ==================== -->
+<header class="top-bar">
+  <div class="top-bar-left">
+    <button class="icon-btn" id="menuToggle" aria-label="打开菜单">
+      <span>☰</span>
+    </button>
+    <div class="brand-mark">CB</div>
+    <span class="brand-name">Campus BBS</span>
+  </div>
+  <div class="top-bar-right">
+    <button class="icon-btn" aria-label="通知">
+      <span>🔔</span>
+      <span class="notification-badge">3</span>
+    </button>
+    <div class="avatar">林</div>
+  </div>
+</header>
+
+<!-- ==================== HamburgerMenu ==================== -->
+<div class="menu-overlay" id="menuOverlay">
+  <nav class="menu-drawer" role="navigation" aria-label="主导航">
+    <div class="menu-header">
+      <div class="menu-user-row">
+        <div class="menu-avatar">林</div>
+        <div class="menu-user-info">
+          <span class="menu-user-name">林同学</span>
+          <span class="menu-user-desc">计算机科学 · 大三</span>
+        </div>
+      </div>
+    </div>
+    <div class="menu-nav">
+      <div class="menu-nav-item"><span class="nav-icon">🏠</span>首页</div>
+      <div class="menu-nav-item"><span class="nav-icon">📋</span>全部板块</div>
+      <div class="menu-nav-item"><span class="nav-icon">🔥</span>热帖排行</div>
+      <div class="menu-nav-item"><span class="nav-icon">📝</span>我的帖子</div>
+      <div class="menu-nav-item"><span class="nav-icon">⭐</span>我的收藏</div>
+      <div class="menu-divider"></div>
+      <div class="menu-nav-item"><span class="nav-icon">💬</span>消息通知</div>
+      <div class="menu-nav-item"><span class="nav-icon">⚙️</span>设置</div>
+      <div class="menu-divider"></div>
+      <div class="menu-nav-item" style="color: var(--text-muted);"><span class="nav-icon">🚪</span>退出登录</div>
+    </div>
+  </nav>
+</div>
+
+<!-- ==================== Main Content ==================== -->
+<main class="main-content">
+
+  <!-- Welcome + Action -->
+  <section class="welcome-section">
+    <span class="welcome-text">欢迎回到校园论坛 👋</span>
+    <button class="btn-primary">+ 发布新帖</button>
+  </section>
+
+  <!-- Board Chips -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">板块导航</h2>
+      <span class="section-link">查看全部 ›</span>
+    </div>
+    <div class="board-scroll">
+      <div class="board-chip">
+        <span class="board-chip-icon">📚</span>
+        <span class="board-chip-label">学术交流</span>
+      </div>
+      <div class="board-chip">
+        <span class="board-chip-icon">🎓</span>
+        <span class="board-chip-label">校园生活</span>
+      </div>
+      <div class="board-chip">
+        <span class="board-chip-icon">💼</span>
+        <span class="board-chip-label">求职招聘</span>
+      </div>
+      <div class="board-chip">
+        <span class="board-chip-icon">🔄</span>
+        <span class="board-chip-label">二手交易</span>
+      </div>
+      <div class="board-chip">
+        <span class="board-chip-icon">💻</span>
+        <span class="board-chip-label">技术分享</span>
+      </div>
+      <div class="board-chip">
+        <span class="board-chip-icon">💬</span>
+        <span class="board-chip-label">吐槽灌水</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- HotPostPanel -->
+  <section class="hot-panel">
+    <div class="hot-panel-header">
+      <h2 class="hot-panel-title">🔥 热帖推荐</h2>
+      <div class="tab-switcher">
+        <button class="tab-btn active">周榜</button>
+        <button class="tab-btn">月榜</button>
+        <button class="tab-btn">总榜</button>
+      </div>
+    </div>
+    <ol class="hot-list">
+      <li class="hot-item">
+        <span class="hot-rank rank-1">1</span>
+        <div class="hot-item-content">
+          <div class="hot-item-title">期末复习资料汇总——高等数学、线性代数、概率论</div>
+          <div class="hot-item-meta">学术交流 · 2小时前</div>
+        </div>
+        <span class="hot-views">1.2k 浏览</span>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank rank-2">2</span>
+        <div class="hot-item-content">
+          <div class="hot-item-title">食堂三楼新开的麻辣烫有人试过吗？</div>
+          <div class="hot-item-meta">校园生活 · 5小时前</div>
+        </div>
+        <span class="hot-views">986 浏览</span>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank rank-3">3</span>
+        <div class="hot-item-content">
+          <div class="hot-item-title">字节跳动秋招提前批已开放，附内推码</div>
+          <div class="hot-item-meta">求职招聘 · 8小时前</div>
+        </div>
+        <span class="hot-views">873 浏览</span>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank rank-n">4</span>
+        <div class="hot-item-content">
+          <div class="hot-item-title">出一台 M2 MacBook Air，99新带配件</div>
+          <div class="hot-item-meta">二手交易 · 昨天</div>
+        </div>
+        <span class="hot-views">654 浏览</span>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank rank-n">5</span>
+        <div class="hot-item-content">
+          <div class="hot-item-title">从零搭建个人博客：Next.js + Vercel 部署教程</div>
+          <div class="hot-item-meta">技术分享 · 昨天</div>
+        </div>
+        <span class="hot-views">521 浏览</span>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank rank-n">6</span>
+        <div class="hot-item-content">
+          <div class="hot-item-title">图书馆五楼空调为什么永远是28度</div>
+          <div class="hot-item-meta">吐槽灌水 · 昨天</div>
+        </div>
+        <span class="hot-views">489 浏览</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Recent Posts Feed (PostCard) -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">最新帖子</h2>
+      <span class="section-link">筛选 ›</span>
+    </div>
+    <div class="post-feed">
+
+      <!-- PostCard 1 -->
+      <article class="post-card">
+        <div class="post-card-top">
+          <span class="board-tag academic">学术交流</span>
+          <span class="post-pin-badge">📌 置顶</span>
+        </div>
+        <h3 class="post-card-title">2026年春季学期课程评价征集：欢迎分享你的选课体验</h3>
+        <p class="post-card-excerpt">新学期开始了，想听听大家对这学期课程的真实评价。无论是课程内容、老师授课风格还是考核方式，都欢迎分享。</p>
+        <div class="post-card-footer">
+          <div class="post-author-row">
+            <div class="post-author-avatar" style="background:#a8d5ba; color:#fff;">管</div>
+            <span class="post-author-name">论坛管理员</span>
+            <span class="post-time">· 3小时前</span>
+          </div>
+          <div class="post-stats">
+            <span class="post-stat"><span class="stat-icon">👁</span>342</span>
+            <span class="post-stat"><span class="stat-icon">💬</span>28</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- PostCard 2 -->
+      <article class="post-card">
+        <div class="post-card-top">
+          <span class="board-tag tech">技术分享</span>
+        </div>
+        <h3 class="post-card-title">Vue 3 组合式 API 实战心得，附项目源码</h3>
+        <p class="post-card-excerpt">最近用 Vue 3 + TypeScript 做了一个校园二手平台的前端，整理了一些组合式 API 的使用技巧和踩坑记录。</p>
+        <div class="post-card-footer">
+          <div class="post-author-row">
+            <div class="post-author-avatar" style="background:#EDE7F6; color:#6A1B9A;">陈</div>
+            <span class="post-author-name">代码搬运工</span>
+            <span class="post-time">· 5小时前</span>
+          </div>
+          <div class="post-stats">
+            <span class="post-stat"><span class="stat-icon">👁</span>218</span>
+            <span class="post-stat"><span class="stat-icon">💬</span>15</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- PostCard 3 -->
+      <article class="post-card">
+        <div class="post-card-top">
+          <span class="board-tag campus">校园生活</span>
+        </div>
+        <h3 class="post-card-title">周末有人一起去西湖骑行吗？求组队</h3>
+        <p class="post-card-excerpt">打算这周六上午从学校出发，沿着运河骑到西湖，来回大概30公里。有骑行经验的同学一起啊！</p>
+        <div class="post-card-footer">
+          <div class="post-author-row">
+            <div class="post-author-avatar" style="background:#FFF8E1; color:#C27803;">张</div>
+            <span class="post-author-name">骑行少年</span>
+            <span class="post-time">· 6小时前</span>
+          </div>
+          <div class="post-stats">
+            <span class="post-stat"><span class="stat-icon">👁</span>156</span>
+            <span class="post-stat"><span class="stat-icon">💬</span>23</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- PostCard 4 (anonymous) -->
+      <article class="post-card">
+        <div class="post-card-top">
+          <span class="board-tag chat">吐槽灌水</span>
+        </div>
+        <h3 class="post-card-title">选课系统又崩了，每学期必来一次</h3>
+        <p class="post-card-excerpt">今天早上八点准时守在电脑前，结果页面一直转圈。等进去的时候想选的课已经满了，心态崩了。</p>
+        <div class="post-card-footer">
+          <div class="post-author-row">
+            <div class="post-author-avatar anon">匿</div>
+            <span class="post-author-name">匿名用户</span>
+            <span class="post-time">· 8小时前</span>
+          </div>
+          <div class="post-stats">
+            <span class="post-stat"><span class="stat-icon">👁</span>432</span>
+            <span class="post-stat"><span class="stat-icon">💬</span>67</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- PostCard 5 -->
+      <article class="post-card">
+        <div class="post-card-top">
+          <span class="board-tag job">求职招聘</span>
+        </div>
+        <h3 class="post-card-title">阿里云实习面经分享（后端Java方向）</h3>
+        <p class="post-card-excerpt">上周面完了阿里云的暑期实习，三轮技术面+HR面。整理了每一轮的面试题目和我的回答思路，希望对大家有帮助。</p>
+        <div class="post-card-footer">
+          <div class="post-author-row">
+            <div class="post-author-avatar" style="background:#E3F2FD; color:#1565C0;">李</div>
+            <span class="post-author-name">Java打工人</span>
+            <span class="post-time">· 昨天</span>
+          </div>
+          <div class="post-stats">
+            <span class="post-stat"><span class="stat-icon">👁</span>587</span>
+            <span class="post-stat"><span class="stat-icon">💬</span>34</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- PostCard 6 -->
+      <article class="post-card">
+        <div class="post-card-top">
+          <span class="board-tag trade">二手交易</span>
+        </div>
+        <h3 class="post-card-title">毕业清仓：考研全套教材+网课笔记，打包价</h3>
+        <p class="post-card-excerpt">已上岸，把考研期间用的数学、英语、政治全套资料打包出了。书况良好，笔记标注完整，需要的同学私聊。</p>
+        <div class="post-card-footer">
+          <div class="post-author-row">
+            <div class="post-author-avatar" style="background:#FBE9E7; color:#C53030;">王</div>
+            <span class="post-author-name">上岸选手</span>
+            <span class="post-time">· 昨天</span>
+          </div>
+          <div class="post-stats">
+            <span class="post-stat"><span class="stat-icon">👁</span>298</span>
+            <span class="post-stat"><span class="stat-icon">💬</span>19</span>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- Bottom spacing -->
+  <div style="height: 24px;"></div>
+
+</main>
+
+<script>
+// Hamburger menu toggle
+const menuToggle = document.getElementById('menuToggle');
+const menuOverlay = document.getElementById('menuOverlay');
+
+menuToggle.addEventListener('click', () => {
+  menuOverlay.classList.add('open');
+});
+
+menuOverlay.addEventListener('click', (e) => {
+  if (e.target === menuOverlay) {
+    menuOverlay.classList.remove('open');
+  }
+});
+
+// Tab switcher
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>

@@ -3,22 +3,24 @@
     <header class="topbar">
       <div class="topbar-left">
         <RouterLink class="brand-link" :to="{ name: 'home' }">
-          <span class="brand-mark">占位</span>
+          <span class="brand-mark">CB</span>
           <span class="brand-copy"><strong>Campus BBS</strong></span>
         </RouterLink>
 
         <nav class="top-links" :class="{ 'is-open': mobileMenuOpen }">
+          <RouterLink to="/" @click="mobileMenuOpen = false">首页</RouterLink>
           <RouterLink to="/boards" @click="mobileMenuOpen = false">版面列表</RouterLink>
           <RouterLink to="/new-topics" @click="mobileMenuOpen = false">新帖</RouterLink>
           <RouterLink to="/search" @click="mobileMenuOpen = false">搜索</RouterLink>
           <RouterLink to="/notifications" @click="mobileMenuOpen = false">通知</RouterLink>
           <RouterLink to="/leaderboard" @click="mobileMenuOpen = false">积分榜</RouterLink>
+          <RouterLink v-if="userStore.isAdmin" to="/admin/dashboard" @click="mobileMenuOpen = false">管理后台</RouterLink>
         </nav>
       </div>
 
       <div class="topbar-center">
         <form class="search-form" @submit.prevent="onSearch">
-          <span class="search-icon">🔎</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
           <input v-model="searchQuery" type="search" placeholder="搜索帖子、板块、用户" aria-label="搜索" />
           <button class="search-button" type="submit">搜索</button>
         </form>
@@ -45,6 +47,7 @@
 
           <div v-if="userMenuOpen" class="user-menu">
             <button type="button" @click="goToProfile">个人中心</button>
+            <button v-if="userStore.isAdmin" type="button" @click="goToAdmin">管理后台</button>
             <button type="button" @click="openChangePassword">修改密码</button>
             <button type="button" @click="handleLogout">退出登录</button>
           </div>
@@ -103,6 +106,12 @@ function toggleUserMenu() {
 function goToProfile() {
   userMenuOpen.value = false
   router.push({ name: 'profile' })
+}
+
+function goToAdmin() {
+  userMenuOpen.value = false
+  mobileMenuOpen.value = false
+  router.push({ name: 'admin-dashboard' })
 }
 
 function openChangePassword() {

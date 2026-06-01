@@ -154,15 +154,16 @@ function handleLogout() {
 }
 
 .data-table th {
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
   color: var(--text-secondary);
   font-size: 0.8rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 1.6px;
 }
 
 .data-table tbody tr:hover {
-  background: rgba(37, 99, 235, 0.03);
+  background: color-mix(in srgb, var(--color-accent), transparent 97%);
 }
 
 .text-muted {
@@ -171,7 +172,7 @@ function handleLogout() {
 
 .inline-error {
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgba(220, 38, 38, 0.06);
   border: 1px solid rgba(220, 38, 38, 0.2);
   color: var(--danger);
@@ -187,17 +188,19 @@ function handleLogout() {
 .action-link {
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--color-link);
   font-size: 0.82rem;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
   cursor: pointer;
   padding: 4px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-full);
   transition: background 0.15s ease;
 }
 
 .action-link:hover {
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--color-accent-light);
 }
 
 .action-link.danger {
@@ -221,7 +224,7 @@ function handleLogout() {
 .tag-anon {
   display: inline-block;
   padding: 1px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-full);
   font-size: 0.7rem;
   font-weight: 600;
   background: rgba(107, 114, 128, 0.1);
@@ -234,7 +237,7 @@ function handleLogout() {
 .admin-shell {
   display: flex;
   min-height: 100vh;
-  background: #f5f6f8;
+  background: var(--color-bg);
 }
 
 .admin-sidebar {
@@ -272,16 +275,21 @@ function handleLogout() {
   height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  font-weight: 800;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 0.8rem;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: var(--color-bg);
+  background: var(--accent);
 }
 
 .sidebar-brand .brand-label {
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1.6px;
   font-size: 0.95rem;
+  text-transform: uppercase;
 }
 
 .sidebar-close {
@@ -307,23 +315,24 @@ function handleLogout() {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-primary);
   text-decoration: none;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
   transition: all 0.15s ease;
 }
 
 .nav-item:hover {
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--color-accent-light);
   color: var(--accent);
 }
 
 .nav-item.is-active {
-  background: rgba(37, 99, 235, 0.12);
+  background: var(--color-accent-light);
   color: var(--accent);
-  font-weight: 600;
 }
 
 .nav-icon {
@@ -366,7 +375,7 @@ function handleLogout() {
   align-items: center;
   gap: 12px;
   padding: 12px 24px;
-  background: var(--surface-card);
+  background: var(--color-bg);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -383,12 +392,12 @@ function handleLogout() {
   background: transparent;
   cursor: pointer;
   color: var(--text-primary);
-  border-radius: 8px;
+  border-radius: var(--radius-full);
   transition: background 0.15s ease;
 }
 
 .menu-toggle:hover {
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--color-accent-light);
 }
 
 .topbar-breadcrumb {
@@ -396,11 +405,13 @@ function handleLogout() {
   align-items: center;
   gap: 8px;
   font-size: 0.9rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
   color: var(--text-secondary);
 }
 
 .topbar-breadcrumb a {
-  color: var(--accent);
+  color: var(--color-link);
   text-decoration: none;
 }
 
@@ -414,7 +425,7 @@ function handleLogout() {
 
 .current-route {
   color: var(--text-primary);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .topbar-spacer {
@@ -429,7 +440,9 @@ function handleLogout() {
 }
 
 .user-badge {
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
   color: var(--text-primary);
 }
 
@@ -439,13 +452,15 @@ function handleLogout() {
   color: var(--text-secondary);
   cursor: pointer;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-full);
   font-size: 0.85rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
   transition: all 0.15s ease;
 }
 
 .logout-btn:hover {
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--color-accent-light);
   color: var(--accent);
 }
 

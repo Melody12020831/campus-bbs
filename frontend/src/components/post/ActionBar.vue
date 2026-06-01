@@ -7,7 +7,7 @@
       :disabled="busyTarget === 'like'"
       @click="$emit('like')"
     >
-      <span>{{ likeCount }} likes</span>
+      <span>赞 {{ likeCount }}</span>
     </button>
 
     <button
@@ -17,7 +17,7 @@
       :disabled="busyTarget === 'favorite'"
       @click="$emit('favorite')"
     >
-      <span>{{ favorited ? 'Favorited' : 'Favorite' }}</span>
+      <span>{{ favorited ? '已收藏' : '收藏' }}</span>
     </button>
 
     <button
@@ -27,7 +27,7 @@
       @click="$emit('report')"
     >
       <span aria-hidden="true">!</span>
-      <span>Report</span>
+      <span>举报</span>
     </button>
   </div>
 </template>

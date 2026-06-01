@@ -3,7 +3,7 @@
     <div class="home-hero panel">
       <p class="panel-kicker">Campus BBS</p>
       <h1>欢迎回到校园论坛</h1>
-      <p class="home-subtitle">浏览板块、发现热帖、搜索内容</p>
+      <p class="home-subtitle">浏览板块、发现热帖、参与校园讨论。</p>
       <div class="home-actions">
         <RouterLink class="secondary-link" to="/boards">浏览所有板块</RouterLink>
         <RouterLink class="primary-button" to="/new-topic">发布新帖</RouterLink>
@@ -79,33 +79,50 @@ function switchHotTab(tab) {
 <style scoped>
 .home-view {
   display: grid;
-  gap: 18px;
+  gap: var(--space-8);
 }
 
 .home-hero {
-  padding: 28px 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-8);
+  min-height: 280px;
+  padding: var(--space-12);
+  background: var(--color-bg);
+  border-color: var(--color-divider);
 }
 
 .home-hero h1 {
-  margin: 0 0 8px;
-  font-size: clamp(1.6rem, 2vw + 1rem, 2.2rem);
+  max-width: 760px;
+  margin: 0 0 var(--space-3);
+  font-size: clamp(2.3rem, 4vw + 1rem, 4rem);
+  font-weight: 400;
+  letter-spacing: 3px;
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
 }
 
 .home-subtitle {
-  margin: 0 0 20px;
-  color: var(--text-secondary);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-family: var(--font-reading);
+  font-size: var(--text-lg);
+  line-height: var(--leading-normal);
 }
 
 .home-actions {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   flex-wrap: wrap;
+  flex-shrink: 0;
+  justify-content: flex-end;
 }
 
 .home-layout {
   display: grid;
   grid-template-columns: 1fr minmax(280px, 360px);
-  gap: 20px;
+  gap: var(--space-6);
   align-items: start;
 }
 
@@ -113,18 +130,23 @@ function switchHotTab(tab) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
 }
 
 .section-header h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
+  font-weight: 400;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
 }
 
 .text-link {
   font-size: 0.88rem;
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--color-link);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1.6px;
 }
 
 .text-link:hover {
@@ -134,13 +156,14 @@ function switchHotTab(tab) {
 .home-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-4);
 }
 
 .hot-posts-panel {
-  padding: 20px;
+  padding: var(--space-6);
   position: sticky;
-  top: 90px;
+  top: 96px;
+  background: var(--color-surface);
 }
 
 .tab-switcher {
@@ -149,26 +172,29 @@ function switchHotTab(tab) {
 }
 
 .tab-switcher button {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1.4px;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   cursor: pointer;
   transition: all 0.18s ease;
 }
 
 .tab-switcher button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: white;
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg);
+  box-shadow: var(--shadow-sm);
 }
 
 .tab-switcher button:hover:not(.active) {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 .hot-list {
@@ -176,7 +202,7 @@ function switchHotTab(tab) {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .hot-item {
@@ -191,43 +217,40 @@ function switchHotTab(tab) {
   height: 22px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-full);
   font-size: 0.78rem;
-  font-weight: 700;
-  background: var(--surface-light);
-  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
 }
 
 .hot-rank.top {
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  color: white;
+  background: var(--color-accent);
+  color: var(--color-bg);
 }
 
 .hot-title {
   font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 400;
+  color: var(--color-text-primary);
   line-height: 1.4;
   text-decoration: none;
 }
 
 .hot-title:hover {
-  color: var(--accent);
+  color: var(--color-link);
 }
 
 .loading-text, .empty-text {
   font-size: 0.9rem;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   padding: 12px 0;
 }
 
 @media (max-width: 1024px) {
   .home-layout {
     grid-template-columns: 1fr;
-  }
-
-  .home-sidebar {
-    order: -1;
   }
 
   .hot-posts-panel {
@@ -241,7 +264,14 @@ function switchHotTab(tab) {
   }
 
   .home-hero {
-    padding: 20px;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    padding: var(--space-5);
+    min-height: 240px;
+  }
+
+  .home-actions {
+    justify-content: flex-start;
   }
 }
 </style>
