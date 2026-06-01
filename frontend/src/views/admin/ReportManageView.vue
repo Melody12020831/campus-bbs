@@ -51,8 +51,8 @@
               <td class="text-muted">{{ formatDate(r.created_at) }}</td>
               <td>
                 <template v-if="r.status === 'pending'">
-                  <button class="action-link" type="button" @click="handleReport(r, 'resolved')">通过</button>
-                  <button class="action-link danger" type="button" @click="handleReport(r, 'dismissed')">驳回</button>
+                  <button class="action-link" type="button" @click="resolveReport(r)">通过</button>
+                  <button class="action-link danger" type="button" @click="dismissReport(r)">驳回</button>
                 </template>
                 <span v-else class="text-muted">—</span>
               </td>
@@ -112,11 +112,41 @@ function switchStatus(status) {
   loadReports()
 }
 
-async function handleReport(r, status) {
+async function resolveReport(r) {
+  const action = chooseResolveAction(r)
+  if (!action) return
+  const resolutionNote = window.prompt('处理说明（可选）', '') || ''
+  await handleReport(r, {
+    status: 'resolved',
+    action,
+    resolution_note: resolutionNote,
+  })
+}
+
+async function dismissReport(r) {
+  const resolutionNote = window.prompt('驳回理由（可选）', '') || ''
+  await handleReport(r, {
+    status: 'dismissed',
+    action: 'mark_only',
+    resolution_note: resolutionNote,
+  })
+}
+
+function chooseResolveAction(r) {
+  if (r.post && window.confirm('是否删除被举报帖子？选择“取消”将仅标记为已处理。')) {
+    return 'delete_post'
+  }
+  if (r.comment && window.confirm('是否删除被举报评论？选择“取消”将仅标记为已处理。')) {
+    return 'delete_comment'
+  }
+  return 'mark_only'
+}
+
+async function handleReport(r, payload) {
   try {
-    await adminStore.handleReport(r.id, status)
-    r.status = status
-    appStore.pushToast(status === 'resolved' ? '已处理' : '已驳回', 'success')
+    await adminStore.handleReport(r.id, payload)
+    r.status = payload.status
+    appStore.pushToast(payload.status === 'resolved' ? '已处理' : '已驳回', 'success')
   } catch (e) {
     appStore.pushToast(e?.message || '操作失败', 'error')
   }

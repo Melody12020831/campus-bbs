@@ -3,7 +3,7 @@
     <button
       type="button"
       class="action-button"
-      :class="{ active: liked }"
+      :class="{ active: liked, animating: likeAnimating }"
       :disabled="busyTarget === 'like'"
       @click="$emit('like')"
     >
@@ -13,7 +13,7 @@
     <button
       type="button"
       class="action-button"
-      :class="{ active: favorited }"
+      :class="{ active: favorited, animating: favoriteAnimating }"
       :disabled="busyTarget === 'favorite'"
       @click="$emit('favorite')"
     >
@@ -49,6 +49,14 @@ defineProps({
   busyTarget: {
     type: String,
     default: '',
+  },
+  likeAnimating: {
+    type: Boolean,
+    default: false,
+  },
+  favoriteAnimating: {
+    type: Boolean,
+    default: false,
   },
 })
 
@@ -88,6 +96,10 @@ defineEmits(['like', 'favorite', 'report'])
   color: var(--color-accent);
 }
 
+.action-button.animating {
+  animation: action-pop 360ms ease;
+}
+
 .action-button--danger:hover {
   background: var(--color-danger-light);
   color: var(--color-danger);
@@ -96,5 +108,17 @@ defineEmits(['like', 'favorite', 'report'])
 .action-button:disabled {
   cursor: wait;
   opacity: 0.65;
+}
+
+@keyframes action-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 </style>

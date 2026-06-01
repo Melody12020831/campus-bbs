@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 
 import client from '../../api/client'
 
@@ -95,7 +96,11 @@ beforeEach(() => {
 describe('PostDetailView comments', () => {
   it('does not duplicate replies that are already nested in the comments response', async () => {
     const PostDetailView = (await import('./PostDetailView.vue')).default
-    const wrapper = mount(PostDetailView)
+    const wrapper = mount(PostDetailView, {
+      global: {
+        plugins: [createPinia()],
+      },
+    })
 
     await flushPromises()
 

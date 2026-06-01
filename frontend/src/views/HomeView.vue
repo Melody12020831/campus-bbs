@@ -6,7 +6,7 @@
       <p class="home-subtitle">浏览板块、发现热帖、参与校园讨论。</p>
       <div class="home-actions">
         <RouterLink class="secondary-link" to="/boards">浏览所有板块</RouterLink>
-        <RouterLink class="primary-button" to="/new-topic">发布新帖</RouterLink>
+        <RouterLink class="primary-button" :to="{ name: 'post-create' }">发布新帖</RouterLink>
       </div>
     </div>
 
@@ -65,14 +65,18 @@ onMounted(async () => {
       boardsLoading.value = false
     })(),
     (async () => {
-      await postStore.fetchHotPosts()
+      await postStore.fetchHotPosts(hotTab.value)
       hotLoading.value = false
     })(),
   ])
 })
 
-function switchHotTab(tab) {
+async function switchHotTab(tab) {
+  if (hotTab.value === tab) return
   hotTab.value = tab
+  hotLoading.value = true
+  await postStore.fetchHotPosts(tab)
+  hotLoading.value = false
 }
 </script>
 

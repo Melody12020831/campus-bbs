@@ -135,8 +135,9 @@ export const useAdminStore = defineStore('admin', {
         this.reportsLoading = false
       }
     },
-    async handleReport(reportId, status) {
-      return client.patch(`/admin/reports/${reportId}/`, { status })
+    async handleReport(reportId, payload) {
+      const body = typeof payload === 'string' ? { status: payload } : payload
+      return client.patch(`/admin/reports/${reportId}/`, body)
     },
     async fetchAuditLogs({ action = '', operator = '', targetType = '' } = {}) {
       this.auditLogsLoading = true

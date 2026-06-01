@@ -34,6 +34,7 @@
         v-for="comment in comments"
         :key="comment.id"
         :comment="comment"
+        :is-comment-animating="isCommentAnimating"
         @reply="$emit('reply', $event)"
         @like="$emit('like-comment', $event)"
       />
@@ -76,6 +77,10 @@ defineProps({
   sortOrder: {
     type: String,
     default: 'oldest',
+  },
+  isCommentAnimating: {
+    type: Function,
+    default: () => false,
   },
 })
 

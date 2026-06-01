@@ -20,7 +20,7 @@
         <button
           type="button"
           class="inline-action"
-          :class="{ active: comment.liked }"
+          :class="{ active: comment.liked, animating: isCommentAnimating(comment.id) }"
           @click="$emit('like', comment)"
         >
           赞 {{ comment.like_count ?? 0 }}
@@ -35,6 +35,7 @@
           v-for="reply in comment.replies"
           :key="reply.id"
           :comment="reply"
+          :is-comment-animating="isCommentAnimating"
           nested
           @reply="$emit('reply', $event)"
           @like="$emit('like', $event)"
@@ -55,6 +56,10 @@ const props = defineProps({
   nested: {
     type: Boolean,
     default: false,
+  },
+  isCommentAnimating: {
+    type: Function,
+    default: () => false,
   },
 })
 
@@ -87,6 +92,7 @@ const formattedCreatedAt = computed(() => {
     minute: '2-digit',
   }).format(date)
 })
+
 </script>
 
 <style scoped>
@@ -198,6 +204,10 @@ const formattedCreatedAt = computed(() => {
   color: var(--color-accent);
 }
 
+.inline-action.animating {
+  animation: inline-action-pop 360ms ease;
+}
+
 .reply-button {
   background: transparent;
   border: 0;
@@ -215,5 +225,17 @@ const formattedCreatedAt = computed(() => {
   border-left: 1px solid var(--color-border-light);
   margin-top: var(--space-3);
   padding-left: var(--space-4);
+}
+
+@keyframes inline-action-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 </style>
