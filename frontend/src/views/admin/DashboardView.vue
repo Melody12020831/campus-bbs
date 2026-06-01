@@ -157,6 +157,6 @@ onMounted(loadAll)
 }
 
 .data-table tbody tr:hover {
-  background: rgba(37, 99, 235, 0.03);
+  background: color-mix(in srgb, var(--color-accent), transparent 97%);
 }
 </style>

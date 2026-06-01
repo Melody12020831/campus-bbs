@@ -23,10 +23,10 @@
           :class="{ active: comment.liked, animating: isCommentAnimating(comment.id) }"
           @click="$emit('like', comment)"
         >
-          {{ comment.like_count ?? 0 }} likes
+          赞 {{ comment.like_count ?? 0 }}
         </button>
         <button type="button" class="reply-button" @click="$emit('reply', comment)">
-          Reply
+          回复
         </button>
       </div>
 
@@ -66,14 +66,14 @@ const props = defineProps({
 defineEmits(['reply', 'like'])
 
 const authorName = computed(() => {
-  if (props.comment.is_anonymous) return `Anonymous #${props.comment.id}`
-  return props.comment.author?.nickname || props.comment.author?.username || 'Unknown user'
+  if (props.comment.is_anonymous) return `匿名 #${props.comment.id}`
+  return props.comment.author?.nickname || props.comment.author?.username || '未知用户'
 })
 
 const quoteAuthorName = computed(() => {
   if (!props.comment.quote) return ''
-  if (props.comment.quote.is_anonymous) return `Anonymous #${props.comment.quote.id}`
-  return props.comment.quote.author?.nickname || props.comment.quote.author?.username || 'Unknown user'
+  if (props.comment.quote.is_anonymous) return `匿名 #${props.comment.quote.id}`
+  return props.comment.quote.author?.nickname || props.comment.quote.author?.username || '未知用户'
 })
 
 const authorInitial = computed(() => {
@@ -82,7 +82,7 @@ const authorInitial = computed(() => {
 })
 
 const formattedCreatedAt = computed(() => {
-  if (!props.comment.created_at) return 'Unknown time'
+  if (!props.comment.created_at) return '未知时间'
   const date = new Date(props.comment.created_at)
   if (Number.isNaN(date.getTime())) return props.comment.created_at
   return new Intl.DateTimeFormat('zh-CN', {
@@ -117,12 +117,14 @@ const formattedCreatedAt = computed(() => {
 .avatar {
   align-items: center;
   background: var(--color-accent);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-full);
-  color: #fff;
+  color: var(--color-bg);
   display: flex;
   flex: 0 0 auto;
   font-size: 11px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
   height: 26px;
   justify-content: center;
   width: 26px;

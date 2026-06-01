@@ -189,9 +189,11 @@ function handleSubmit() {
 
 .secondary-button,
 .danger-button {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   cursor: pointer;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
   padding: 7px var(--space-4);
 }
 
@@ -204,7 +206,7 @@ function handleSubmit() {
 .danger-button {
   background: var(--color-danger);
   border: 1px solid var(--color-danger);
-  color: #fff;
+  color: var(--color-bg);
 }
 
 .danger-button:disabled {

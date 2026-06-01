@@ -123,7 +123,7 @@ onMounted(loadLogs)
   border-radius: 6px;
   font-size: 0.8rem;
   font-weight: 600;
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--color-accent-light);
   color: var(--accent);
 }
 

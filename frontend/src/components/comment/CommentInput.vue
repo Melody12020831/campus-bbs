@@ -179,11 +179,13 @@ function handleSubmit() {
 
 .submit-button {
   background: var(--color-accent);
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: #fff;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  color: var(--color-bg);
   cursor: pointer;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
   min-width: 76px;
   padding: 7px var(--space-4);
 }

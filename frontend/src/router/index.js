@@ -72,6 +72,10 @@ const routes = [
         meta: { requiresAuth: true },
       },
       {
+        path: 'new-topic',
+        redirect: { name: 'post-create' },
+      },
+      {
         path: 'post/:id/edit',
         name: 'post-edit',
         component: PostCreateView,

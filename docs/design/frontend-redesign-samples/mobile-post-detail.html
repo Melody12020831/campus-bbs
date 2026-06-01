@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>帖子详情 - Campus BBS</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+      background-color: #FAF9F6;
+      color: #1A1A1A;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .mobile-container {
+      max-width: 390px;
+      min-height: 844px;
+      margin: 0 auto;
+      background-color: #FAF9F6;
+      position: relative;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid #E5E2DD;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 0 0 auto;
+    }
+
+    .back-btn {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #1A1A1A;
+      font-size: 20px;
+      transition: opacity 150ms;
+    }
+
+    .back-btn:active {
+      opacity: 0.6;
+    }
+
+    .top-bar-title {
+      flex: 1;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 500;
+      color: #1A1A1A;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 0 8px;
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 150ms;
+    }
+
+    .icon-btn:active {
+      opacity: 0.6;
+    }
+
+    .notification-icon {
+      width: 20px;
+      height: 20px;
+      background-color: #E5E2DD;
+      border-radius: 50%;
+    }
+
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #2E7D60 0%, #1E6B4F 100%);
+      border-radius: 50%;
+    }
+
+    /* Post Content */
+    .post-content {
+      background-color: #FFFFFF;
+      margin-top: 8px;
+      padding: 20px 16px;
+      border-top: 1px solid #E5E2DD;
+      border-bottom: 1px solid #E5E2DD;
+    }
+
+    .board-tag {
+      display: inline-block;
+      background-color: rgba(46, 125, 96, 0.08);
+      color: #2E7D60;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .post-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #1A1A1A;
+      margin-bottom: 12px;
+    }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: #52525B;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .author-name {
+      font-weight: 500;
+      color: #1A1A1A;
+    }
+
+    .meta-divider {
+      color: #9A9A9A;
+    }
+
+    .post-body {
+      font-family: Charter, Georgia, "Noto Serif SC", serif;
+      font-size: 15px;
+      line-height: 1.75;
+      color: #1A1A1A;
+      margin-bottom: 20px;
+    }
+
+    .post-body p {
+      margin-bottom: 16px;
+    }
+
+    .post-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Interaction Bar */
+    .interaction-bar {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #E5E2DD;
+    }
+
+    .interaction-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #52525B;
+      cursor: pointer;
+      padding: 8px 0;
+      transition: color 200ms;
+      min-height: 44px;
+    }
+
+    .interaction-btn:active {
+      color: #2E7D60;
+    }
+
+    .interaction-icon {
+      width: 18px;
+      height: 18px;
+      background-color: #9A9A9A;
+      border-radius: 3px;
+    }
+
+    /* Comment Section */
+    .comment-section {
+      margin-top: 8px;
+      background-color: #FFFFFF;
+      border-top: 1px solid #E5E2DD;
+      padding: 16px;
+    }
+
+    .comment-header {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1A1A1A;
+      margin-bottom: 16px;
+    }
+
+    /* Comment Input */
+    .comment-input-wrapper {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #E5E2DD;
+    }
+
+    .comment-avatar {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #2E7D60 0%, #1E6B4F 100%);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .comment-input-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .comment-textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 12px;
+      border: 1px solid #E5E2DD;
+      border-radius: 8px;
+      font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #1A1A1A;
+      resize: vertical;
+      transition: border-color 200ms;
+    }
+
+    .comment-textarea:focus {
+      outline: none;
+      border-color: #2E7D60;
+    }
+
+    .comment-textarea::placeholder {
+      color: #9A9A9A;
+    }
+
+    .comment-submit-btn {
+      align-self: flex-end;
+      background-color: #2E7D60;
+      color: #FFFFFF;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 200ms;
+      min-height: 44px;
+    }
+
+    .comment-submit-btn:active {
+      background-color: #1E6B4F;
+    }
+
+    /* Comment List */
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .comment-item {
+      display: flex;
+      gap: 12px;
+    }
+
+    .comment-item-avatar {
+      width: 36px;
+      height: 36px;
+      background-color: #E5E2DD;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .comment-item-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .comment-item-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .comment-author {
+      font-size: 13px;
+      font-weight: 500;
+      color: #1A1A1A;
+    }
+
+    .comment-time {
+      font-size: 12px;
+      color: #9A9A9A;
+    }
+
+    .comment-body {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #1A1A1A;
+      margin-bottom: 8px;
+      word-wrap: break-word;
+    }
+
+    .comment-actions {
+      display: flex;
+      gap: 16px;
+    }
+
+    .comment-action-btn {
+      font-size: 13px;
+      color: #52525B;
+      cursor: pointer;
+      padding: 4px 0;
+      transition: color 200ms;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .comment-action-btn:active {
+      color: #2E7D60;
+    }
+
+    /* Nested Reply */
+    .nested-reply {
+      margin-top: 12px;
+      padding-left: 16px;
+      border-left: 2px solid #E5E2DD;
+    }
+
+    .nested-reply .comment-item {
+      gap: 10px;
+    }
+
+    .nested-reply .comment-item-avatar {
+      width: 32px;
+      height: 32px;
+    }
+
+    .nested-reply .comment-author {
+      font-size: 12px;
+    }
+
+    .nested-reply .comment-body {
+      font-size: 13px;
+    }
+
+    .nested-reply .comment-time {
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-container">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <div class="back-btn">←</div>
+      </div>
+      <div class="top-bar-title">帖子详情</div>
+      <div class="top-bar-right">
+        <div class="icon-btn">
+          <div class="notification-icon"></div>
+        </div>
+        <div class="user-avatar"></div>
+      </div>
+    </div>
+
+    <!-- Post Content -->
+    <div class="post-content">
+      <div class="board-tag">学术交流</div>
+      <h1 class="post-title">关于数据结构课程大作业的一些思考和建议</h1>
+      <div class="post-meta">
+        <span class="author-name">张同学</span>
+        <span class="meta-divider">·</span>
+        <span>3 小时前</span>
+        <span class="meta-divider">·</span>
+        <span>328 浏览</span>
+      </div>
+      <div class="post-body">
+        <p>最近在做数据结构的课程大作业，选择了实现一个基于B+树的简易数据库索引系统。在实现过程中遇到了一些有趣的问题，想和大家分享一下经验。</p>
+        <p>首先是关于B+树的分裂策略。教材上讲的是当节点满了之后进行分裂，但实际实现时发现，如果采用延迟分裂的策略，即先尝试向兄弟节点借空间，可以显著减少树的高度变化频率，提升整体性能。这个优化在处理顺序插入的场景下效果特别明显。</p>
+        <p>另外在并发控制方面，我参考了一些开源数据库的实现，采用了乐观锁的方案。虽然代码复杂度增加了，但在多线程测试中性能提升了大约40%。如果有同学也在做类似的项目，可以考虑这个方向。欢迎大家交流讨论！</p>
+      </div>
+      <div class="interaction-bar">
+        <div class="interaction-btn">
+          <div class="interaction-icon"></div>
+          <span>点赞 32</span>
+        </div>
+        <div class="interaction-btn">
+          <div class="interaction-icon"></div>
+          <span>收藏</span>
+        </div>
+        <div class="interaction-btn">
+          <div class="interaction-icon"></div>
+          <span>举报</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comment Section -->
+    <div class="comment-section">
+      <div class="comment-header">12 评论</div>
+
+      <!-- Comment Input -->
+      <div class="comment-input-wrapper">
+        <div class="comment-avatar"></div>
+        <div class="comment-input-box">
+          <textarea class="comment-textarea" placeholder="写下你的评论..."></textarea>
+          <button class="comment-submit-btn">发布</button>
+        </div>
+      </div>
+
+      <!-- Comment List -->
+      <div class="comment-list">
+        <!-- Comment 1 -->
+        <div class="comment-item">
+          <div class="comment-item-avatar"></div>
+          <div class="comment-item-content">
+            <div class="comment-item-header">
+              <span class="comment-author">李明</span>
+              <span class="comment-time">2 小时前</span>
+            </div>
+            <div class="comment-body">
+              这个思路很不错！我之前也做过类似的项目，延迟分裂确实是个好优化。不过要注意边界情况的处理，特别是在删除操作时可能会遇到一些问题。
+            </div>
+            <div class="comment-actions">
+              <div class="comment-action-btn">回复</div>
+            </div>
+
+            <!-- Nested Reply -->
+            <div class="nested-reply">
+              <div class="comment-item">
+                <div class="comment-item-avatar"></div>
+                <div class="comment-item-content">
+                  <div class="comment-item-header">
+                    <span class="comment-author">张同学</span>
+                    <span class="comment-time">1 小时前</span>
+                  </div>
+                  <div class="comment-body">
+                    感谢提醒！删除操作我还没有完全实现，正在研究合并策略。有什么建议吗？
+                  </div>
+                  <div class="comment-actions">
+                    <div class="comment-action-btn">回复</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comment 2 -->
+        <div class="comment-item">
+          <div class="comment-item-avatar"></div>
+          <div class="comment-item-content">
+            <div class="comment-item-header">
+              <span class="comment-author">王小华</span>
+              <span class="comment-time">1 小时前</span>
+            </div>
+            <div class="comment-body">
+              乐观锁的方案听起来很有意思，能分享一下具体的实现思路吗？我现在用的是简单的互斥锁，性能确实不太理想。
+            </div>
+            <div class="comment-actions">
+              <div class="comment-action-btn">回复</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comment 3 -->
+        <div class="comment-item">
+          <div class="comment-item-avatar"></div>
+          <div class="comment-item-content">
+            <div class="comment-item-header">
+              <span class="comment-author">陈思远</span>
+              <span class="comment-time">45 分钟前</span>
+            </div>
+            <div class="comment-body">
+              请问楼主用的什么语言实现的？我在用C++做，感觉内存管理有点复杂。
+            </div>
+            <div class="comment-actions">
+              <div class="comment-action-btn">回复</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comment 4 -->
+        <div class="comment-item">
+          <div class="comment-item-avatar"></div>
+          <div class="comment-item-content">
+            <div class="comment-item-header">
+              <span class="comment-author">刘佳</span>
+              <span class="comment-time">30 分钟前</span>
+            </div>
+            <div class="comment-body">
+              很有启发！我也在做数据结构大作业，不过选的是跳表。看了你的分享，感觉B+树的优化空间更大一些。
+            </div>
+            <div class="comment-actions">
+              <div class="comment-action-btn">回复</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

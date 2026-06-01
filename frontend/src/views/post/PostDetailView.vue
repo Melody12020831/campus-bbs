@@ -1,19 +1,19 @@
 <template>
   <section class="post-detail-view">
-    <RouterLink class="back-link" to="/">Back to home</RouterLink>
+    <RouterLink class="back-link" to="/">返回首页</RouterLink>
 
-    <div v-if="loading" class="state-block">Loading post...</div>
+    <div v-if="loading" class="state-block">正在加载帖子...</div>
 
     <div v-else-if="error" class="state-block state-block--error">
       <p>{{ error }}</p>
-      <button type="button" class="retry-button" @click="fetchPost">Retry</button>
+      <button type="button" class="retry-button" @click="fetchPost">重试</button>
     </div>
 
     <article v-else-if="post" class="post-article">
       <div class="post-tags">
         <span v-if="post.board" class="tag">{{ post.board.name }}</span>
-        <span v-if="post.is_pinned" class="tag tag--pin">Pinned</span>
-        <span v-if="post.is_featured" class="tag tag--feature">Featured</span>
+        <span v-if="post.is_pinned" class="tag tag--pin">置顶</span>
+        <span v-if="post.is_featured" class="tag tag--feature">精华</span>
       </div>
 
       <h1 class="post-title">{{ post.title }}</h1>
@@ -24,10 +24,10 @@
         <div class="meta-left">
           <span class="meta-label">{{ formattedCreatedAt }}</span>
           <span class="meta-sep">&middot;</span>
-          <span class="meta-label">{{ post.view_count ?? 0 }} views</span>
+          <span class="meta-label">{{ post.view_count ?? 0 }} 浏览</span>
           <span v-if="post.comment_count !== undefined" class="meta-sep">&middot;</span>
           <span v-if="post.comment_count !== undefined" class="meta-label">
-            {{ post.comment_count }} comments
+            {{ post.comment_count }} 评论
           </span>
         </div>
 
@@ -42,7 +42,7 @@
       <div class="post-body" v-html="renderedBody"></div>
 
       <section v-if="attachments.length" class="attachment-section">
-        <h2 class="attachment-title">Attachments</h2>
+        <h2 class="attachment-title">附件</h2>
         <div class="attachment-grid">
           <a
             v-for="attachment in attachments"
@@ -224,13 +224,13 @@ async function fetchPost() {
   try {
     post.value = await client.get(`/posts/${postId.value}/`)
     if (!post.value || typeof post.value !== 'object') {
-      throw new Error('Post API returned an invalid response.')
+      throw new Error('帖子接口返回了无效数据。')
     }
     postInteraction.value.liked = Boolean(post.value.liked ?? postInteraction.value.liked)
     postInteraction.value.likeCount = post.value.like_count ?? postInteraction.value.likeCount
     await syncFavoriteStatus()
   } catch (err) {
-    error.value = err.response?.data?.message || err.message || 'Failed to load post.'
+    error.value = err.response?.data?.message || err.message || '加载帖子失败。'
   } finally {
     loading.value = false
   }
@@ -261,7 +261,7 @@ async function fetchComments({ append = false } = {}) {
     const payload = await client.get(url, { params })
     const results = Array.isArray(payload?.results) ? payload.results : payload
     if (!Array.isArray(results)) {
-      throw new Error('Comments API returned an invalid response.')
+      throw new Error('评论接口返回了无效数据。')
     }
 
     const mergedComments = append ? [...comments.value, ...results] : results
@@ -269,7 +269,7 @@ async function fetchComments({ append = false } = {}) {
     commentTotal.value = payload?.count ?? comments.value.length
     nextCommentsUrl.value = payload?.next || ''
   } catch (err) {
-    commentsError.value = err.response?.data?.message || err.message || 'Failed to load comments.'
+    commentsError.value = err.response?.data?.message || err.message || '加载评论失败。'
   } finally {
     commentsLoading.value = false
   }
@@ -360,7 +360,7 @@ function setReplyTarget(comment) {
 }
 
 async function togglePostLike() {
-  if (!ensureLoggedIn('Please log in before liking this post.')) return
+  if (!ensureLoggedIn('请先登录再点赞帖子。')) return
 
   interactionBusyTarget.value = 'like'
   try {
@@ -368,14 +368,14 @@ async function togglePostLike() {
     postInteraction.value.liked = Boolean(data.liked)
     postInteraction.value.likeCount = data.likeCount ?? postInteraction.value.likeCount
   } catch (err) {
-    commentSubmitError.value = getRequestError(err, 'Failed to update like.')
+    commentSubmitError.value = getRequestError(err, '更新点赞失败。')
   } finally {
     interactionBusyTarget.value = ''
   }
 }
 
 async function toggleCommentLike(comment) {
-  if (!ensureLoggedIn('Please log in before liking comments.')) return
+  if (!ensureLoggedIn('请先登录再点赞评论。')) return
 
   try {
     const data = await interactionStore.toggleLikeStatus('comment', comment.id)
@@ -384,12 +384,13 @@ async function toggleCommentLike(comment) {
       like_count: data.likeCount ?? comment.like_count,
     })
   } catch (err) {
-    commentSubmitError.value = getRequestError(err, 'Failed to update comment like.')
+    commentSubmitError.value = getRequestError(err, '更新评论点赞失败。')
   }
 }
 
-async function toggleFavorite() {
-  if (!ensureLoggedIn('Please log in before favoriting this post.')) return
+async function addFavorite() {
+  if (!ensureLoggedIn('请先登录再收藏帖子。')) return
+  if (postInteraction.value.favorited) return
 
   interactionBusyTarget.value = 'favorite'
   try {
@@ -403,7 +404,7 @@ async function toggleFavorite() {
       commentSubmitError.value = err.message
       return
     }
-    commentSubmitError.value = getRequestError(err, 'Failed to favorite post.')
+    commentSubmitError.value = getRequestError(err, '收藏帖子失败。')
   } finally {
     interactionBusyTarget.value = ''
   }
@@ -425,7 +426,7 @@ function isCommentAnimating(commentId) {
 }
 
 function openReportDialog(type, id) {
-  if (!ensureLoggedIn('Please log in before reporting content.')) return
+  if (!ensureLoggedIn('请先登录再举报内容。')) return
 
   reportTarget.value = { type, id }
   reportError.value = ''
@@ -472,7 +473,7 @@ function updateCommentInTree(commentId, patch) {
 }
 
 async function submitComment(payload) {
-  if (!ensureLoggedIn('Please log in before commenting.')) return
+  if (!ensureLoggedIn('请先登录再评论。')) return
 
   commentSubmitting.value = true
   commentSubmitError.value = ''
@@ -497,7 +498,7 @@ async function submitComment(payload) {
     commentSubmitError.value = err.response?.data?.message
       || extractFirstError(err.response?.data?.data)
       || err.message
-      || 'Failed to send comment.'
+      || '发送评论失败。'
   } finally {
     commentSubmitting.value = false
   }
@@ -546,10 +547,13 @@ watch(postId, loadPostPage)
 
 .back-link {
   display: inline-flex;
+  font-family: var(--font-mono);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  letter-spacing: 1.6px;
   margin-bottom: var(--space-10);
   text-decoration: none;
+  text-transform: uppercase;
 }
 
 .back-link:hover {
@@ -574,11 +578,13 @@ watch(postId, loadPostPage)
 }
 
 .retry-button {
-  background: var(--color-danger);
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: white;
+  background: transparent;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-full);
+  color: var(--color-danger);
   cursor: pointer;
+  font-family: var(--font-mono);
+  letter-spacing: 1.4px;
   padding: 6px var(--space-3);
 }
 
@@ -590,12 +596,16 @@ watch(postId, loadPostPage)
 }
 
 .tag {
-  background: var(--color-accent-light);
-  border-radius: var(--radius-xs);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
   color: var(--color-accent);
   font-size: 11px;
-  font-weight: 600;
-  padding: 2px var(--space-2);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1.5px;
+  padding: 3px var(--space-2);
+  text-transform: uppercase;
 }
 
 .tag--pin {
@@ -610,10 +620,12 @@ watch(postId, loadPostPage)
 
 .post-title {
   font-size: var(--text-3xl);
-  font-weight: 700;
+  font-weight: 400;
+  letter-spacing: 2px;
   line-height: var(--leading-tight);
   margin: 0 0 var(--space-6);
-  max-width: 640px;
+  max-width: 820px;
+  text-transform: uppercase;
 }
 
 .divider {
@@ -640,7 +652,9 @@ watch(postId, loadPostPage)
 .meta-label,
 .meta-sep {
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
+  letter-spacing: 1px;
 }
 
 .post-author {
@@ -653,12 +667,14 @@ watch(postId, loadPostPage)
 .avatar {
   align-items: center;
   background: var(--color-accent);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-full);
-  color: #fff;
+  color: var(--color-bg);
   display: flex;
   flex-shrink: 0;
   font-size: 12px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
   height: 28px;
   justify-content: center;
   width: 28px;
@@ -671,7 +687,9 @@ watch(postId, loadPostPage)
 
 .author-name {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
 }
 
 .post-body {
@@ -708,7 +726,7 @@ watch(postId, loadPostPage)
 }
 
 .post-body :deep(a) {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 .post-body :deep(ul),
@@ -753,6 +771,7 @@ watch(postId, loadPostPage)
 
 .post-body :deep(img) {
   border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
   display: block;
   height: auto;
   margin: var(--space-6) 0;

@@ -143,7 +143,7 @@ async function handleReadAll() {
   padding: 0 10px;
   border: 0;
   border-radius: 8px;
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--color-accent-light);
   color: var(--accent);
   font-weight: 700;
 }
@@ -172,7 +172,7 @@ async function handleReadAll() {
   margin-top: 12px;
   border-radius: 8px;
   color: var(--accent);
-  background: rgba(37, 99, 235, 0.06);
+  background: color-mix(in srgb, var(--color-accent), transparent 94%);
   font-weight: 700;
 }
 

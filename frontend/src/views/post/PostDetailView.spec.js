@@ -104,7 +104,7 @@ describe('PostDetailView comments', () => {
 
     await flushPromises()
 
-    expect(wrapper.text()).toContain('3 comments')
+    expect(wrapper.text()).toContain('3 条评论')
     expect(wrapper.text().match(/哇！/g)).toHaveLength(2)
     expect(wrapper.text().match(/你说的对/g)).toHaveLength(2)
     expect(wrapper.text().match(/怎么会出现两个评论？/g)).toHaveLength(1)

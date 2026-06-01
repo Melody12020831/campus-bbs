@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1440">
+<title>Campus BBS - Desktop Home</title>
+<style>
+/* ===== Reset & Base ===== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* Palette */
+  --bg-page: #FAF9F6;
+  --bg-surface: #FFFFFF;
+  --accent: #2E7D60;
+  --accent-hover: #1E6B4F;
+  --text-primary: #1A1A1A;
+  --text-secondary: #52525B;
+  --text-muted: #9A9A9A;
+  --border: #E5E2DD;
+  --danger: #C53030;
+  --warning: #C27803;
+  --success: #2A8A5C;
+
+  /* Shadows */
+  --shadow-default: 0 1px 2px rgba(26,26,26,0.03);
+  --shadow-hover: 0 2px 8px rgba(26,26,26,0.05);
+
+  /* Typography */
+  --font-ui: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+html {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+a:hover {
+  color: var(--accent-hover);
+}
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+button {
+  font-family: var(--font-ui);
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-size: inherit;
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* ===== TopBar ===== */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-default);
+}
+
+.topbar-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.topbar-brand-mark {
+  width: 32px;
+  height: 32px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.5px;
+}
+
+.topbar-brand-text {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.topbar-search {
+  flex: 0 1 360px;
+  position: relative;
+}
+
+.topbar-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 14px 0 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-page);
+  font-size: 14px;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.topbar-search-input::placeholder {
+  color: var(--text-muted);
+}
+.topbar-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(46,125,96,0.1);
+}
+
+.topbar-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.topbar-bell {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  transition: background 200ms ease, color 200ms ease;
+}
+.topbar-bell:hover {
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+.topbar-bell-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  background: var(--danger);
+  border-radius: 50%;
+  border: 2px solid var(--bg-surface);
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+.topbar-user:hover {
+  background: var(--bg-page);
+  box-shadow: var(--shadow-hover);
+}
+
+.topbar-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #5DA889);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.topbar-username {
+  font-size: 14px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+/* ===== Nav Links Row ===== */
+.nav-links-bar {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-links {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+}
+
+.nav-link {
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 200ms ease, background 200ms ease;
+  position: relative;
+  font-weight: 500;
+}
+.nav-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-page);
+}
+
+.nav-link--active {
+  color: var(--accent);
+  background: rgba(46,125,96,0.06);
+}
+.nav-link--active::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+}
+
+/* ===== Welcome Banner ===== */
+.welcome-banner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.welcome-text {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+.welcome-text strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+.btn-primary:hover {
+  background: var(--accent-hover);
+  color: #fff;
+  box-shadow: var(--shadow-hover);
+}
+.btn-primary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn-primary-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* ===== Main Layout ===== */
+.main-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+/* ===== Section Header ===== */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.section-link {
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+.section-link:hover {
+  color: var(--accent);
+}
+
+/* ===== Board Cards Grid ===== */
+.board-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+/* ===== BoardCard ===== */
+.board-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  cursor: pointer;
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+  box-shadow: var(--shadow-default);
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.board-card:hover {
+  box-shadow: var(--shadow-hover);
+  border-color: #D5D2CC;
+}
+.board-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.board-card-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.board-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.board-card-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.board-card-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.board-card-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ===== HotPostPanel (Right Sidebar) ===== */
+.hot-panel {
+  position: sticky;
+  top: 116px; /* topbar 56 + nav 44 + gap 16 */
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-default);
+  overflow: hidden;
+}
+
+.hot-panel-header {
+  padding: 16px 18px 0;
+}
+
+.hot-panel-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 14px;
+}
+
+.hot-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.hot-tab {
+  flex: 1;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: center;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 200ms ease, border-color 200ms ease;
+}
+.hot-tab:hover {
+  color: var(--text-secondary);
+}
+.hot-tab--active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.hot-list {
+  list-style: none;
+  padding: 8px 0;
+}
+
+.hot-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: background 200ms ease;
+}
+.hot-item:hover {
+  background: var(--bg-page);
+}
+
+.hot-rank {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+  background: var(--bg-page);
+  color: var(--text-muted);
+}
+
+.hot-rank--top {
+  background: var(--accent);
+  color: #fff;
+}
+
+.hot-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.hot-item-title {
+  font-size: 14px;
+  color: var(--text-primary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 200ms ease;
+}
+.hot-item:hover .hot-item-title {
+  color: var(--accent);
+}
+
+.hot-item-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ===== Footer ===== */
+.footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ===== SVG icon helper ===== */
+.icon-svg {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== TopBar ==================== -->
+<header class="topbar">
+  <div class="topbar-main">
+    <!-- Brand -->
+    <div class="topbar-brand" tabindex="0" role="link" aria-label="Campus BBS Home">
+      <div class="topbar-brand-mark">CB</div>
+      <span class="topbar-brand-text">Campus BBS</span>
+    </div>
+
+    <!-- Search -->
+    <div class="topbar-search">
+      <svg class="topbar-search-icon icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="topbar-search-input" type="search" placeholder="搜索帖子、板块或用户..." aria-label="搜索">
+    </div>
+
+    <!-- Actions -->
+    <div class="topbar-actions">
+      <button class="topbar-bell" aria-label="通知">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="topbar-bell-badge" aria-label="有新通知"></span>
+      </button>
+      <div class="topbar-user" tabindex="0" role="button" aria-label="用户菜单">
+        <div class="topbar-avatar">张</div>
+        <span class="topbar-username">张同学</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav Links Row -->
+  <nav class="nav-links-bar" aria-label="主导航">
+    <div class="nav-links">
+      <a class="nav-link nav-link--active" href="#" aria-current="page">首页</a>
+      <a class="nav-link" href="#">版面列表</a>
+      <a class="nav-link" href="#">新帖</a>
+      <a class="nav-link" href="#">搜索</a>
+      <a class="nav-link" href="#">通知</a>
+      <a class="nav-link" href="#">积分榜</a>
+    </div>
+  </nav>
+</header>
+
+<!-- ==================== WelcomeBanner ==================== -->
+<div class="welcome-banner">
+  <p class="welcome-text"><strong>欢迎回到校园论坛</strong> &mdash; 今天有 42 条新讨论等你参与</p>
+  <a href="#" class="btn-primary">
+    <span class="btn-primary-icon">+</span>
+    发布新帖
+  </a>
+</div>
+
+<!-- ==================== Main Two-Column Layout ==================== -->
+<main class="main-wrap">
+
+  <!-- Left Column: Board Cards -->
+  <section aria-label="板块列表">
+    <div class="section-header">
+      <h2 class="section-title">板块列表</h2>
+      <a href="#" class="section-link">查看全部 &rarr;</a>
+    </div>
+    <div class="board-grid">
+
+      <!-- BoardCard 1 -->
+      <div class="board-card" tabindex="0" role="link" aria-label="学术交流板块">
+        <div class="board-card-icon" style="background:#2E7D60;">学</div>
+        <div class="board-card-body">
+          <div class="board-card-name">学术交流</div>
+          <p class="board-card-desc">课程讨论、学习资料分享、考试经验交流</p>
+          <span class="board-card-meta">1,284 篇帖子</span>
+        </div>
+      </div>
+
+      <!-- BoardCard 2 -->
+      <div class="board-card" tabindex="0" role="link" aria-label="校园生活板块">
+        <div class="board-card-icon" style="background:#3B82B4;">校</div>
+        <div class="board-card-body">
+          <div class="board-card-name">校园生活</div>
+          <p class="board-card-desc">社团活动、校园新闻、日常生活分享</p>
+          <span class="board-card-meta">967 篇帖子</span>
+        </div>
+      </div>
+
+      <!-- BoardCard 3 -->
+      <div class="board-card" tabindex="0" role="link" aria-label="求职招聘板块">
+        <div class="board-card-icon" style="background:#7C5CBF;">求</div>
+        <div class="board-card-body">
+          <div class="board-card-name">求职招聘</div>
+          <p class="board-card-desc">实习信息、校招经验、简历互助与面经分享</p>
+          <span class="board-card-meta">732 篇帖子</span>
+        </div>
+      </div>
+
+      <!-- BoardCard 4 -->
+      <div class="board-card" tabindex="0" role="link" aria-label="二手交易板块">
+        <div class="board-card-icon" style="background:#C27803;">二</div>
+        <div class="board-card-body">
+          <div class="board-card-name">二手交易</div>
+          <p class="board-card-desc">教材转让、电子设备、生活用品闲置交易</p>
+          <span class="board-card-meta">543 篇帖子</span>
+        </div>
+      </div>
+
+      <!-- BoardCard 5 -->
+      <div class="board-card" tabindex="0" role="link" aria-label="技术分享板块">
+        <div class="board-card-icon" style="background:#2563AA;">技</div>
+        <div class="board-card-body">
+          <div class="board-card-name">技术分享</div>
+          <p class="board-card-desc">编程技巧、开源项目、技术博客与教程推荐</p>
+          <span class="board-card-meta">891 篇帖子</span>
+        </div>
+      </div>
+
+      <!-- BoardCard 6 -->
+      <div class="board-card" tabindex="0" role="link" aria-label="吐槽灌水板块">
+        <div class="board-card-icon" style="background:#9A6B4C;">吐</div>
+        <div class="board-card-body">
+          <div class="board-card-name">吐槽灌水</div>
+          <p class="board-card-desc">轻松闲聊、趣事分享、情绪树洞与日常杂谈</p>
+          <span class="board-card-meta">2,106 篇帖子</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Right Column: HotPostPanel -->
+  <aside class="hot-panel" aria-label="热帖推荐">
+    <div class="hot-panel-header">
+      <h2 class="hot-panel-title">热帖推荐</h2>
+      <div class="hot-tabs" role="tablist">
+        <button class="hot-tab hot-tab--active" role="tab" aria-selected="true">周榜</button>
+        <button class="hot-tab" role="tab" aria-selected="false">月榜</button>
+        <button class="hot-tab" role="tab" aria-selected="false">总榜</button>
+      </div>
+    </div>
+    <ol class="hot-list">
+      <li class="hot-item">
+        <span class="hot-rank hot-rank--top">1</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">期末复习资料分享：高数、线代、概率论全套笔记</div>
+          <span class="hot-item-meta">328 浏览 &middot; 56 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank hot-rank--top">2</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">图书馆占座问题讨论：大家怎么看新规？</div>
+          <span class="hot-item-meta">256 浏览 &middot; 43 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank hot-rank--top">3</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">字节跳动秋招提前批面经分享（后端开发）</div>
+          <span class="hot-item-meta">214 浏览 &middot; 38 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank">4</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">食堂三楼新开的麻辣烫有人试过吗？</div>
+          <span class="hot-item-meta">189 浏览 &middot; 31 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank">5</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">出 iPad Air 5，128G 紫色九五新带笔</div>
+          <span class="hot-item-meta">172 浏览 &middot; 27 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank">6</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">推荐几个前端学习的开源项目和资源</div>
+          <span class="hot-item-meta">148 浏览 &middot; 22 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank">7</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">毕业季跳蚤市场什么时候开？求组织</div>
+          <span class="hot-item-meta">128 浏览 &middot; 23 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank">8</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">新学期选课避坑指南，这几门课慎选</div>
+          <span class="hot-item-meta">115 浏览 &middot; 19 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank">9</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">有没有人一起组队参加数学建模竞赛？</div>
+          <span class="hot-item-meta">98 浏览 &middot; 16 评论</span>
+        </div>
+      </li>
+      <li class="hot-item">
+        <span class="hot-rank">10</span>
+        <div class="hot-item-body">
+          <div class="hot-item-title">校园网速度太慢了，有什么解决办法？</div>
+          <span class="hot-item-meta">87 浏览 &middot; 14 评论</span>
+        </div>
+      </li>
+    </ol>
+  </aside>
+
+</main>
+
+<!-- ==================== Footer ==================== -->
+<footer class="footer">
+  Campus BBS &copy; 2026 &mdash; 校园论坛 &middot; 仅供设计预览
+</footer>
+
+</body>
+</html>

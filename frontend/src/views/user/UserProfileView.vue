@@ -111,16 +111,21 @@ onMounted(async () => {
   height: 72px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-full);
   font-size: 1.4rem;
-  font-weight: 800;
-  color: white;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--color-bg);
+  background: var(--accent);
 }
 
 .profile-name {
   margin: 0 0 4px;
   font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
 }
 
 .profile-username {
@@ -133,6 +138,8 @@ onMounted(async () => {
   display: flex;
   gap: 16px;
   font-size: 0.82rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
   color: var(--text-secondary);
 }
 
@@ -149,7 +156,8 @@ onMounted(async () => {
 
 .stat-value {
   font-size: 1.3rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-weight: 400;
   color: var(--text-primary);
 }
 
@@ -165,6 +173,9 @@ onMounted(async () => {
 .section-title {
   margin: 0 0 14px;
   font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
 }
 
 .posts-list {

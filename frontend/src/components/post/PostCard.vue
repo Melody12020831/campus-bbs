@@ -75,7 +75,7 @@ function formatTime(dateStr) {
 
 <style scoped>
 .post-card {
-  padding: 18px 20px;
+  padding: var(--space-5);
   display: grid;
   gap: 10px;
   cursor: pointer;
@@ -87,11 +87,11 @@ function formatTime(dateStr) {
 }
 
 .post-card.is-pinned {
-  border-left: 3px solid var(--accent);
+  border-left: 1px solid var(--color-accent);
 }
 
 .post-card.is-featured {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.03), transparent);
+  background: var(--color-surface);
 }
 
 .post-header {
@@ -102,50 +102,57 @@ function formatTime(dateStr) {
 
 .post-board-tag {
   font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent);
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(37, 99, 235, 0.08);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1.4px;
+  color: var(--color-link);
+  padding: 3px 0;
+  border-radius: 0;
+  background: transparent;
   text-decoration: none;
+  text-transform: uppercase;
 }
 
 .post-board-tag:hover {
-  background: rgba(37, 99, 235, 0.15);
+  color: var(--color-text-primary);
 }
 
 .pin-badge, .feat-badge {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1.2px;
   padding: 2px 7px;
-  border-radius: 5px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
 }
 
 .pin-badge {
-  color: var(--accent);
-  background: rgba(37, 99, 235, 0.1);
+  color: var(--color-accent);
+  background: var(--color-accent-light);
 }
 
 .feat-badge {
-  color: var(--accent-warm);
-  background: rgba(245, 158, 11, 0.1);
+  color: var(--color-warm);
+  background: var(--color-warm-light);
 }
 
 .post-title {
   margin: 0;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 400;
+  letter-spacing: 0.4px;
   line-height: 1.4;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .post-title-link {
   text-decoration: none;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .post-title-link:hover {
-  color: var(--accent);
+  color: var(--color-link);
 }
 
 .post-meta {
@@ -153,7 +160,9 @@ function formatTime(dateStr) {
   flex-wrap: wrap;
   gap: 12px;
   font-size: 0.82rem;
-  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  letter-spacing: 0.8px;
+  color: var(--color-text-muted);
 }
 
 .post-meta span::before {
@@ -167,10 +176,10 @@ function formatTime(dateStr) {
 
 .post-author a {
   text-decoration: none;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .post-author a:hover {
-  color: var(--accent);
+  color: var(--color-link);
 }
 </style>

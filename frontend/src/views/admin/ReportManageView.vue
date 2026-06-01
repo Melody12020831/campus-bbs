@@ -181,7 +181,7 @@ onMounted(loadReports)
 
 .tab-btn.is-active {
   background: var(--accent);
-  color: #fff;
+  color: var(--color-bg);
   border-color: var(--accent);
 }
 
