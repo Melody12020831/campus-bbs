@@ -22,7 +22,7 @@
         <div class="field-card panel">
           <label class="field-label">选择板块</label>
           <select v-model="form.board_id" required>
-            <option value="" disabled>— 请选择发帖板块 —</option>
+            <option value="" disabled hidden>— 请选择发帖板块 —</option>
             <option v-for="board in boards" :key="board.id" :value="board.id">
               {{ board.name }}{{ board.description ? ` — ${board.description}` : '' }}
             </option>

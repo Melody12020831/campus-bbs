@@ -198,7 +198,7 @@ class TestPostApi:
         assert response.status_code == status.HTTP_200_OK
         assert titles == ["校园生活帖"]
 
-    def test_drafts_are_visible_only_to_author(self, api_client, board, create_user):
+    def test_public_post_list_excludes_drafts_for_everyone(self, api_client, board, create_user):
         author = create_user(student_id="DRAFT001", username="draft_author")
         other_user = create_user(student_id="DRAFT002", username="draft_reader")
         draft = Post.objects.create(
@@ -218,7 +218,26 @@ class TestPostApi:
 
         api_client.force_authenticate(user=author)
         author_response = api_client.get("/api/posts/")
+        assert draft.title not in [item["title"] for item in author_response.data["data"]["results"]]
+
+    def test_author_can_fetch_own_drafts_with_explicit_filter(self, api_client, board, create_user):
+        author = create_user(student_id="DRAFT003", username="draft_author_2")
+        other_user = create_user(student_id="DRAFT004", username="draft_reader_2")
+        draft = Post.objects.create(
+            title="显式草稿",
+            body="草稿内容",
+            author=author,
+            board=board,
+            is_draft=True,
+        )
+
+        api_client.force_authenticate(user=author)
+        author_response = api_client.get(f"/api/posts/?author={author.id}&is_draft=true")
         assert draft.title in [item["title"] for item in author_response.data["data"]["results"]]
+
+        api_client.force_authenticate(user=other_user)
+        other_response = api_client.get(f"/api/posts/?author={author.id}&is_draft=true")
+        assert draft.title not in [item["title"] for item in other_response.data["data"]["results"]]
 
     def test_pagination_uses_twenty_items_by_default(self, api_client, board, create_user):
         author = create_user(student_id="PAGE001", username="page_author")

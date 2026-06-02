@@ -120,7 +120,7 @@ onMounted(() => {
   border-radius: 8px;
   padding: 6px 14px;
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: 400;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -130,7 +130,7 @@ onMounted(() => {
 .sort-tabs button.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: white;
+  color: var(--color-bg);
 }
 
 .sort-tabs button:hover:not(.active) {
