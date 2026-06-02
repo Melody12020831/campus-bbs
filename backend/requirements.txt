@@ -5,6 +5,7 @@ django-cors-headers>=4.6,<4.7
 pytest>=8.3,<8.4
 pytest-django>=4.9,<4.10
 python-decouple
+python-dotenv
 psycopg2-binary>=2.9,<3.0
 
 # 图片处理 (用于头像)
