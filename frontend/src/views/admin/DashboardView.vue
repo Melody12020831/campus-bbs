@@ -115,7 +115,7 @@ onMounted(loadAll)
 
 .stat-value {
   font-size: 2rem;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--accent);
   line-height: 1.1;
 }
@@ -128,7 +128,7 @@ onMounted(loadAll)
 .section-title {
   margin: 0 0 14px;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .table-wrap {

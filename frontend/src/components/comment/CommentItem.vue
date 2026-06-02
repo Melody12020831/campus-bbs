@@ -157,7 +157,7 @@ const formattedCreatedAt = computed(() => {
 .comment-author {
   color: var(--color-text-primary);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .comment-time {
