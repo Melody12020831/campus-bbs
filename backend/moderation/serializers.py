@@ -165,6 +165,9 @@ class AdminPostListSerializer(serializers.ModelSerializer):
         return None
 
     def get_comment_count(self, obj):
+        annotated_count = getattr(obj, "comment_count_value", None)
+        if annotated_count is not None:
+            return annotated_count
         return obj.comments.count()
 
 

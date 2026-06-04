@@ -1,0 +1,60 @@
+name: P5 System Tests
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/p5-system-tests.yml"
+      - "backend/accounts/**"
+      - "backend/interactions/**"
+      - "backend/posts/**"
+      - "backend/reputation/**"
+      - "backend/tests/performance/**"
+      - "backend/campus_bbs/**"
+      - "backend/pytest.ini"
+      - "backend/requirements.txt"
+  push:
+    branches:
+      - dev
+      - main
+    paths:
+      - ".github/workflows/p5-system-tests.yml"
+      - "backend/accounts/**"
+      - "backend/interactions/**"
+      - "backend/posts/**"
+      - "backend/reputation/**"
+      - "backend/tests/performance/**"
+      - "backend/campus_bbs/**"
+      - "backend/pytest.ini"
+      - "backend/requirements.txt"
+  workflow_dispatch:
+
+jobs:
+  backend-p5:
+    name: M3/M6 backend tests and performance script checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run Django system checks
+        run: python manage.py check
+
+      - name: Run M3 and M6 tests with coverage
+        run: python -m pytest interactions reputation --cov=interactions --cov=reputation --cov-report=term-missing --cov-report=xml -q -p no:cacheprovider
+
+      - name: Validate performance scripts
+        run: python -m py_compile tests/performance/seed_perf_data.py tests/performance/locustfile.py

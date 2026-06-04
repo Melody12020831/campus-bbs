@@ -6,7 +6,7 @@ moderation 视图定义。
 """
 
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status, views
 
@@ -311,7 +311,12 @@ class AdminPostListView(generics.ListAPIView):
         board: 按板块 slug 筛选
         search: 按标题搜索
     """
-    queryset = Post.objects.all().select_related("author", "board").order_by("-created_at")
+    queryset = (
+        Post.objects.all()
+        .select_related("author", "board")
+        .annotate(comment_count_value=Count("comments"))
+        .order_by("-created_at")
+    )
     serializer_class = AdminPostListSerializer
     permission_classes = [IsAdminOrModerator]
     pagination_class = None

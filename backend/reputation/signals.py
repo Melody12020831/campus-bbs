@@ -5,7 +5,7 @@ from django.utils import timezone
 from posts.models import Post, Comment
 from interactions.models import Like
 
-from .models import PointTransaction, PointRule
+from .models import PointRule, PointTransaction
 
 
 def _get_points_for(action: str) -> int:

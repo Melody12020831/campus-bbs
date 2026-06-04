@@ -6,6 +6,8 @@ moderation 内容管理 API 测试。
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework import status
 
 from interactions.models import Notification
@@ -146,6 +148,37 @@ class TestAdminPostList:
         titles = [p["title"] for p in response.data["data"]]
         assert "Python 入门教程" in titles
         assert "Java 入门教程" not in titles
+
+    def test_post_list_comment_count_uses_bounded_queries(
+        self,
+        api_client,
+        admin_user,
+        board,
+        post_author,
+    ):
+        """
+        验证：管理端帖子列表不会因为每个帖子的评论数统计产生 N+1 查询。
+
+        这个接口在性能测试中响应偏慢，查询数量上限可以防止后续修改退化。
+        """
+        for index in range(8):
+            post = Post.objects.create(
+                title=f"性能观测帖子 {index}",
+                body="内容",
+                author=post_author,
+                board=board,
+            )
+            Comment.objects.create(post=post, author=post_author, body="评论 A")
+            Comment.objects.create(post=post, author=post_author, body="评论 B")
+
+        api_client.force_authenticate(user=admin_user)
+        with CaptureQueriesContext(connection) as queries:
+            response = api_client.get("/api/admin/posts/?search=性能观测")
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data["data"]) == 8
+        assert {item["comment_count"] for item in response.data["data"]} == {2}
+        assert len(queries) <= 2
 
 
 @pytest.mark.django_db

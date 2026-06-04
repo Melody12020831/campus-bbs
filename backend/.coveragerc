@@ -1,0 +1,28 @@
+[run]
+branch = True
+source =
+    accounts
+    discovery
+    interactions
+    moderation
+    posts
+    reputation
+omit =
+    */migrations/*
+    */tests/*
+    */test_*.py
+    */tests.py
+    manage.py
+    campus_bbs/asgi.py
+    campus_bbs/wsgi.py
+
+[report]
+show_missing = True
+skip_covered = True
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
+    raise NotImplementedError
+
+[html]
+directory = htmlcov

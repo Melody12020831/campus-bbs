@@ -209,6 +209,10 @@ class NotificationViewSet(viewsets.ModelViewSet):
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
 
+        notification_type = request.query_params.get("type")
+        if notification_type and notification_type != "all":
+            queryset = queryset.filter(type=notification_type)
+
         is_read = request.query_params.get("is_read")
         if is_read is not None:
             queryset = queryset.filter(is_read=is_read.lower() == "true")

@@ -42,6 +42,9 @@ class CustomTokenObtainPairView(TokenObtainPairView):
         serializer = self.get_serializer(data=data)
         try:
             serializer.is_valid(raise_exception=True)
+            from reputation.services import award_daily_login
+
+            award_daily_login(serializer.user)
             return format_response(data=serializer.validated_data, message="登录成功")
         except Exception:
             return format_response(code=2001, message="账号或密码错误", status=status.HTTP_401_UNAUTHORIZED)
