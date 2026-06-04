@@ -1,3 +1,4 @@
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -33,20 +34,23 @@ def award_daily_login(user):
         return None
 
     today = timezone.localdate()
-    exists = PointTransaction.objects.filter(
-        user=user,
-        reason=PointTransaction.REASON_DAILY,
-        created_at__date=today,
-    ).exists()
-    if exists:
+    try:
+        with transaction.atomic():
+            transaction_row, created = PointTransaction.objects.get_or_create(
+                user=user,
+                reason=PointTransaction.REASON_DAILY,
+                business_date=today,
+                defaults={
+                    "amount": points,
+                    "metadata": {"date": today.isoformat()},
+                },
+            )
+    except IntegrityError:
         return None
 
-    return PointTransaction.objects.create(
-        user=user,
-        amount=points,
-        reason=PointTransaction.REASON_DAILY,
-        metadata={"date": today.isoformat()},
-    )
+    if not created:
+        return None
+    return transaction_row
 
 
 def build_level_progress(user):
