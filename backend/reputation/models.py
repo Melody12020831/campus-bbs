@@ -64,11 +64,19 @@ class PointTransaction(models.Model):
 		verbose_name="关联评论",
 	)
 	metadata = models.JSONField(null=True, blank=True)
+	business_date = models.DateField(null=True, blank=True, verbose_name="业务日期")
 	created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
 
 	class Meta:
 		db_table = "reputation_point_transactions"
 		ordering = ["-created_at"]
+		constraints = [
+			models.UniqueConstraint(
+				fields=["user", "reason", "business_date"],
+				condition=models.Q(reason="daily_login"),
+				name="uniq_daily_login_per_user_per_day",
+			),
+		]
 		verbose_name = "积分流水"
 		verbose_name_plural = verbose_name
 
