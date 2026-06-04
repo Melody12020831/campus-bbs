@@ -124,7 +124,18 @@ class PostViewSet(StandardResponseModelViewSet):
 
         if self.action in ("list", "retrieve"):
             user = self.request.user
-            if user.is_authenticated:
+            if self.action == "list":
+                is_draft = self.request.query_params.get("is_draft")
+                if is_draft is None:
+                    queryset = queryset.filter(is_draft=False)
+                elif is_draft.lower() == "true":
+                    if not user.is_authenticated:
+                        queryset = queryset.none()
+                    else:
+                        queryset = queryset.filter(author=user, is_draft=True)
+                else:
+                    queryset = queryset.filter(is_draft=False)
+            elif user.is_authenticated:
                 queryset = queryset.filter(Q(is_draft=False) | Q(author=user))
             else:
                 queryset = queryset.filter(is_draft=False)
@@ -138,7 +149,7 @@ class PostViewSet(StandardResponseModelViewSet):
             queryset = queryset.filter(author_id=author_id)
 
         is_draft = self.request.query_params.get("is_draft")
-        if is_draft is not None:
+        if is_draft is not None and self.action != "list":
             queryset = queryset.filter(is_draft=is_draft.lower() == "true")
 
         return self._order_queryset(queryset)
