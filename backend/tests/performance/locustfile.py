@@ -16,6 +16,7 @@ import django
 django.setup()
 
 from django.contrib.auth import get_user_model
+from django.db import connections
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from posts.models import Post
@@ -41,6 +42,15 @@ PERF_POST_IDS = list(
     Post.objects.filter(title__startswith="性能测试帖子")
     .values_list("id", flat=True)[:5000],
 )
+PERF_USER_TOKENS = {
+    user.username: str(RefreshToken.for_user(user).access_token)
+    for user in User.objects.filter(username__startswith="perf_user_")[:USER_COUNT]
+}
+PERF_ADMIN_TOKEN = ""
+perf_admin = User.objects.filter(username="perf_admin").first()
+if perf_admin is not None:
+    PERF_ADMIN_TOKEN = str(RefreshToken.for_user(perf_admin).access_token)
+connections.close_all()
 
 
 class ApiUser(HttpUser):
@@ -54,11 +64,7 @@ class ApiUser(HttpUser):
 
     def use_token_for(self, username):
         # 压测业务接口时绕过登录限流，避免 5/min 登录限流把后续请求都变成 401。
-        user = User.objects.filter(username=username).first()
-        if user is None:
-            self.access_token = ""
-            return
-        self.access_token = str(RefreshToken.for_user(user).access_token)
+        self.access_token = PERF_USER_TOKENS.get(username, "")
 
     def random_post_id(self):
         if PERF_POST_IDS:
@@ -210,7 +216,7 @@ class AdminUser(ApiUser):
     weight = 1
 
     def on_start(self):
-        self.use_token_for("perf_admin")
+        self.access_token = PERF_ADMIN_TOKEN
 
     @task(6)
     def admin_stats(self):
