@@ -293,17 +293,19 @@ class BbsE2ETest:
         token_admin = r6["data"]["access"] if r6 else None
 
         print("\n>>> 3. 管理员提权")
-        # 通过 Django ORM 直接在数据库中提升管理员权限
+        # 计算 project_dir（必须先于 try 块，供 except 分支使用）
+        import os as _os
+        import sys as _sys
+        _script_dir = _os.path.dirname(_os.path.abspath(__file__))
+        _project_dir = _os.path.dirname(_script_dir)
+        import subprocess as _subprocess
+
         elevate_ok = False
         try:
             import django
-            import os as _os
             _os.environ.setdefault("DJANGO_SETTINGS_MODULE", "campus_bbs.settings")
-            script_dir = _os.path.dirname(_os.path.abspath(__file__))
-            project_dir = _os.path.dirname(script_dir)
-            import sys as _sys
-            if project_dir not in _sys.path:
-                _sys.path.insert(0, project_dir)
+            if _project_dir not in _sys.path:
+                _sys.path.insert(0, _project_dir)
             django.setup()
             from django.contrib.auth import get_user_model
             User = get_user_model()
@@ -315,16 +317,15 @@ class BbsE2ETest:
             elevate_ok = True
         except Exception as e:
             # 如果直接 ORM 失败，尝试通过 subprocess + manage.py shell
-            import subprocess
             try:
-                result = subprocess.run(
-                    [sys.executable, "manage.py", "shell", "-c",
+                result = _subprocess.run(
+                    [_sys.executable, "manage.py", "shell", "-c",
                      "from django.contrib.auth import get_user_model; "
                      "u=get_user_model().objects.get(username='admin'); "
                      "u.role='admin'; u.is_staff=True; u.save(); "
                      "print(f'OK: role={u.role} is_staff={u.is_staff}')"],
                     capture_output=True, text=True, timeout=10,
-                    cwd=project_dir,
+                    cwd=_project_dir,
                 )
                 if result.returncode == 0:
                     print(f"  [✓] 管理员提权成功 (subprocess): {result.stdout.strip()}")
