@@ -224,8 +224,14 @@ class BbsE2ETest:
         print("=" * 60)
         print()
 
+        # 切换到后端目录，确保 Django 操作使用正确的数据库路径
+        import os as _os
+        import sys as _sys
+        _script_dir = _os.path.dirname(_os.path.abspath(__file__))
+        _project_dir = _os.path.dirname(_script_dir)
+        _os.chdir(_project_dir)
+
         # ── 准备数据 ──────────────────────────────────────
-        # 用户A（普通用户）
         USER_A = {
             "student_id": "2024001",
             "username": "user_a",
@@ -234,7 +240,6 @@ class BbsE2ETest:
             "department": "计算机学院",
             "enrollment_year": 2024,
         }
-        # 用户B（普通用户，用于互赞等）
         USER_B = {
             "student_id": "2024002",
             "username": "user_b",
@@ -243,17 +248,8 @@ class BbsE2ETest:
             "department": "数学学院",
             "enrollment_year": 2024,
         }
-        # 管理员
-        ADMIN = {
-            "student_id": "ADMIN001",
-            "username": "admin",
-            "password": "admin123456",
-            "password_confirm": "admin123456",
-            "department": "管理员",
-            "enrollment_year": 2023,
-        }
 
-        # ── 1. 注册用户A ──────────────────────────────────
+        # ── 1. 注册用户 ──────────────────────────────────
         print("\n>>> 1. 用户注册")
         r1 = self.step("注册用户A", "POST", "/api/auth/register/",
                         json=USER_A, expect_code=201)
@@ -266,10 +262,39 @@ class BbsE2ETest:
                         json=USER_B, expect_code=201)
 
         r3 = self.step("注册管理员", "POST", "/api/auth/register/",
-                        json=ADMIN, expect_code=201)
+                        json={
+                            "student_id": "ADMIN001",
+                            "username": "admin",
+                            "password": "admin123456",
+                            "password_confirm": "admin123456",
+                            "department": "管理员",
+                            "enrollment_year": 2023,
+                        }, expect_code=201)
 
-        # ── 2. 登录用户A ──────────────────────────────────
-        print("\n>>> 2. 用户登录")
+        # ── 2. 提权：在本进程内 django.setup() + update，然后用 RefreshToken.for_user()
+        #    生成 token（避免跨进程 SQLite 可见性问题）
+        print("\n>>> 2. 管理员提权")
+        token_admin = None
+        try:
+            import django
+            _os.environ["DJANGO_SETTINGS_MODULE"] = "campus_bbs.settings"
+            if _project_dir not in _sys.path:
+                _sys.path.insert(0, _project_dir)
+            django.setup()
+            from django.contrib.auth import get_user_model
+            from rest_framework_simplejwt.tokens import RefreshToken
+            User = get_user_model()
+            User.objects.filter(username="admin").update(role="admin", is_staff=True)
+            admin_user = User.objects.get(username="admin")
+            refresh = RefreshToken.for_user(admin_user)
+            token_admin = str(refresh.access_token)
+            print(f"  [✓] 管理员提权成功 (ID={admin_user.id})")
+        except Exception as e:
+            print(f"  [✗] 提权异常: {e}")
+            print("      建议先 cd backend 再运行脚本")
+
+        # ── 3. 用户登录 ────────────────────────────────────
+        print("\n>>> 3. 用户登录")
         r4 = self.step("登录用户A", "POST", "/api/auth/login/",
                         json={"username": USER_A["student_id"], "password": USER_A["password"]},
                         expect_msg_substr="登录成功")
@@ -280,62 +305,13 @@ class BbsE2ETest:
         token_a = r4["data"]["access"]
         user_a_id = r1["data"]["id"] if r1 else None
 
-        # 登录用户B
         r5 = self.step("登录用户B", "POST", "/api/auth/login/",
                         json={"username": USER_B["student_id"], "password": USER_B["password"]},
                         expect_msg_substr="登录成功")
         token_b = r5["data"]["access"] if r5 else None
 
-        # ── 3. 登录管理员 & 提权 ──────────────────────────
-        r6 = self.step("登录管理员", "POST", "/api/auth/login/",
-                        json={"username": ADMIN["student_id"], "password": ADMIN["password"]},
-                        expect_msg_substr="登录成功")
-        token_admin = r6["data"]["access"] if r6 else None
-
-        print("\n>>> 3. 管理员提权")
-        # 计算 project_dir（必须先于 try 块，供 except 分支使用）
-        import os as _os
-        import sys as _sys
-        _script_dir = _os.path.dirname(_os.path.abspath(__file__))
-        _project_dir = _os.path.dirname(_script_dir)
-        import subprocess as _subprocess
-
-        elevate_ok = False
-        try:
-            import django
-            _os.environ.setdefault("DJANGO_SETTINGS_MODULE", "campus_bbs.settings")
-            if _project_dir not in _sys.path:
-                _sys.path.insert(0, _project_dir)
-            django.setup()
-            from django.contrib.auth import get_user_model
-            User = get_user_model()
-            u = User.objects.get(username='admin')
-            u.role = 'admin'
-            u.is_staff = True
-            u.save()
-            print(f"  [✓] 管理员提权成功: {u.username} role={u.role} is_staff={u.is_staff}")
-            elevate_ok = True
-        except Exception as e:
-            # 如果直接 ORM 失败，尝试通过 subprocess + manage.py shell
-            try:
-                result = _subprocess.run(
-                    [_sys.executable, "manage.py", "shell", "-c",
-                     "from django.contrib.auth import get_user_model; "
-                     "u=get_user_model().objects.get(username='admin'); "
-                     "u.role='admin'; u.is_staff=True; u.save(); "
-                     "print(f'OK: role={u.role} is_staff={u.is_staff}')"],
-                    capture_output=True, text=True, timeout=10,
-                    cwd=_project_dir,
-                )
-                if result.returncode == 0:
-                    print(f"  [✓] 管理员提权成功 (subprocess): {result.stdout.strip()}")
-                    elevate_ok = True
-                else:
-                    print(f"  [✗] 管理员提权失败: {result.stderr.strip()}")
-            except Exception as e2:
-                print(f"  [✗] 提权异常: {e2}")
-            if not elevate_ok:
-                print("      请手动执行:\n      python manage.py shell -c \"from django.contrib.auth import get_user_model; u=get_user_model().objects.get(username='admin'); u.role='admin'; u.is_staff=True; u.save()\"")
+        # admin 使用 django.setup() + RefreshToken.for_user() 生成的 token（跳过 HTTP 登录）
+        # 已在第 2 步获取 token_admin
 
         # ── 4. 查看板块列表 ──────────────────────────────
         print("\n>>> 4. 板块 & 帖子")
