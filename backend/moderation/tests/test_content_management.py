@@ -516,3 +516,111 @@ class TestAdminCommentDelete:
         api_client.force_authenticate(user=normal)
         response = api_client.delete(f"/api/admin/comments/{sample_comment.id}/")
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+class TestAdminPostListFilter:
+    """测试帖子列表筛选"""
+
+    @pytest.fixture
+    def admin_user(self, db, create_user):
+        return create_user(
+            student_id="ADM_FLT", username="filter_admin",
+            role="admin", is_staff=True,
+        )
+
+    @pytest.fixture
+    def boards(self, db):
+        from posts.models import Board
+        tech = Board.objects.create(name="技术讨论", slug="tech", description="技术板块")
+        chat = Board.objects.create(name="闲聊区", slug="chat", description="闲聊板块")
+        return tech, chat
+
+    def test_filter_by_board(self, api_client, admin_user, create_user, boards):
+        from posts.models import Post
+        tech_board, chat_board = boards
+        author = create_user(student_id="FLT_AUTH", username="filter_author")
+        Post.objects.create(title="技术帖", body="...", author=author, board=tech_board)
+        Post.objects.create(title="闲聊帖", body="...", author=author, board=chat_board)
+        api_client.force_authenticate(user=admin_user)
+        response = api_client.get("/api/admin/posts/?board=tech")
+        titles = [p["title"] for p in response.data["data"]]
+        assert "技术帖" in titles
+        assert "闲聊帖" not in titles
+
+
+@pytest.mark.django_db
+class TestAdminCommentListFilter:
+    """测试评论列表筛选"""
+
+    @pytest.fixture
+    def admin_user(self, db, create_user):
+        return create_user(
+            student_id="ADM_CMT_FLT", username="cmt_filter_admin",
+            role="admin", is_staff=True,
+        )
+
+    def test_filter_by_author(self, api_client, admin_user, board, create_user):
+        from posts.models import Comment, Post
+        author1 = create_user(student_id="CMT_A1", username="cmt_author1")
+        author2 = create_user(student_id="CMT_A2", username="cmt_author2")
+        post = Post.objects.create(title="测试帖", body="...", author=author1, board=board)
+        Comment.objects.create(post=post, author=author1, body="author1的评论")
+        Comment.objects.create(post=post, author=author2, body="author2的评论")
+        api_client.force_authenticate(user=admin_user)
+        response = api_client.get("/api/admin/comments/?author=cmt_author1")
+        bodies = [c["body"] for c in response.data["data"]]
+        assert "author1的评论" in bodies
+        assert "author2的评论" not in bodies
+
+
+@pytest.mark.django_db
+class TestModeratorContentManagement:
+    """测试版主的内容管理权限"""
+
+    @pytest.fixture
+    def moderator(self, db, create_user):
+        return create_user(
+            student_id="MOD_CT", username="mod_content",
+            role="moderator",
+        )
+
+    @pytest.fixture
+    def board(self, db):
+        from posts.models import Board
+        return Board.objects.create(
+            name="版主管辖板块", slug="mod-board",
+            description="版主测试板块",
+        )
+
+    def test_moderator_can_list_posts(self, api_client, moderator, board, create_user):
+        from posts.models import Post
+        author = create_user(student_id="MOD_CT_A", username="mod_ct_author")
+        Post.objects.create(title="版主可见帖", body="...", author=author, board=board)
+        api_client.force_authenticate(user=moderator)
+        response = api_client.get("/api/admin/posts/")
+        assert response.status_code == 200
+        assert len(response.data["data"]) >= 1
+
+    def test_moderator_can_pin_post(self, api_client, moderator, board, create_user):
+        from posts.models import Post
+        author = create_user(student_id="MOD_CT_B", username="mod_ct_author2")
+        post = Post.objects.create(title="置顶测试", body="...", author=author, board=board)
+        api_client.force_authenticate(user=moderator)
+        response = api_client.patch(
+            f"/api/admin/posts/{post.id}/pin/",
+            {"is_pinned": True}, format="json",
+        )
+        assert response.status_code == 200
+        post.refresh_from_db()
+        assert post.is_pinned is True
+
+    def test_moderator_can_delete_comment(self, api_client, moderator, board, create_user):
+        from posts.models import Comment, Post
+        author = create_user(student_id="MOD_CT_C", username="mod_ct_author3")
+        post = Post.objects.create(title="评论删除测试", body="...", author=author, board=board)
+        comment = Comment.objects.create(post=post, author=author, body="待删评论")
+        api_client.force_authenticate(user=moderator)
+        response = api_client.delete(f"/api/admin/comments/{comment.id}/")
+        assert response.status_code == 200
+        assert Comment.objects.filter(pk=comment.id).exists() is False

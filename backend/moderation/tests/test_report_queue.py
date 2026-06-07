@@ -269,3 +269,41 @@ class TestAdminReportUpdate:
             {"status": "resolved"}, format="json",
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+class TestModeratorReports:
+    """测试版主的举报管理权限"""
+
+    @pytest.fixture
+    def moderator(self, db, create_user):
+        return create_user(
+            student_id="MOD_RP", username="mod_report",
+            role="moderator",
+        )
+
+    def test_moderator_can_list_reports(self, api_client, moderator, sample_report):
+        api_client.force_authenticate(user=moderator)
+        response = api_client.get("/api/admin/reports/")
+        assert response.status_code == 200
+        assert len(response.data["data"]) >= 1
+
+    def test_moderator_can_resolve_report(self, api_client, moderator, sample_report):
+        api_client.force_authenticate(user=moderator)
+        response = api_client.patch(
+            f"/api/admin/reports/{sample_report.id}/",
+            {"status": "resolved"}, format="json",
+        )
+        assert response.status_code == 200
+        sample_report.refresh_from_db()
+        assert sample_report.status == "resolved"
+
+    def test_moderator_can_dismiss_report(self, api_client, moderator, sample_report):
+        api_client.force_authenticate(user=moderator)
+        response = api_client.patch(
+            f"/api/admin/reports/{sample_report.id}/",
+            {"status": "dismissed"}, format="json",
+        )
+        assert response.status_code == 200
+        sample_report.refresh_from_db()
+        assert sample_report.status == "dismissed"

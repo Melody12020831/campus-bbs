@@ -156,3 +156,161 @@ class TestAccountExtras:
         # 验证数据库确实更新了
         record.refresh_from_db()
         assert record.is_active is False
+
+
+@pytest.mark.django_db
+class TestRegisterEdgeCases:
+    def test_register_missing_username(self, api_client):
+        data = {
+            "student_id": "2024003",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        response = api_client.post("/api/auth/register/", data)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_register_invalid_enrollment_year(self, api_client):
+        data = {
+            "student_id": "2024004",
+            "username": "2024004",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+            "enrollment_year": -1,
+        }
+        response = api_client.post("/api/auth/register/", data)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+@pytest.mark.django_db
+class TestLoginEdgeCases:
+    def test_login_nonexistent_user(self, api_client):
+        response = api_client.post("/api/auth/login/", {
+            "username": "nonexistent",
+            "password": "testpass123",
+        })
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_login_empty_username(self, api_client):
+        response = api_client.post("/api/auth/login/", {
+            "username": "",
+            "password": "testpass123",
+        })
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+class TestTokenRefresh:
+    def test_refresh_token_success(self, api_client):
+        from rest_framework_simplejwt.tokens import RefreshToken
+        from django.contrib.auth import get_user_model
+        user = get_user_model().objects.create_user(
+            username="refresh_user", student_id="RF001", password="testpass123",
+        )
+        refresh = RefreshToken.for_user(user)
+        response = api_client.post("/api/auth/refresh/", {"refresh": str(refresh)})
+        assert response.status_code == status.HTTP_200_OK
+        assert "access" in response.data
+
+    def test_refresh_token_invalid(self, api_client):
+        response = api_client.post("/api/auth/refresh/", {"refresh": "invalid_token"})
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+class TestChangePasswordEdgeCases:
+    def test_wrong_old_password(self, authenticated_client):
+        client, user = authenticated_client
+        response = client.post("/api/auth/change-password/", {
+            "old_password": "wrongpass",
+            "new_password": "newsecurepass123",
+        })
+        assert response.data["code"] == 2002
+
+    def test_new_password_too_short(self, authenticated_client):
+        client, user = authenticated_client
+        response = client.post("/api/auth/change-password/", {
+            "old_password": "testpass123",
+            "new_password": "ab",
+        })
+        # 密码长度小于 8，序列化器应拒绝（统一响应格式，status 为 200，code 为 1001）
+        assert response.data["code"] == 1001, f"Got {response.data}"
+        assert "new_password" in response.data["data"]
+
+    def test_change_password_unauthenticated(self, api_client):
+        response = api_client.post("/api/auth/change-password/", {
+            "old_password": "testpass123",
+            "new_password": "newsecurepass123",
+        })
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+class TestUserDetailView:
+    """测试 APIView 版 UserDetailView (views.py:141)"""
+
+    def test_get_own_detail(self, authenticated_client):
+        client, user = authenticated_client
+        response = client.get(f"/api/auth/{user.id}/")
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["data"]["student_id"] == user.student_id
+
+    def test_get_other_user_detail(self, authenticated_client, create_user):
+        client, user = authenticated_client
+        other = create_user(student_id="OTHER01", username="other")
+        response = client.get(f"/api/auth/{other.id}/")
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["data"]["student_id"] == "OTHER01"
+        assert "created_at" in response.data["data"]
+        assert "post_count" in response.data["data"]
+
+    def test_get_nonexistent_user(self, authenticated_client):
+        client, user = authenticated_client
+        response = client.get("/api/auth/99999/")
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_unauthenticated_cannot_view_detail(self, api_client, create_user):
+        other = create_user(student_id="OTHER02", username="other2")
+        response = api_client.get(f"/api/auth/{other.id}/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+class TestUserPostsView:
+    def test_get_user_posts(self, authenticated_client, create_user):
+        client, user = authenticated_client
+        other = create_user(student_id="P001", username="post_user")
+        response = client.get(f"/api/auth/{other.id}/posts/")
+        assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data["data"], list)
+
+    def test_get_nonexistent_user_posts(self, authenticated_client):
+        client, user = authenticated_client
+        response = client.get("/api/auth/99999/posts/")
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_unauthenticated_cannot_view_posts(self, api_client, create_user):
+        other = create_user(student_id="P002", username="post_user2")
+        response = api_client.get(f"/api/auth/{other.id}/posts/")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+class TestBanEdgeCases:
+    def test_ban_user_nonexistent(self, api_client, create_user):
+        admin = create_user(username="admin_ban", student_id="ADMIN_BAN", is_staff=True)
+        api_client.force_authenticate(user=admin)
+        response = api_client.post("/api/auth/ban/99999/", {
+            "reason": "test",
+            "expires_at": "2026-12-31T23:59:59Z",
+        })
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_ban_requires_admin(self, api_client, create_user):
+        normal = create_user(username="normal", student_id="NORMAL01")
+        target = create_user(username="target", student_id="TARGET01")
+        api_client.force_authenticate(user=normal)
+        response = api_client.post(f"/api/auth/ban/{target.id}/", {
+            "reason": "test",
+            "expires_at": "2026-12-31T23:59:59Z",
+        })
+        assert response.status_code == status.HTTP_403_FORBIDDEN

@@ -244,3 +244,23 @@ class TestAuditLogQuery:
         """
         response = api_client.get("/api/admin/audit-logs/")
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+class TestModeratorAuditLog:
+    """测试版主查看审计日志"""
+
+    @pytest.fixture
+    def moderator(self, db, create_user):
+        return create_user(
+            student_id="MOD_AL", username="mod_audit_log",
+            role="moderator",
+        )
+
+    def test_moderator_can_list_audit_logs(self, api_client, moderator):
+        from moderation.models import AuditLog
+        AuditLog.objects.create(operator=None, action="test", target_type="user", target_id=1)
+        api_client.force_authenticate(user=moderator)
+        response = api_client.get("/api/admin/audit-logs/")
+        assert response.status_code == 200
+        assert len(response.data["data"]) >= 1
