@@ -1,10 +1,8 @@
 """补充测试：测试 discovery views 和 serializers 以提高覆盖率"""
+
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
 
 import pytest
-from django.urls import reverse
-from rest_framework.test import APIClient
 
 from discovery.serializers import HotPostSerializer, SearchPostSerializer
 from discovery.utils import author_payload, serialize_post
@@ -157,6 +155,7 @@ class TestHotPostsViewEndpoints:
     def test_hot_posts_second_call_uses_cache(self, api_client):
         cache_key = "discovery:hot_posts:v1"
         from django.core.cache import cache
+
         cache.delete(cache_key)
 
         first_response = api_client.get("/api/discovery/hot/")

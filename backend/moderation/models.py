@@ -45,4 +45,7 @@ class AuditLog(models.Model):
         verbose_name_plural = "审计日志"
 
     def __str__(self):
-        return f"[{self.created_at:%Y-%m-%d %H:%M}] {self.operator} - {self.action} ({self.target_type}#{self.target_id})"
+        return (
+            f"[{self.created_at:%Y-%m-%d %H:%M}] {self.operator}"
+            f" - {self.action} ({self.target_type}#{self.target_id})"
+        )

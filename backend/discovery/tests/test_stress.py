@@ -1,5 +1,7 @@
 """并发和压力测试 - 模拟多用户同时访问 API"""
+
 import concurrent.futures
+import os
 import time
 from datetime import timedelta
 
@@ -32,10 +34,13 @@ def post(db, board, create_user):
     )
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.skipif(
-    True,  # SQLite 不支持真正的并发读写，改用顺序测试
-    reason="SQLite limitation - concurrent read operations need PostgreSQL"
+    os.environ.get("PERFORMANCE_TEST", "0") != "1",
+    reason=(
+        "并发测试默认关闭。设置 PERFORMANCE_TEST=1 以启用，"
+        "且需 PostgreSQL + pytest --no-transaction"
+    ),
 )
 class TestConcurrentReadOperations:
     """并发读操作测试（仅在 PostgreSQL 下运行）"""
@@ -57,6 +62,7 @@ class TestConcurrentReadOperations:
 
     def test_concurrent_list_boards(self, api_client, board):
         """多个用户同时获取板块列表"""
+
         def fetch_boards():
             response = api_client.get("/api/posts/boards/")
             return response.status_code
@@ -69,6 +75,7 @@ class TestConcurrentReadOperations:
 
     def test_concurrent_hot_posts(self, api_client, post):
         """多个用户同时获取热门帖子"""
+
         def fetch_hot():
             response = api_client.get("/api/discovery/hot/")
             return response.status_code
@@ -81,6 +88,7 @@ class TestConcurrentReadOperations:
 
     def test_concurrent_post_detail(self, api_client, post):
         """多个用户同时查看同一帖子详情"""
+
         def fetch_detail():
             response = api_client.get(f"/api/posts/{post.id}/")
             return response.status_code
@@ -98,7 +106,9 @@ class TestSequentialWriteOperations:
 
     def test_sequential_post_creation(self, board, create_user):
         """多个用户顺序发帖（验证 API 正确性）"""
-        users = [create_user(student_id=f"CONC_W{i}", username=f"conc_writer_{i}") for i in range(5)]
+        users = [
+            create_user(student_id=f"CONC_W{i}", username=f"conc_writer_{i}") for i in range(5)
+        ]
 
         for user in users:
             client = APIClient()
@@ -113,7 +123,9 @@ class TestSequentialWriteOperations:
 
     def test_sequential_comment_creation(self, post, create_user):
         """多个用户顺序评论"""
-        users = [create_user(student_id=f"CONC_C{i}", username=f"conc_commenter_{i}") for i in range(5)]
+        users = [
+            create_user(student_id=f"CONC_C{i}", username=f"conc_commenter_{i}") for i in range(5)
+        ]
 
         for i, user in enumerate(users):
             client = APIClient()
@@ -165,6 +177,7 @@ class TestCacheBehavior:
     def test_hot_posts_cache_persistence(self, api_client, post):
         """热门帖子缓存是否持久化"""
         from django.core.cache import cache
+
         from discovery.utils import HOT_POSTS_CACHE_KEY
 
         cache.delete(HOT_POSTS_CACHE_KEY)
@@ -229,7 +242,7 @@ class TestTimeBasedOperations:
         assert "私密草稿" not in str(response.data)
 
         api_client.force_authenticate(user=author)
-        response = api_client.get("/api/posts/")
+        response = api_client.get("/api/posts/?is_draft=true")
         assert any(item["title"] == "私密草稿" for item in response.data["data"]["results"])
 
 

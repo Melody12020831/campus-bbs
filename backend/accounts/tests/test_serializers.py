@@ -79,20 +79,33 @@ class TestUserSerializer:
         assert user.role != "admin"  # role is read-only
 
     def test_fields_present(self, create_user):
-        user = create_user(student_id="S002", username="ser_test2",
-                           nickname="Test", signature="Hello")
+        user = create_user(
+            student_id="S002", username="ser_test2", nickname="Test", signature="Hello"
+        )
         serializer = UserSerializer(user)
-        for field in ("id", "username", "student_id", "email", "nickname",
-                      "avatar", "signature", "department", "enrollment_year", "role"):
+        for field in (
+            "id",
+            "username",
+            "student_id",
+            "email",
+            "nickname",
+            "avatar",
+            "signature",
+            "department",
+            "enrollment_year",
+            "role",
+        ):
             assert field in serializer.data
 
 
 class TestChangePasswordSerializer:
     def test_valid_data(self):
-        serializer = ChangePasswordSerializer(data={
-            "old_password": "old123",
-            "new_password": "newlongenough",
-        })
+        serializer = ChangePasswordSerializer(
+            data={
+                "old_password": "old123",
+                "new_password": "newlongenough",
+            }
+        )
         assert serializer.is_valid()
 
     def test_old_password_required(self):
@@ -101,10 +114,12 @@ class TestChangePasswordSerializer:
         assert "old_password" in serializer.errors
 
     def test_new_password_min_length(self):
-        serializer = ChangePasswordSerializer(data={
-            "old_password": "old123",
-            "new_password": "short",
-        })
+        serializer = ChangePasswordSerializer(
+            data={
+                "old_password": "old123",
+                "new_password": "short",
+            }
+        )
         assert serializer.is_valid() is False
         assert "new_password" in serializer.errors
 
@@ -113,10 +128,13 @@ class TestChangePasswordSerializer:
 class TestBanRecordSerializer:
     def test_read_only_fields(self, create_user):
         from accounts.models import BanRecord
+
         user = create_user(student_id="U001", username="ban_user")
         admin = create_user(student_id="A001", username="ban_admin", is_staff=True)
         record = BanRecord.objects.create(
-            user=user, moderator=admin, reason="test",
+            user=user,
+            moderator=admin,
+            reason="test",
             expires_at="2026-12-31T23:59:59Z",
         )
         serializer = BanRecordSerializer(record)

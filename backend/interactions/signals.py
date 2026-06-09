@@ -49,18 +49,18 @@ def notify_on_comment(sender, instance, created, **kwargs):
                 comment=instance,
             )
 
-    # 评论帖子 → 通知帖子作者（不重复通知自己）
+    # 评论帖子 → 通知帖子作者（不重复通知自己，且避免和回复通知重复）
     post_author = instance.post.author
-    if post_author.id != instance.author_id:
-        # 避免和上面的回复通知重复（如果父评论作者就是帖子作者）
-        if not (instance.parent_id and instance.parent.author_id == post_author.id):
-            Notification.objects.create(
-                recipient=post_author,
-                sender=instance.author,
-                type=Notification.TYPE_COMMENT,
-                post=instance.post,
-                comment=instance,
-            )
+    if post_author.id != instance.author_id and not (
+        instance.parent_id and instance.parent.author_id == post_author.id
+    ):
+        Notification.objects.create(
+            recipient=post_author,
+            sender=instance.author,
+            type=Notification.TYPE_COMMENT,
+            post=instance.post,
+            comment=instance,
+        )
 
 
 @receiver(post_save, sender=Favorite)

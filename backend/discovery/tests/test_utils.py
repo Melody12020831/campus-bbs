@@ -1,4 +1,5 @@
 """补充测试：提高 discovery 模块覆盖率达到 80% 以上"""
+
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -19,15 +20,12 @@ from discovery.utils import (
     field_matches,
     find_reverse_relation,
     get_model_or_none,
-    get_post_model,
     has_concrete_field,
     hot_score,
     model_field_names,
     parse_datetime_bound,
     post_matches,
-    public_posts_queryset,
     relation_payload,
-    require_post_fields,
     search_score,
     serialize_post,
 )
@@ -173,11 +171,14 @@ class TestApplyBoardOrCategoryFilterDetailed:
         mock_qs = MagicMock()
         mock_model = MagicMock()
 
-        with patch("discovery.utils.model_field_names", return_value=set()):
-            with patch("discovery.utils.concrete_field_names", return_value={"title"}):
-                from discovery.utils import DiscoveryDependencyUnavailable
-                with pytest.raises(DiscoveryDependencyUnavailable):
-                    apply_board_or_category_filter(mock_qs, {"board": "test"}, mock_model)
+        with (
+            patch("discovery.utils.model_field_names", return_value=set()),
+            patch("discovery.utils.concrete_field_names", return_value={"title"}),
+        ):
+            from discovery.utils import DiscoveryDependencyUnavailableError
+
+            with pytest.raises(DiscoveryDependencyUnavailableError):
+                apply_board_or_category_filter(mock_qs, {"board": "test"}, mock_model)
 
 
 class TestApplyRelationFilter:
@@ -204,8 +205,9 @@ class TestApplyAuthorFilterDetailed:
         mock_model = MagicMock()
 
         with patch("discovery.utils.model_field_names", return_value=set()):
-            from discovery.utils import DiscoveryDependencyUnavailable
-            with pytest.raises(DiscoveryDependencyUnavailable):
+            from discovery.utils import DiscoveryDependencyUnavailableError
+
+            with pytest.raises(DiscoveryDependencyUnavailableError):
                 apply_author_filter(mock_qs, {"author": "testuser"}, mock_model)
 
 
@@ -242,8 +244,9 @@ class TestApplyTimeFiltersDetailed:
         mock_model = MagicMock()
 
         with patch("discovery.utils.concrete_field_names", return_value=["title"]):
-            from discovery.utils import DiscoveryDependencyUnavailable
-            with pytest.raises(DiscoveryDependencyUnavailable):
+            from discovery.utils import DiscoveryDependencyUnavailableError
+
+            with pytest.raises(DiscoveryDependencyUnavailableError):
                 apply_time_filters(mock_qs, {"created_after": "2024-01-01"}, mock_model)
 
 
@@ -254,10 +257,12 @@ class TestApplySearchBackend:
         mock_qs = MagicMock()
         mock_model = MagicMock()
 
-        with patch("discovery.utils.concrete_field_names", return_value=["title", "body"]):
-            with patch("discovery.utils.connection.vendor", "sqlite"):
-                apply_search_backend(mock_qs, "test", mock_model)
-                mock_qs.filter.assert_called_once()
+        with (
+            patch("discovery.utils.concrete_field_names", return_value=["title", "body"]),
+            patch("discovery.utils.connection.vendor", "sqlite"),
+        ):
+            apply_search_backend(mock_qs, "test", mock_model)
+            mock_qs.filter.assert_called_once()
 
 
 class TestSearchScoreDetailed:

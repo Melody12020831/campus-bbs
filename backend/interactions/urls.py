@@ -13,6 +13,14 @@ urlpatterns = [
     path("following/", views.FollowingListView.as_view(), name="following-list"),
     path("followers/", views.FollowerListView.as_view(), name="follower-list"),
     path("report/", views.ReportCreateView.as_view(), name="report-create"),
-    path("notifications/<int:pk>/read/", views.MarkNotificationReadView.as_view(), name="notification-read"),
-    path("notifications/read-all/", views.MarkAllNotificationsReadView.as_view(), name="notification-read-all"),
+    path(
+        "notifications/<int:pk>/read/",
+        views.MarkNotificationReadView.as_view(),
+        name="notification-read",
+    ),
+    path(
+        "notifications/read-all/",
+        views.MarkAllNotificationsReadView.as_view(),
+        name="notification-read-all",
+    ),
 ] + router.urls

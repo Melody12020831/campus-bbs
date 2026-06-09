@@ -76,8 +76,11 @@ class TestUserModel:
 class TestBanRecordModel:
     def test_create_ban_record(self):
         from accounts.models import BanRecord
+
         user = User.objects.create_user(username="u1", student_id="B001", password="p")
-        admin = User.objects.create_user(username="admin", student_id="A001", password="p", is_staff=True)
+        admin = User.objects.create_user(
+            username="admin", student_id="A001", password="p", is_staff=True
+        )
         record = BanRecord.objects.create(
             user=user,
             moderator=admin,
@@ -92,8 +95,11 @@ class TestBanRecordModel:
 
     def test_ban_record_default_is_active(self):
         from accounts.models import BanRecord
+
         user = User.objects.create_user(username="u2", student_id="B002", password="p")
-        admin = User.objects.create_user(username="admin2", student_id="A002", password="p", is_staff=True)
+        admin = User.objects.create_user(
+            username="admin2", student_id="A002", password="p", is_staff=True
+        )
         record = BanRecord.objects.create(
             user=user,
             moderator=admin,
@@ -104,6 +110,7 @@ class TestBanRecordModel:
 
     def test_ban_record_moderator_nullable(self):
         from accounts.models import BanRecord
+
         user = User.objects.create_user(username="u3", student_id="B003", password="p")
         record = BanRecord.objects.create(
             user=user,
@@ -115,17 +122,29 @@ class TestBanRecordModel:
 
     def test_multiple_ban_records_for_user(self):
         from accounts.models import BanRecord
+
         user = User.objects.create_user(username="u4", student_id="B004", password="p")
-        admin = User.objects.create_user(username="admin3", student_id="A003", password="p", is_staff=True)
-        BanRecord.objects.create(user=user, moderator=admin, reason="r1", expires_at="2026-12-31T23:59:59Z")
-        BanRecord.objects.create(user=user, moderator=admin, reason="r2", expires_at="2026-12-31T23:59:59Z")
+        admin = User.objects.create_user(
+            username="admin3", student_id="A003", password="p", is_staff=True
+        )
+        BanRecord.objects.create(
+            user=user, moderator=admin, reason="r1", expires_at="2026-12-31T23:59:59Z"
+        )
+        BanRecord.objects.create(
+            user=user, moderator=admin, reason="r2", expires_at="2026-12-31T23:59:59Z"
+        )
         assert user.ban_records.count() == 2
 
     def test_user_delete_cascades_ban_records(self):
         from accounts.models import BanRecord
+
         user = User.objects.create_user(username="u5", student_id="B005", password="p")
-        admin = User.objects.create_user(username="admin4", student_id="A004", password="p", is_staff=True)
-        BanRecord.objects.create(user=user, moderator=admin, reason="r", expires_at="2026-12-31T23:59:59Z")
+        admin = User.objects.create_user(
+            username="admin4", student_id="A004", password="p", is_staff=True
+        )
+        BanRecord.objects.create(
+            user=user, moderator=admin, reason="r", expires_at="2026-12-31T23:59:59Z"
+        )
         uid = user.id
         user.delete()
         assert BanRecord.objects.filter(user_id=uid).count() == 0

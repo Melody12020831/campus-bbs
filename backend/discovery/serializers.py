@@ -12,4 +12,3 @@ class SearchPostSerializer(serializers.Serializer):
     def to_representation(self, instance):
         query = self.context.get("query", "")
         return serialize_post(instance, include_rank=True, query=query)
-

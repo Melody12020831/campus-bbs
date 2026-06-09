@@ -2,7 +2,6 @@ from django.urls import path
 
 from .views import BoardViewSet, CommentViewSet, ImageUploadView, PostViewSet
 
-
 board_list = BoardViewSet.as_view({"get": "list", "post": "create"})
 board_detail = BoardViewSet.as_view(
     {

@@ -6,63 +6,119 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
-        ('posts', '0001_initial'),
+        ("posts", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='PointRule',
+            name="PointRule",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('action', models.CharField(max_length=64, unique=True)),
-                ('points', models.IntegerField(default=0)),
-                ('description', models.TextField(blank=True)),
-                ('enabled', models.BooleanField(default=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("action", models.CharField(max_length=64, unique=True)),
+                ("points", models.IntegerField(default=0)),
+                ("description", models.TextField(blank=True)),
+                ("enabled", models.BooleanField(default=True)),
             ],
             options={
-                'verbose_name': '积分规则',
-                'verbose_name_plural': '积分规则',
-                'db_table': 'reputation_point_rules',
+                "verbose_name": "积分规则",
+                "verbose_name_plural": "积分规则",
+                "db_table": "reputation_point_rules",
             },
         ),
         migrations.CreateModel(
-            name='UserLevel',
+            name="UserLevel",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=64, unique=True)),
-                ('min_points', models.IntegerField(default=0)),
-                ('title', models.CharField(blank=True, max_length=128)),
-                ('privileges', models.TextField(blank=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("name", models.CharField(max_length=64, unique=True)),
+                ("min_points", models.IntegerField(default=0)),
+                ("title", models.CharField(blank=True, max_length=128)),
+                ("privileges", models.TextField(blank=True)),
             ],
             options={
-                'verbose_name': '用户等级',
-                'verbose_name_plural': '用户等级',
-                'db_table': 'reputation_user_levels',
-                'ordering': ['-min_points'],
+                "verbose_name": "用户等级",
+                "verbose_name_plural": "用户等级",
+                "db_table": "reputation_user_levels",
+                "ordering": ["-min_points"],
             },
         ),
         migrations.CreateModel(
-            name='PointTransaction',
+            name="PointTransaction",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('amount', models.IntegerField(verbose_name='变更数')),
-                ('reason', models.CharField(choices=[('post', '发帖'), ('comment', '回帖'), ('liked', '被点赞'), ('featured', '被加精'), ('daily_login', '每日登录'), ('favorite', '帖子被收藏')], max_length=32, verbose_name='原因')),
-                ('metadata', models.JSONField(blank=True, null=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True, verbose_name='创建时间')),
-                ('comment', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='point_transactions', to='posts.comment', verbose_name='关联评论')),
-                ('post', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='point_transactions', to='posts.post', verbose_name='关联帖子')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='point_transactions', to=settings.AUTH_USER_MODEL, verbose_name='用户')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("amount", models.IntegerField(verbose_name="变更数")),
+                (
+                    "reason",
+                    models.CharField(
+                        choices=[
+                            ("post", "发帖"),
+                            ("comment", "回帖"),
+                            ("liked", "被点赞"),
+                            ("featured", "被加精"),
+                            ("daily_login", "每日登录"),
+                            ("favorite", "帖子被收藏"),
+                        ],
+                        max_length=32,
+                        verbose_name="原因",
+                    ),
+                ),
+                ("metadata", models.JSONField(blank=True, null=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="创建时间")),
+                (
+                    "comment",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="point_transactions",
+                        to="posts.comment",
+                        verbose_name="关联评论",
+                    ),
+                ),
+                (
+                    "post",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="point_transactions",
+                        to="posts.post",
+                        verbose_name="关联帖子",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="point_transactions",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="用户",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': '积分流水',
-                'verbose_name_plural': '积分流水',
-                'db_table': 'reputation_point_transactions',
-                'ordering': ['-created_at'],
+                "verbose_name": "积分流水",
+                "verbose_name_plural": "积分流水",
+                "db_table": "reputation_point_transactions",
+                "ordering": ["-created_at"],
             },
         ),
     ]

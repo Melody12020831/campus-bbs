@@ -211,7 +211,8 @@ class TestModeratorStats:
     @pytest.fixture
     def moderator(self, db, create_user):
         return create_user(
-            student_id="MOD_ST", username="mod_stats",
+            student_id="MOD_ST",
+            username="mod_stats",
             role="moderator",
         )
 
