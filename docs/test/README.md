@@ -61,7 +61,7 @@ python -m pytest reputation/
 python -m pytest accounts/tests/test_views.py
 
 # 带 -v 详细输出
-python -m pytest posts/tests.py -v
+python -m pytest posts/tests/test_post_api.py -v
 
 # 指定测试类
 python -m pytest accounts/tests/test_views.py::TestRegister
@@ -112,8 +112,16 @@ python -m pytest discovery/tests/test_stress.py -v
 | `accounts/tests/test_models.py` | M1 | User 模型、学号唯一性、默认角色、BanRecord |
 | `accounts/tests/test_serializers.py` | M1 | 注册/封禁序列化器校验 |
 | `accounts/tests/test_views.py` | M1 | 注册、登录、JWT 刷新、资料 CRUD、封禁解封、头像上传、权限边界 |
-| `posts/tests.py` | M2 | 板块 CRUD、帖子创建/编辑/删除、草稿、匿名、评论、引用回复 |
-| `interactions/tests.py` | M3 | 点赞、收藏、关注、举报、通知 signals、匿名 ID |
+| `posts/tests/test_board.py` | M2 | 板块模型、父子关系、CRUD 权限 |
+| `posts/tests/test_post_api.py` | M2 | 发帖/草稿/匿名、列表筛选/分页/排序、编辑/删除权限 |
+| `posts/tests/test_comment_api.py` | M2 | 评论创建/嵌套/引用、匿名评论、跨帖子约束 |
+| `interactions/tests/test_like.py` | M3 | 点赞/取消点赞、多用户计数 |
+| `interactions/tests/test_favorite.py` | M3 | 添加/删除/列表收藏、重复、草稿限制 |
+| `interactions/tests/test_follow.py` | M3 | 关注/取消关注、不能关注自己、列表 |
+| `interactions/tests/test_report.py` | M3 | 举报帖子/评论、原因校验、重复举报 |
+| `interactions/tests/test_notification_signals.py` | M3 | 点赞/评论/回复/收藏/关注触发通知 |
+| `interactions/tests/test_notification_api.py` | M3 | 通知列表、筛选、标记已读、全部已读 |
+| `interactions/tests/test_anonymous.py` | M3 | 匿名 ID 一致性和格式 |
 | `discovery/tests/test_hot.py` | M4 | 热度公式、热帖排序、缓存 |
 | `discovery/tests/test_search.py` | M4 | 全文搜索、关键词匹配、SQLite fallback |
 | `discovery/tests/test_utils.py` | M4 | 工具函数、过滤器、序列化、分页 |
@@ -129,8 +137,10 @@ python -m pytest discovery/tests/test_stress.py -v
 | `moderation/tests/test_mixins.py` | M5 | AuditLogMixin 行为 |
 | `moderation/tests/test_models.py` | M5 | AuditLog 模型 |
 | `moderation/tests/test_serializers.py` | M5 | 管理操作序列化器 |
-| `reputation/tests.py` | M6 | 积分规则、发帖/评论/点赞积分 |
+| `reputation/tests/test_signals.py` | M6 | 积分规则、发帖/评论/点赞积分 |
 | `tests/test_e2e.py` | E2E | 注册登录、发帖评论、互动通知、积分排行榜、管理员全流程 |
+| `tests/test_performance.py` | 性能 | 核心接口响应时间基准测试（terminal 报告） |
+| `tests/locustfile.py` | 性能 | Locust 负载测试脚本 |
 
 ### 端到端集成测试 (E2E)
 
@@ -240,6 +250,84 @@ npx vitest --watch
 
 ---
 
+## 性能基准测试
+
+pytest 基准测试，并发请求核心接口并输出终端性能报告：
+
+```bash
+cd backend
+python -m pytest tests/test_performance.py -v -s
+```
+
+输出示例：
+
+```
+  接口                                       | 请求 | avg  | med  | p90  | p95  | p99
+  GET /api/posts/boards/ （公开）              |  20  | 27ms | 17ms | 55ms | 62ms | 62ms
+  GET /api/discovery/hot/ （公开）             |  20  |  9ms |  0ms | 23ms | 25ms | 25ms
+```
+
+### Locust 负载测试
+
+模拟多用户真实访问行为，每个虚拟用户自动创建独立账号并签发 JWT token，不经过 HTTP 登录接口（避免限流影响测试结果）。
+
+**安装 Locust**
+
+```bash
+pip install locust
+```
+
+**启动 Django 服务**
+
+```bash
+cd backend
+python manage.py migrate
+python seed_boards.py
+python manage.py runserver
+```
+
+**启动压测**
+
+新开一个终端：
+
+```bash
+cd backend
+locust -f tests/locustfile.py --host=http://localhost:8000
+```
+
+**在 Web UI 中设置参数**
+
+浏览器访问 `http://localhost:8089`，填写：
+
+| 参数 | 建议值 | 说明 |
+|---|---|---|
+| Number of users | `50` | 模拟的并发用户总数 |
+| Spawn rate | `10` | 每秒新建的用户数（平滑递增） |
+| Host | `http://localhost:8000` | 目标服务器地址（通常已自动填好） |
+
+点击 "Start swarming" 开始压测。Web UI 会实时显示 RPS、响应时间、失败率等指标。
+
+**无头模式（生成 CSV 报告）**
+
+```bash
+cd backend
+mkdir -p reports/performance
+locust -f tests/locustfile.py --host=http://localhost:8000 \
+  --csv=reports/performance/report --headless -u 50 -r 10 -t 60s
+```
+
+参数说明：
+- `-u 50` — 并发用户数
+- `-r 10` — 每秒启动数
+- `-t 60s` — 测试持续时间
+- `--csv` — CSV 报告输出路径（不含扩展名）
+
+生成的文件：
+- `report_stats.csv` — 接口级统计
+- `report_stats_history.csv` — 时间采样历史
+- `report_failures.csv` — 失败请求明细
+- `report_exceptions.csv` — 异常记录
+
 ## 代码规范工具
 
 ### 后端 (ruff)
@@ -309,22 +397,6 @@ DB_PORT=5432
 docker compose down
 ```
 
-然后在 `backend/.env`（已 gitignore）中添加以下内容：
-
-```ini
-DB_ENGINE=django.db.backends.postgresql
-DB_NAME=campus_bbs
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_HOST=127.0.0.1
-DB_PORT=5432
-```
-
-```bash
-# 停止
-docker compose down
-```
-
 ## 路由守卫测试
 
 前端的导航守卫（`router.beforeEach`）覆盖三种权限检查，共 8 个测试：
@@ -355,11 +427,13 @@ npx vitest run src/router/index.spec.js -v
 | 路由守卫测试 | `cd frontend && npx vitest run src/router/index.spec.js` |
 | 代码规范检查(后端) | `cd backend && ruff check .` |
 | 代码规范检查(前端) | `cd frontend && npm run lint` |
+| 性能基准测试 | `cd backend && python -m pytest tests/test_performance.py -v -s` |
+| Locust 负载测试 | `cd backend && python manage.py runserver` 后新终端运行 `locust -f tests/locustfile.py --host=http://localhost:8000` |
 | Docker 启动数据库 | `docker compose up -d` |
 | 积分场景测试 | `cd backend && python manage.py reputation_scenario` |
 
 ## 已知限制
 
-- **覆盖率**: 项目中无 `coverage.xml` 文件，覆盖率仅通过 `--cov-report=term-missing` 实时查看
 - **浏览器 E2E**: 前端测试全部运行在 jsdom 中，无法覆盖真实浏览器交互（点击、跳转、异步渲染、响应式布局）
 - **代码规范**: ruff/ESLint 已配置，但部分存量代码尚未修复所有 lint 警告（不影响功能）
+- **Locust 负载测试**: 需要手动启动 Django 服务方可运行，非自动化 CI 测试；压测后可通过 `python manage.py flush` 清理测试数据
