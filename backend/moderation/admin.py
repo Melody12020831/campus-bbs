@@ -21,6 +21,7 @@ class AuditLogAdmin(admin.ModelAdmin):
         target_id: 对象 ID
         created_at: 操作时间
     """
+
     list_display = ("operator", "action", "target_type", "target_id", "created_at")
     list_filter = ("action", "created_at")
     search_fields = ("operator__username", "action", "detail")

@@ -265,14 +265,21 @@ class TestUserBanHistory:
 
     def test_admin_can_view_ban_history(self, api_client, create_user):
         from accounts.models import BanRecord
-        admin = create_user(student_id="ADM30", username="history_admin", role="admin", is_staff=True)
+
+        admin = create_user(
+            student_id="ADM30", username="history_admin", role="admin", is_staff=True
+        )
         target = create_user(student_id="B003", username="history_user")
         BanRecord.objects.create(
-            user=target, moderator=admin, reason="违规1",
+            user=target,
+            moderator=admin,
+            reason="违规1",
             expires_at="2026-12-31T23:59:59Z",
         )
         BanRecord.objects.create(
-            user=target, moderator=admin, reason="违规2",
+            user=target,
+            moderator=admin,
+            reason="违规2",
             expires_at="2026-12-31T23:59:59Z",
         )
         api_client.force_authenticate(user=admin)
@@ -314,7 +321,9 @@ class TestUserBanHistory:
             api_client: API 测试客户端
             create_user: 创建用户夹具
         """
-        admin = create_user(student_id="ADM31", username="history_admin2", role="admin", is_staff=True)
+        admin = create_user(
+            student_id="ADM31", username="history_admin2", role="admin", is_staff=True
+        )
         api_client.force_authenticate(user=admin)
         response = api_client.get("/api/admin/users/99999/ban-history/")
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -431,11 +440,17 @@ class TestAdminBan:
             create_user: 创建用户夹具
         """
         from accounts.models import BanRecord
-        admin = create_user(student_id="ADM23", username="unban_admin2", role="admin", is_staff=True)
+
+        admin = create_user(
+            student_id="ADM23", username="unban_admin2", role="admin", is_staff=True
+        )
         target = create_user(student_id="B007", username="target_unban")
         record = BanRecord.objects.create(
-            user=target, moderator=admin, reason="test",
-            expires_at="2026-12-31T23:59:59Z", is_active=True,
+            user=target,
+            moderator=admin,
+            reason="test",
+            expires_at="2026-12-31T23:59:59Z",
+            is_active=True,
         )
         response = api_client.patch(f"/api/admin/ban-records/{record.id}/unban/")
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -449,12 +464,18 @@ class TestAdminBan:
             create_user: 创建用户夹具
         """
         from accounts.models import BanRecord
-        admin = create_user(student_id="ADM24", username="unban_admin3", role="admin", is_staff=True)
+
+        admin = create_user(
+            student_id="ADM24", username="unban_admin3", role="admin", is_staff=True
+        )
         normal = create_user(student_id="NORM05", username="normal5", role="user")
         target = create_user(student_id="B008", username="target_unban2")
         record = BanRecord.objects.create(
-            user=target, moderator=admin, reason="test",
-            expires_at="2026-12-31T23:59:59Z", is_active=True,
+            user=target,
+            moderator=admin,
+            reason="test",
+            expires_at="2026-12-31T23:59:59Z",
+            is_active=True,
         )
         api_client.force_authenticate(user=normal)
         response = api_client.patch(f"/api/admin/ban-records/{record.id}/unban/")
@@ -468,7 +489,9 @@ class TestAdminBan:
             api_client: API 测试客户端
             create_user: 创建用户夹具
         """
-        admin = create_user(student_id="ADM25", username="unban_admin4", role="admin", is_staff=True)
+        admin = create_user(
+            student_id="ADM25", username="unban_admin4", role="admin", is_staff=True
+        )
         api_client.force_authenticate(user=admin)
         response = api_client.patch("/api/admin/ban-records/99999/unban/")
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -480,7 +503,9 @@ class TestModeratorUserManagement:
 
     def _create_moderator(self, create_user):
         return create_user(
-            student_id="MOD_MGMT", username="mod_mgmt", role="moderator",
+            student_id="MOD_MGMT",
+            username="mod_mgmt",
+            role="moderator",
         )
 
     def test_moderator_can_view_user_detail(self, api_client, create_user):
@@ -496,7 +521,8 @@ class TestModeratorUserManagement:
         api_client.force_authenticate(user=mod)
         response = api_client.patch(
             f"/api/admin/users/{target.id}/role/",
-            {"role": "moderator"}, format="json",
+            {"role": "moderator"},
+            format="json",
         )
         assert response.status_code == 200
         target.refresh_from_db()
@@ -504,6 +530,7 @@ class TestModeratorUserManagement:
 
     def test_moderator_can_ban_user(self, api_client, create_user):
         from accounts.models import BanRecord
+
         mod = self._create_moderator(create_user)
         target = create_user(student_id="T_MOD03", username="target_mod3")
         api_client.force_authenticate(user=mod)
@@ -517,11 +544,15 @@ class TestModeratorUserManagement:
 
     def test_moderator_can_unban(self, api_client, create_user):
         from accounts.models import BanRecord
+
         mod = self._create_moderator(create_user)
         target = create_user(student_id="T_MOD04", username="target_mod4")
         record = BanRecord.objects.create(
-            user=target, moderator=mod, reason="test",
-            expires_at="2026-12-31T23:59:59Z", is_active=True,
+            user=target,
+            moderator=mod,
+            reason="test",
+            expires_at="2026-12-31T23:59:59Z",
+            is_active=True,
         )
         api_client.force_authenticate(user=mod)
         response = api_client.patch(f"/api/admin/ban-records/{record.id}/unban/")
@@ -531,10 +562,13 @@ class TestModeratorUserManagement:
 
     def test_moderator_can_view_ban_history(self, api_client, create_user):
         from accounts.models import BanRecord
+
         mod = self._create_moderator(create_user)
         target = create_user(student_id="T_MOD05", username="target_mod5")
         BanRecord.objects.create(
-            user=target, moderator=mod, reason="r1",
+            user=target,
+            moderator=mod,
+            reason="r1",
             expires_at="2026-12-31T23:59:59Z",
         )
         api_client.force_authenticate(user=mod)

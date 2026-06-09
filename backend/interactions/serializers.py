@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from posts.models import Comment, Post
 
-from .models import Favorite, Follow, Like, Notification, Report
+from .models import Favorite, Notification, Report
 
 User = get_user_model()
 
@@ -19,10 +19,7 @@ class LikeSerializer(serializers.Serializer):
         target_type = attrs["target_type"]
         target_id = attrs["target_id"]
 
-        if target_type == "post":
-            model_class = Post
-        else:
-            model_class = Comment
+        model_class = Post if target_type == "post" else Comment
 
         if not model_class.objects.filter(pk=target_id).exists():
             raise serializers.ValidationError({"target_id": "目标对象不存在"})

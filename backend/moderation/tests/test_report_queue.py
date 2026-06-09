@@ -129,7 +129,8 @@ class TestAdminReportUpdate:
         api_client.force_authenticate(user=admin_user)
         response = api_client.patch(
             f"/api/admin/reports/{sample_report.id}/",
-            {"status": "resolved"}, format="json",
+            {"status": "resolved"},
+            format="json",
         )
         assert response.status_code == status.HTTP_200_OK
         sample_report.refresh_from_db()
@@ -151,7 +152,8 @@ class TestAdminReportUpdate:
         api_client.force_authenticate(user=admin_user)
         response = api_client.patch(
             f"/api/admin/reports/{sample_report.id}/",
-            {"status": "dismissed"}, format="json",
+            {"status": "dismissed"},
+            format="json",
         )
         assert response.status_code == status.HTTP_200_OK
         sample_report.refresh_from_db()
@@ -178,7 +180,9 @@ class TestAdminReportUpdate:
             type=Notification.TYPE_SYSTEM,
         ).exists()
 
-    def test_resolve_report_can_delete_reported_comment(self, api_client, admin_user, create_user, post):
+    def test_resolve_report_can_delete_reported_comment(
+        self, api_client, admin_user, create_user, post
+    ):
         reporter = create_user(student_id="RP_REP_C", username="reporter_comment")
         comment = Comment.objects.create(post=post, author=post.author, body="违规评论")
         report = Report.objects.create(reporter=reporter, comment=comment, reason="违规")
@@ -220,7 +224,8 @@ class TestAdminReportUpdate:
         api_client.force_authenticate(user=admin_user)
         response = api_client.patch(
             f"/api/admin/reports/{sample_report.id}/",
-            {"status": "invalid"}, format="json",
+            {"status": "invalid"},
+            format="json",
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
@@ -235,7 +240,8 @@ class TestAdminReportUpdate:
         api_client.force_authenticate(user=admin_user)
         response = api_client.patch(
             "/api/admin/reports/99999/",
-            {"status": "resolved"}, format="json",
+            {"status": "resolved"},
+            format="json",
         )
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
@@ -249,7 +255,8 @@ class TestAdminReportUpdate:
         """
         response = api_client.patch(
             f"/api/admin/reports/{sample_report.id}/",
-            {"status": "resolved"}, format="json",
+            {"status": "resolved"},
+            format="json",
         )
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
@@ -266,7 +273,8 @@ class TestAdminReportUpdate:
         api_client.force_authenticate(user=normal)
         response = api_client.patch(
             f"/api/admin/reports/{sample_report.id}/",
-            {"status": "resolved"}, format="json",
+            {"status": "resolved"},
+            format="json",
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
@@ -278,7 +286,8 @@ class TestModeratorReports:
     @pytest.fixture
     def moderator(self, db, create_user):
         return create_user(
-            student_id="MOD_RP", username="mod_report",
+            student_id="MOD_RP",
+            username="mod_report",
             role="moderator",
         )
 
@@ -292,7 +301,8 @@ class TestModeratorReports:
         api_client.force_authenticate(user=moderator)
         response = api_client.patch(
             f"/api/admin/reports/{sample_report.id}/",
-            {"status": "resolved"}, format="json",
+            {"status": "resolved"},
+            format="json",
         )
         assert response.status_code == 200
         sample_report.refresh_from_db()
@@ -302,7 +312,8 @@ class TestModeratorReports:
         api_client.force_authenticate(user=moderator)
         response = api_client.patch(
             f"/api/admin/reports/{sample_report.id}/",
-            {"status": "dismissed"}, format="json",
+            {"status": "dismissed"},
+            format="json",
         )
         assert response.status_code == 200
         sample_report.refresh_from_db()

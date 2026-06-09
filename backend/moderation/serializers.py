@@ -10,7 +10,7 @@ from rest_framework import serializers
 from accounts.models import BanRecord
 from interactions.models import Report
 from moderation.models import AuditLog
-from posts.models import Board, Comment, Post
+from posts.models import Comment, Post
 
 User = get_user_model()
 
@@ -32,6 +32,7 @@ class AdminUserListSerializer(serializers.ModelSerializer):
         date_joined: 注册时间
         ban_count: 累计封禁次数
     """
+
     ban_count = serializers.SerializerMethodField()
 
     class Meta:
@@ -69,6 +70,7 @@ class ChangeRoleSerializer(serializers.Serializer):
     字段说明：
         role: 目标角色，必须是 'user'、'moderator'、'admin' 之一
     """
+
     role = serializers.ChoiceField(
         choices=["user", "moderator", "admin"],
         help_text="目标角色：user（普通用户）/ moderator（版主）/ admin（管理员）",
@@ -83,6 +85,7 @@ class AdminBanSerializer(serializers.Serializer):
         reason: 封禁原因
         expires_at: 封禁过期时间（ISO 8601 格式，如 "2026-12-31T23:59:59Z"）
     """
+
     reason = serializers.CharField(required=True, help_text="封禁原因")
     expires_at = serializers.DateTimeField(required=True, help_text="封禁过期时间")
 
@@ -100,6 +103,7 @@ class AdminBanRecordSerializer(serializers.ModelSerializer):
         is_active: 是否生效
         created_at: 创建时间
     """
+
     user = AdminUserListSerializer(read_only=True)
     moderator = AdminUserListSerializer(read_only=True)
 
@@ -137,6 +141,7 @@ class AdminPostListSerializer(serializers.ModelSerializer):
         created_at: 创建时间
         updated_at: 更新时间
     """
+
     author = serializers.SerializerMethodField()
     board_name = serializers.CharField(source="board.name", read_only=True)
     comment_count = serializers.SerializerMethodField()
@@ -180,6 +185,7 @@ class AdminCommentListSerializer(serializers.ModelSerializer):
         is_anonymous: 是否匿名
         created_at: 创建时间
     """
+
     author = serializers.SerializerMethodField()
     post_title = serializers.CharField(source="post.title", read_only=True)
 
@@ -208,6 +214,7 @@ class TogglePinSerializer(serializers.Serializer):
     字段说明：
         is_pinned: true=置顶，false=取消置顶
     """
+
     is_pinned = serializers.BooleanField(required=True)
 
 
@@ -218,6 +225,7 @@ class ToggleFeatureSerializer(serializers.Serializer):
     字段说明：
         is_featured: true=加精，false=取消加精
     """
+
     is_featured = serializers.BooleanField(required=True)
 
 
@@ -228,7 +236,10 @@ class AssignModeratorSerializer(serializers.Serializer):
     字段说明：
         moderator_id: 版主用户 ID，设为 null 则撤换版主
     """
-    moderator_id = serializers.IntegerField(required=False, allow_null=True, help_text="版主用户 ID，不传或 null 则撤换版主")
+
+    moderator_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="版主用户 ID，不传或 null 则撤换版主"
+    )
 
 
 class AdminReportSerializer(serializers.ModelSerializer):
@@ -244,15 +255,22 @@ class AdminReportSerializer(serializers.ModelSerializer):
         status: 处理状态
         created_at: 举报时间
     """
+
     reporter_name = serializers.SerializerMethodField()
     post_title = serializers.SerializerMethodField()
 
     class Meta:
         model = Report
         fields = (
-            "id", "reporter", "reporter_name",
-            "post", "post_title", "comment",
-            "reason", "status", "created_at",
+            "id",
+            "reporter",
+            "reporter_name",
+            "post",
+            "post_title",
+            "comment",
+            "reason",
+            "status",
+            "created_at",
         )
         read_only_fields = ("id", "reporter", "created_at")
 
@@ -270,6 +288,7 @@ class AdminReportUpdateSerializer(serializers.Serializer):
     字段说明：
         status: 目标状态，"resolved"=已处理，"dismissed"=已驳回
     """
+
     ACTION_CHOICES = ["mark_only", "delete_post", "delete_comment"]
 
     status = serializers.ChoiceField(
@@ -308,6 +327,7 @@ class AuditLogListSerializer(serializers.ModelSerializer):
         detail: 操作详情
         created_at: 操作时间
     """
+
     operator_name = serializers.SerializerMethodField()
 
     class Meta:

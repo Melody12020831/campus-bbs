@@ -1,11 +1,13 @@
-import django
 import os
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'campus_bbs.settings')
+import django
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "campus_bbs.settings")
 django.setup()
 
-from posts.models import Board
 from django.contrib.auth import get_user_model
+
+from posts.models import Board
 
 User = get_user_model()
 
@@ -31,7 +33,7 @@ for data in boards_data:
             "name": data["name"],
             "description": data["description"],
             "moderator": admin,
-        }
+        },
     )
     if created_flag:
         created += 1

@@ -15,6 +15,7 @@ User = get_user_model()
 
 class MockView:
     """模拟 DRF view"""
+
     pass
 
 
@@ -31,19 +32,25 @@ class TestIsAdminOrModerator:
 
     def test_admin_role_has_permission(self, create_user):
         admin = create_user(
-            student_id="ADM_PERM1", username="admin1", role="admin",
+            student_id="ADM_PERM1",
+            username="admin1",
+            role="admin",
         )
         assert self._check_permission(admin) is True
 
     def test_moderator_role_has_permission(self, create_user):
         mod = create_user(
-            student_id="MOD_PERM1", username="mod1", role="moderator",
+            student_id="MOD_PERM1",
+            username="mod1",
+            role="moderator",
         )
         assert self._check_permission(mod) is True
 
     def test_normal_user_has_no_permission(self, create_user):
         normal = create_user(
-            student_id="USR_PERM1", username="user1", role="user",
+            student_id="USR_PERM1",
+            username="user1",
+            role="user",
         )
         assert self._check_permission(normal) is False
 
@@ -51,13 +58,16 @@ class TestIsAdminOrModerator:
         factory = APIRequestFactory()
         request = factory.get("/")
         from django.contrib.auth.models import AnonymousUser
+
         request.user = AnonymousUser()
         view = MockView()
         assert IsAdminOrModerator().has_permission(request, view) is False
 
     def test_is_staff_has_permission_even_with_user_role(self, create_user):
         staff = create_user(
-            student_id="STF_PERM1", username="staff1", role="user",
+            student_id="STF_PERM1",
+            username="staff1",
+            role="user",
             is_staff=True,
         )
         assert self._check_permission(staff) is True

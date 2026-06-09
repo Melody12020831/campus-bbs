@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -17,7 +16,12 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="Board",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("name", models.CharField(max_length=80, unique=True, verbose_name="板块名称")),
                 ("slug", models.SlugField(max_length=100, unique=True, verbose_name="板块标识")),
                 ("description", models.TextField(blank=True, verbose_name="板块简介")),
@@ -55,7 +59,12 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="Post",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("title", models.CharField(max_length=120, verbose_name="标题")),
                 ("body", models.TextField(verbose_name="正文")),
                 ("is_anonymous", models.BooleanField(default=False, verbose_name="匿名发布")),
@@ -98,7 +107,12 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="Comment",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("body", models.TextField(verbose_name="回复内容")),
                 ("is_anonymous", models.BooleanField(default=False, verbose_name="匿名回复")),
                 ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="创建时间")),
@@ -150,7 +164,9 @@ class Migration(migrations.Migration):
                 "ordering": ["created_at"],
                 "indexes": [
                     models.Index(fields=["post", "created_at"], name="comments_post_created_idx"),
-                    models.Index(fields=["author", "created_at"], name="comments_author_created_idx"),
+                    models.Index(
+                        fields=["author", "created_at"], name="comments_author_created_idx"
+                    ),
                 ],
             },
         ),

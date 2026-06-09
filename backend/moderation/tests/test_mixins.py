@@ -5,12 +5,12 @@ moderation mixin 单元测试。
 """
 
 import json
+
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIRequestFactory
 
 from moderation.mixins import log_audit
-from moderation.models import AuditLog
 
 User = get_user_model()
 
@@ -38,6 +38,7 @@ class TestLogAudit:
 
     def test_create_audit_log_with_anonymous_user(self):
         from django.contrib.auth.models import AnonymousUser
+
         request = _make_request(AnonymousUser())
         log = log_audit(request, action="system_cleanup", target_type="post", target_id=5)
         assert log.operator is None
@@ -57,7 +58,9 @@ class TestLogAudit:
     def test_detail_str_preserved(self, create_user):
         admin = create_user(student_id="ADM_LOG3", username="log_admin3", is_staff=True)
         request = _make_request(admin)
-        log = log_audit(request, action="test", target_type="board", target_id=10, detail="直接文本")
+        log = log_audit(
+            request, action="test", target_type="board", target_id=10, detail="直接文本"
+        )
         assert log.detail == "直接文本"
 
     def test_detail_none_becomes_empty(self, create_user):
