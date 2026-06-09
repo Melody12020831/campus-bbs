@@ -1,5 +1,6 @@
 """并发和压力测试 - 模拟多用户同时访问 API"""
 import concurrent.futures
+import os
 import time
 from datetime import timedelta
 
@@ -32,10 +33,13 @@ def post(db, board, create_user):
     )
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.skipif(
-    True,  # SQLite 不支持真正的并发读写，改用顺序测试
-    reason="SQLite limitation - concurrent read operations need PostgreSQL"
+    os.environ.get("PERFORMANCE_TEST", "0") != "1",
+    reason=(
+        "并发测试默认关闭。设置 PERFORMANCE_TEST=1 以启用，"
+        "且需 PostgreSQL + pytest --no-transaction"
+    )
 )
 class TestConcurrentReadOperations:
     """并发读操作测试（仅在 PostgreSQL 下运行）"""
