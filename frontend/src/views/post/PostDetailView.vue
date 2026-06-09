@@ -388,9 +388,8 @@ async function toggleCommentLike(comment) {
   }
 }
 
-async function addFavorite() {
+async function toggleFavorite() {
   if (!ensureLoggedIn('请先登录再收藏帖子。')) return
-  if (postInteraction.value.favorited) return
 
   interactionBusyTarget.value = 'favorite'
   try {

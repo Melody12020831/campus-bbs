@@ -1,6 +1,6 @@
-import os
-import uuid
 from datetime import timedelta
+from pathlib import Path
+from uuid import uuid4
 
 from django.core.files.storage import default_storage
 from django.db.models import Count, ExpressionWrapper, F, IntegerField, Q, Value
@@ -22,7 +22,6 @@ from .serializers import (
     PostDetailSerializer,
     PostListSerializer,
 )
-
 
 POST_EDIT_TIME_LIMIT = timedelta(minutes=30)
 
@@ -142,7 +141,9 @@ class PostViewSet(StandardResponseModelViewSet):
             else:
                 queryset = queryset.filter(is_draft=False)
 
-        board_slug = self.request.query_params.get("board") or self.request.query_params.get("board_slug")
+        board_slug = self.request.query_params.get("board") or self.request.query_params.get(
+            "board_slug"
+        )
         if board_slug:
             queryset = queryset.filter(board__slug=board_slug)
 
@@ -171,7 +172,11 @@ class PostViewSet(StandardResponseModelViewSet):
         serializer.save()
 
     def _order_queryset(self, queryset):
-        ordering = self.request.query_params.get("ordering") or self.request.query_params.get("sort") or "latest"
+        ordering = (
+            self.request.query_params.get("ordering")
+            or self.request.query_params.get("sort")
+            or "latest"
+        )
         if ordering in ("time", "latest", "-created_at"):
             return queryset.order_by("-is_pinned", "-created_at")
         if ordering in ("oldest", "created_at"):
@@ -197,15 +202,19 @@ class ImageUploadView(APIView):
             return format_response(
                 code=1001, message="请选择图片", status=status.HTTP_400_BAD_REQUEST
             )
-        ext = os.path.splitext(file.name)[1].lower()
+        ext = Path(file.name).suffix.lower()
         if ext not in (".jpg", ".jpeg", ".png", ".gif", ".webp"):
             return format_response(
-                code=1002, message="仅支持 jpg/png/gif/webp 格式", status=status.HTTP_400_BAD_REQUEST
+                code=1002,
+                message="仅支持 jpg/png/gif/webp 格式",
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        filename = f"posts/{uuid.uuid4().hex}{ext}"
+        filename = f"posts/{uuid4().hex}{ext}"
         path = default_storage.save(filename, file)
         url = f"/media/{path}"
-        return format_response(data={"url": url}, message="上传成功", status=status.HTTP_201_CREATED)
+        return format_response(
+            data={"url": url}, message="上传成功", status=status.HTTP_201_CREATED
+        )
 
 
 class CommentViewSet(StandardResponseModelViewSet):
