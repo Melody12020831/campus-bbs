@@ -2,12 +2,13 @@
 
 ## 测试概览
 
-项目采用前后端分离的测试策略，共 **42 个测试文件**：
+项目采用前后端分离的测试策略，共 **46 个测试文件**：
 
 | 端 | 框架 | 文件数 | 覆盖模块 |
 |---|---|---|---|
-| 后端 | pytest + pytest-django + DRF APIClient | 21 | accounts, posts, interactions, discovery, moderation, reputation |
-| 前端 | Vitest + Vue Test Utils + jsdom | 21 | api, stores, components, views, layouts, assets, scripts |
+| 后端 | pytest + pytest-django + DRF APIClient | 22 | accounts, posts, interactions, discovery, moderation, reputation, E2E |
+| 前端 | Vitest + Vue Test Utils + jsdom | 22 | api, stores, components, views, layouts, assets, scripts, router |
+| 代码规范 | ruff (Python) + ESLint (JS) | — | lint + format 门禁 |
 
 ---
 
@@ -129,23 +130,29 @@ python -m pytest discovery/tests/test_stress.py -v
 | `moderation/tests/test_models.py` | M5 | AuditLog 模型 |
 | `moderation/tests/test_serializers.py` | M5 | 管理操作序列化器 |
 | `reputation/tests.py` | M6 | 积分规则、发帖/评论/点赞积分 |
+| `tests/test_e2e.py` | E2E | 注册登录、发帖评论、互动通知、积分排行榜、管理员全流程 |
 
-### 端到端测试 (E2E)
+### 端到端集成测试 (E2E)
 
-需要先启动后端服务：
+两种运行模式：
+
+**1. Django test client 版（快速，无外部依赖）：**
 
 ```bash
 cd backend
-python manage.py migrate
-python manage.py seed_boards
-python manage.py runserver 0.0.0.0:8000
-
-# 新终端
-pip install requests
-python scripts/e2e_test.py
+python -m pytest tests/test_e2e.py::BbsE2EClientTest -v
 ```
 
-脚本会自动注册用户、发帖、评论、点赞、搜索，并测试管理员后台功能。
+**2. requests 版（真实 HTTP 栈，需 `pip install requests`）：**
+
+```bash
+cd backend
+python -m pytest tests/test_e2e.py::BbsE2ERequestsTest -v
+```
+
+所有测试均使用 `LiveServerTestCase` 自动启停服务，无需手动启动。
+
+测试内容：注册登录、发帖评论、点赞收藏关注、搜索热榜、通知标记已读、积分流水排行榜、管理员用户管理/内容管理/板块管理/举报处理/审计日志/数据统计。
 
 ### 积分场景测试
 
@@ -229,8 +236,110 @@ npx vitest --watch
 | `src/views/notification/NotificationView.spec.js` | 页面 | 通知筛选、已读管理 |
 | `src/views/profile/UserView.spec.js` | 页面 | 用户资料、帖子列表、关注 |
 | `scripts/redesign-demo/gemini.spec.js` | 脚本 | Gemini demo prompt 生成 |
+| `src/router/index.spec.js` | 路由 | beforeEach 守卫：requiresAuth、guestOnly、requiresAdmin |
 
 ---
+
+## 代码规范工具
+
+### 后端 (ruff)
+
+```bash
+cd backend
+ruff check .                 # 检查所有文件
+ruff check . --fix           # 自动修复可修复项
+ruff format .                # 自动格式化
+```
+
+### 前端 (ESLint)
+
+```bash
+cd frontend
+npm run lint                 # 检查 src/ 下的 JS 文件
+npx eslint src/ --fix        # 自动修复
+```
+
+## CI 流水线
+
+项目包含 GitHub Actions CI 配置 `.github/workflows/ci.yml`，在以下情况自动触发：
+
+- **push** 到 main 分支
+- **pull_request**（任何分支）
+- 手动触发（workflow_dispatch）
+
+CI 包含 4 个独立 job：
+
+| Job | 运行内容 |
+|---|---|
+| lint-backend | `ruff check .` |
+| lint-frontend | `eslint src/` |
+| test-backend | 全部 pytest（含 PostgreSQL 服务容器） |
+| test-frontend | `npm test`（全部 Vitest） |
+
+如需在本地模拟 CI 环境：
+
+```bash
+docker compose up -d              # 启动 PostgreSQL
+cd backend
+PERFORMANCE_TEST=1 python -m pytest --cov=...  # 带覆盖率运行
+```
+
+## Docker 测试环境
+
+启动 PostgreSQL 测试数据库：
+
+```bash
+docker compose up -d
+```
+
+然后在 `backend/.env`（已被 `.gitignore` 排除，不会提交到仓库）中写入数据库配置：
+
+```ini
+DB_ENGINE=django.db.backends.postgresql
+DB_NAME=campus_bbs
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_HOST=127.0.0.1
+DB_PORT=5432
+```
+
+停止并清理：
+
+```bash
+docker compose down
+```
+
+然后在 `backend/.env`（已 gitignore）中添加以下内容：
+
+```ini
+DB_ENGINE=django.db.backends.postgresql
+DB_NAME=campus_bbs
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_HOST=127.0.0.1
+DB_PORT=5432
+```
+
+```bash
+# 停止
+docker compose down
+```
+
+## 路由守卫测试
+
+前端的导航守卫（`router.beforeEach`）覆盖三种权限检查，共 8 个测试：
+
+```bash
+cd frontend
+npx vitest run src/router/index.spec.js -v
+```
+
+测试内容：
+- 未登录访问需要认证的页面 → 重定向到 `/login`（含 redirect 参数）
+- 已登录访问登录/注册页 → 重定向到 `/home`
+- 非管理员访问后台 → 重定向到 `/home`
+- 管理员访问后台 → 允许通过
+- 首次访问时自动 bootstrap 用户状态
 
 ## 测试分类速查
 
@@ -242,17 +351,15 @@ npx vitest --watch
 | 运行单个前端文件 | `cd frontend && npx vitest src/api/post.spec.js` |
 | 后端覆盖率报告 | `cd backend && python -m pytest --cov=accounts --cov-report=term-missing` |
 | 前端 watch 模式 | `cd frontend && npx vitest --watch` |
-| E2E 集成测试 | `cd backend && python manage.py runserver` 然后 `python scripts/e2e_test.py` |
+| E2E 集成测试 | `cd backend && python -m pytest tests/test_e2e.py -v` |
+| 路由守卫测试 | `cd frontend && npx vitest run src/router/index.spec.js` |
+| 代码规范检查(后端) | `cd backend && ruff check .` |
+| 代码规范检查(前端) | `cd frontend && npm run lint` |
+| Docker 启动数据库 | `docker compose up -d` |
 | 积分场景测试 | `cd backend && python manage.py reputation_scenario` |
-
----
-
-## 浏览器端 E2E 测试
-
-前端测试全部运行在 jsdom 环境中，无法覆盖真实浏览器交互行为（点击、跳转、异步渲染、响应式布局等）。
-建议补充 Playwright 或 Cypress 测试，覆盖用户注册→登录→发帖→评论的完整链路及管理员后台操作。
 
 ## 已知限制
 
 - **覆盖率**: 项目中无 `coverage.xml` 文件，覆盖率仅通过 `--cov-report=term-missing` 实时查看
-- **E2E 测试**: 依赖后端服务运行，非自动化 CI 测试
+- **浏览器 E2E**: 前端测试全部运行在 jsdom 中，无法覆盖真实浏览器交互（点击、跳转、异步渲染、响应式布局）
+- **代码规范**: ruff/ESLint 已配置，但部分存量代码尚未修复所有 lint 警告（不影响功能）
