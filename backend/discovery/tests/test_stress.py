@@ -229,7 +229,7 @@ class TestTimeBasedOperations:
         assert "私密草稿" not in str(response.data)
 
         api_client.force_authenticate(user=author)
-        response = api_client.get("/api/posts/")
+        response = api_client.get("/api/posts/?is_draft=true")
         assert any(item["title"] == "私密草稿" for item in response.data["data"]["results"])
 
 
