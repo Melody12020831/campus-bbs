@@ -49,5 +49,3 @@ venv/
 # === Claude ===
 .claude/
 docs/specs/
-
-docs/assets/
