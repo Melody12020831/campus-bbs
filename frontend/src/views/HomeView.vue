@@ -59,6 +59,8 @@ const boardsLoading = ref(true)
 const hotLoading = ref(true)
 
 onMounted(async () => {
+  postStore.boardsLoaded = false
+  postStore.hotLoadedPeriods = {}
   await Promise.all([
     (async () => {
       await postStore.fetchBoards()

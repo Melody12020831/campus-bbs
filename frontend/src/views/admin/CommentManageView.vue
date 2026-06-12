@@ -122,9 +122,9 @@ async function doDelete() {
   if (!deleteTarget.value) return
   try {
     await adminStore.deleteComment(deleteTarget.value.id)
-    comments.value = comments.value.filter((c) => c.id !== deleteTarget.value.id)
     appStore.pushToast('评论已删除', 'success')
     deleteTarget.value = null
+    await loadComments()
   } catch (e) {
     appStore.pushToast(e?.message || '删除失败', 'error')
   }

@@ -261,6 +261,8 @@ class AdminBanUserView(views.APIView):
                 "expires_at": serializer.validated_data["expires_at"],
             },
         )
+        target_user.is_active = False
+        target_user.save(update_fields=["is_active"])
         log_audit(
             request,
             action="ban_user",
@@ -298,6 +300,12 @@ class AdminUnbanView(views.APIView):
         record = get_object_or_404(BanRecord, pk=record_id)
         record.is_active = False
         record.save(update_fields=["is_active"])
+        has_other_active_ban = BanRecord.objects.filter(
+            user=record.user, is_active=True
+        ).exclude(pk=record.pk).exists()
+        if not has_other_active_ban:
+            record.user.is_active = True
+            record.user.save(update_fields=["is_active"])
         log_audit(
             request,
             action="unban_user",

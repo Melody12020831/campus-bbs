@@ -226,6 +226,7 @@ async function submitBan() {
     await adminStore.banUser(banDialogUser.value.id, { reason: banForm.reason, expires_at: expiresAt })
     appStore.pushToast(`已封禁 ${banDialogUser.value.username}`, 'success')
     banDialogUser.value = null
+    await loadUsers()
   } catch (e) {
     banError.value = e?.message || '封禁失败'
   } finally {
@@ -252,6 +253,7 @@ async function handleUnban(record) {
     await adminStore.unbanUser(record.id)
     record.is_active = false
     appStore.pushToast('已解禁', 'success')
+    await loadUsers()
   } catch (e) {
     appStore.pushToast(e?.message || '解禁失败', 'error')
   }
