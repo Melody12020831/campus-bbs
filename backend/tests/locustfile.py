@@ -28,9 +28,9 @@ CSV 报告（无头模式）:
 """
 
 import os
-import random
+
 import django
-from locust import HttpUser, task, between
+from locust import HttpUser, between, task
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "campus_bbs.settings")
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"

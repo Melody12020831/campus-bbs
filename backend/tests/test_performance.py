@@ -14,10 +14,11 @@ import statistics
 import time
 
 from django.contrib.auth import get_user_model
-from django.test import LiveServerTestCase, override_settings
-from django.urls import reverse
-from posts.models import Board
+from django.db import close_old_connections
+from django.test import Client, LiveServerTestCase, override_settings
 from rest_framework_simplejwt.tokens import RefreshToken
+
+from posts.models import Board
 
 User = get_user_model()
 
@@ -77,20 +78,23 @@ class PerformanceBenchmark(LiveServerTestCase):
         self.auth_admin = f"Bearer {str(refresh_admin.access_token)}"
 
     def _get(self, path, auth=True):
+        close_old_connections()
         start = time.perf_counter()
-        resp = self.client.get(
-            path,
-            HTTP_AUTHORIZATION=self.auth if auth else None,
-        )
-        elapsed = time.perf_counter() - start
-        return elapsed
+        try:
+            Client().get(
+                path,
+                HTTP_AUTHORIZATION=self.auth if auth else None,
+            )
+            return time.perf_counter() - start
+        finally:
+            close_old_connections()
 
     def test_performance_report(self):
         """执行性能基准测试并输出报告"""
         print()
         print("=" * 120)
         print("  Campus BBS 性能基准测试报告")
-        print(f"  Django test client | 并发 20 次/接口")
+        print("  Django test client | 并发 20 次/接口")
         print("=" * 120)
         print(
             f"  {'接口':40s} | {'请求':>6s} | "
@@ -126,17 +130,28 @@ class PerformanceBenchmark(LiveServerTestCase):
 
         # 管理后台接口
         def admin_get():
+            close_old_connections()
             start = time.perf_counter()
-            self.client.get("/api/admin/users/", HTTP_AUTHORIZATION=self.auth_admin)
-            return time.perf_counter() - start
+            try:
+                Client().get("/api/admin/users/", HTTP_AUTHORIZATION=self.auth_admin)
+                return time.perf_counter() - start
+            finally:
+                close_old_connections()
 
         latencies = _measure(admin_get)
         _report("GET /api/admin/users/ （管理员）", latencies)
 
         def admin_stats():
+            close_old_connections()
             start = time.perf_counter()
-            self.client.get("/api/admin/stats/overview/", HTTP_AUTHORIZATION=self.auth_admin)
-            return time.perf_counter() - start
+            try:
+                Client().get(
+                    "/api/admin/stats/overview/",
+                    HTTP_AUTHORIZATION=self.auth_admin,
+                )
+                return time.perf_counter() - start
+            finally:
+                close_old_connections()
 
         latencies = _measure(admin_stats)
         _report("GET /api/admin/stats/overview/ （管理员）", latencies)

@@ -22,8 +22,8 @@ describe('CommentInput', () => {
   it('shows the normal comment placeholder and anonymous hint by default', () => {
     const wrapper = mountInput()
 
-    expect(wrapper.find('textarea').attributes('placeholder')).toBe('Write a comment...')
-    expect(wrapper.text()).toContain('Anonymous comments are unavailable for this post.')
+    expect(wrapper.find('textarea').attributes('placeholder')).toBe('写下你的评论…')
+    expect(wrapper.text()).toContain('该帖子不支持匿名评论')
   })
 
   it('emits submit payload with anonymous flag and reply state', async () => {
@@ -48,8 +48,8 @@ describe('CommentInput', () => {
       },
     })
 
-    expect(wrapper.find('textarea').attributes('placeholder')).toBe('Write a reply...')
-    expect(wrapper.text()).toContain('Replying to alice')
+    expect(wrapper.find('textarea').attributes('placeholder')).toBe('写下你的回复…')
+    expect(wrapper.text()).toContain('回复 alice')
 
     await wrapper.find('.reply-dismiss').trigger('click')
 

@@ -6,6 +6,7 @@ import time
 from datetime import timedelta
 
 import pytest
+from django.db import close_old_connections
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -45,56 +46,48 @@ def post(db, board, create_user):
 class TestConcurrentReadOperations:
     """并发读操作测试（仅在 PostgreSQL 下运行）"""
 
-    def test_concurrent_list_posts(self, api_client, board, create_user):
+    def _concurrent_get(self, path):
+        close_old_connections()
+        try:
+            response = APIClient().get(path)
+            return response.status_code
+        finally:
+            close_old_connections()
+
+    def test_concurrent_list_posts(self, board, create_user):
         """多个用户同时获取帖子列表"""
         author = create_user(student_id="CONC_READ001", username="conc_reader1")
         Post.objects.create(title="测试帖", body="内容", author=author, board=board)
 
-        def fetch_posts():
-            response = api_client.get("/api/posts/")
-            return response.status_code
-
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
-            futures = [executor.submit(fetch_posts) for _ in range(20)]
+            futures = [executor.submit(self._concurrent_get, "/api/posts/") for _ in range(20)]
             results = [f.result() for f in concurrent.futures.as_completed(futures)]
 
         assert all(status == 200 for status in results)
 
-    def test_concurrent_list_boards(self, api_client, board):
+    def test_concurrent_list_boards(self, board):
         """多个用户同时获取板块列表"""
 
-        def fetch_boards():
-            response = api_client.get("/api/posts/boards/")
-            return response.status_code
-
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
-            futures = [executor.submit(fetch_boards) for _ in range(20)]
+            futures = [executor.submit(self._concurrent_get, "/api/posts/boards/") for _ in range(20)]
             results = [f.result() for f in concurrent.futures.as_completed(futures)]
 
         assert all(status == 200 for status in results)
 
-    def test_concurrent_hot_posts(self, api_client, post):
+    def test_concurrent_hot_posts(self, post):
         """多个用户同时获取热门帖子"""
 
-        def fetch_hot():
-            response = api_client.get("/api/discovery/hot/")
-            return response.status_code
-
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
-            futures = [executor.submit(fetch_hot) for _ in range(20)]
+            futures = [executor.submit(self._concurrent_get, "/api/discovery/hot/") for _ in range(20)]
             results = [f.result() for f in concurrent.futures.as_completed(futures)]
 
         assert all(status == 200 for status in results)
 
-    def test_concurrent_post_detail(self, api_client, post):
+    def test_concurrent_post_detail(self, post):
         """多个用户同时查看同一帖子详情"""
 
-        def fetch_detail():
-            response = api_client.get(f"/api/posts/{post.id}/")
-            return response.status_code
-
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
-            futures = [executor.submit(fetch_detail) for _ in range(20)]
+            futures = [executor.submit(self._concurrent_get, f"/api/posts/{post.id}/") for _ in range(20)]
             results = [f.result() for f in concurrent.futures.as_completed(futures)]
 
         assert all(status == 200 for status in results)

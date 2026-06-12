@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
-import { createPost, fetchBoards, fetchPost, updatePost, uploadImage } from '../../api/post'
+import { createPost, fetchBoards, fetchPost } from '../../api/post'
 
 const routerPushMock = vi.hoisted(() => vi.fn())
 const routeRef = vi.hoisted(() => ({ params: {}, name: 'post-create' }))

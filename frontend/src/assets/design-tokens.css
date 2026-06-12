@@ -12,11 +12,11 @@
   --color-border-light: #1F1F1F;
   --color-divider: #3A3A3A;
 
-  /* Primary accent — soft indigo-blue for a lively but not loud feel. */
-  --color-accent: #818CF8;
-  --color-accent-light: rgba(129, 140, 248, 0.10);
-  --color-accent-hover: #A5B4FC;
-  --color-link: #93C5FD;
+  /* Primary accent: monochrome by default; link is the only chromatic token. */
+  --color-accent: #FFFFFF;
+  --color-accent-light: rgba(255, 255, 255, 0.10);
+  --color-accent-hover: #E6E6E6;
+  --color-link: #C3D9F3;
 
   /* Functional */
   --color-danger: #D46A6A;

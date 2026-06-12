@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-label="Campus BBS 普通用户主流程图">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 26px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .step { fill: #f9fafb; stroke: #9ca3af; stroke-width: 1.2; rx: 12; }
+      .start { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; rx: 12; }
+      .decision { fill: #fffbeb; stroke: #d97706; stroke-width: 1.4; }
+      .end { fill: #ecfdf5; stroke: #059669; stroke-width: 1.5; rx: 12; }
+      .h { font: 700 15px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .t { font: 400 12px "Microsoft YaHei", Arial, sans-serif; fill: #374151; }
+      .arrow { stroke: #4b5563; stroke-width: 1.7; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #9ca3af; stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; marker-end: url(#arrowSoft); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,3 L0,6 Z" fill="#4b5563"/></marker>
+    <marker id="arrowSoft" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,3 L0,6 Z" fill="#9ca3af"/></marker>
+  </defs>
+  <rect class="bg" width="1120" height="520"/>
+  <text class="title" x="40" y="46">普通用户主业务流程</text>
+
+  <rect class="start" x="50" y="95" width="145" height="80"/>
+  <text class="h" x="78" y="125">登录 / 注册</text>
+  <text class="t" x="78" y="150">学号认证</text>
+  <text class="t" x="78" y="168">JWT 登录态</text>
+
+  <rect class="step" x="250" y="95" width="145" height="80"/>
+  <text class="h" x="285" y="125">首页</text>
+  <text class="t" x="278" y="150">板块入口</text>
+  <text class="t" x="278" y="168">热帖推荐</text>
+
+  <polygon class="decision" points="495,95 575,135 495,175 415,135"/>
+  <text class="h" x="458" y="132">选择路径</text>
+  <text class="t" x="462" y="152">浏览 / 搜索</text>
+
+  <rect class="step" x="635" y="60" width="155" height="72"/>
+  <text class="h" x="672" y="88">板块浏览</text>
+  <text class="t" x="665" y="112">按板块、排序、分页</text>
+
+  <rect class="step" x="635" y="160" width="155" height="72"/>
+  <text class="h" x="672" y="188">搜索发现</text>
+  <text class="t" x="665" y="212">关键词、时间、作者</text>
+
+  <rect class="step" x="850" y="95" width="160" height="80"/>
+  <text class="h" x="895" y="125">帖子详情</text>
+  <text class="t" x="878" y="150">Markdown 正文</text>
+  <text class="t" x="878" y="168">评论树与附件</text>
+
+  <rect class="end" x="850" y="250" width="160" height="100"/>
+  <text class="h" x="885" y="282">互动闭环</text>
+  <text class="t" x="878" y="308">点赞、收藏、评论</text>
+  <text class="t" x="878" y="326">关注、举报、通知</text>
+
+  <rect class="step" x="485" y="300" width="175" height="90"/>
+  <text class="h" x="525" y="330">发布内容</text>
+  <text class="t" x="515" y="355">发帖、保存草稿</text>
+  <text class="t" x="515" y="373">匿名、图片上传</text>
+
+  <rect class="step" x="250" y="300" width="155" height="90"/>
+  <text class="h" x="290" y="330">个人中心</text>
+  <text class="t" x="278" y="355">资料、草稿、收藏</text>
+  <text class="t" x="278" y="373">关注、粉丝、积分</text>
+
+  <path class="arrow" d="M195 135 L250 135"/>
+  <path class="arrow" d="M395 135 L415 135"/>
+  <path class="arrow" d="M575 135 C600 135 610 96 635 96"/>
+  <path class="arrow" d="M575 135 C600 135 610 196 635 196"/>
+  <path class="arrow" d="M790 96 C820 96 825 135 850 135"/>
+  <path class="arrow" d="M790 196 C820 196 825 135 850 135"/>
+  <path class="arrow" d="M930 175 L930 250"/>
+  <path class="dash" d="M850 300 C745 300 740 345 660 345"/>
+  <path class="dash" d="M485 345 L405 345"/>
+  <path class="dash" d="M327 300 C327 245 270 210 270 175"/>
+
+  <text class="t" x="53" y="472">说明：用户流程围绕“发现内容 - 阅读内容 - 生产内容 - 互动反馈 - 个人沉淀”形成闭环。</text>
+</svg>

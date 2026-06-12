@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="0 0 1120 500" role="img" aria-label="Campus BBS 管理后台治理流程图">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 26px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .box { fill: #f9fafb; stroke: #9ca3af; stroke-width: 1.2; rx: 12; }
+      .blue { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; rx: 12; }
+      .red { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.4; rx: 12; }
+      .green { fill: #ecfdf5; stroke: #059669; stroke-width: 1.4; rx: 12; }
+      .amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.4; rx: 12; }
+      .h { font: 700 15px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .t { font: 400 12px "Microsoft YaHei", Arial, sans-serif; fill: #374151; }
+      .arrow { stroke: #4b5563; stroke-width: 1.7; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,3 L0,6 Z" fill="#4b5563"/></marker>
+  </defs>
+  <rect class="bg" width="1120" height="500"/>
+  <text class="title" x="40" y="48">管理后台治理流程</text>
+
+  <rect class="blue" x="55" y="100" width="150" height="80"/>
+  <text class="h" x="91" y="130">角色校验</text>
+  <text class="t" x="83" y="154">管理员 / 版主</text>
+
+  <rect class="box" x="270" y="60" width="160" height="80"/>
+  <text class="h" x="313" y="90">用户管理</text>
+  <text class="t" x="300" y="114">搜索、角色、封禁</text>
+
+  <rect class="box" x="270" y="165" width="160" height="80"/>
+  <text class="h" x="313" y="195">内容管理</text>
+  <text class="t" x="296" y="219">帖子、评论、板块</text>
+
+  <rect class="amber" x="270" y="270" width="160" height="80"/>
+  <text class="h" x="313" y="300">举报队列</text>
+  <text class="t" x="294" y="324">通过、驳回、删除内容</text>
+
+  <rect class="red" x="500" y="165" width="170" height="92"/>
+  <text class="h" x="540" y="198">治理动作</text>
+  <text class="t" x="532" y="224">删帖 / 删评 / 置顶</text>
+  <text class="t" x="532" y="242">加精 / 封禁 / 任命</text>
+
+  <rect class="green" x="745" y="100" width="170" height="82"/>
+  <text class="h" x="787" y="132">通知反馈</text>
+  <text class="t" x="777" y="156">系统通知举报人</text>
+  <text class="t" x="777" y="174">或内容作者</text>
+
+  <rect class="green" x="745" y="225" width="170" height="82"/>
+  <text class="h" x="787" y="257">审计日志</text>
+  <text class="t" x="773" y="281">记录操作者、对象、动作</text>
+  <text class="t" x="773" y="299">支持追溯与查询</text>
+
+  <rect class="blue" x="970" y="165" width="120" height="90"/>
+  <text class="h" x="999" y="198">统计面板</text>
+  <text class="t" x="995" y="224">总量、趋势</text>
+  <text class="t" x="995" y="242">DAU / WAU</text>
+
+  <path class="arrow" d="M205 140 C235 140 238 100 270 100"/>
+  <path class="arrow" d="M205 140 C235 140 238 205 270 205"/>
+  <path class="arrow" d="M205 140 C235 140 238 310 270 310"/>
+  <path class="arrow" d="M430 100 C470 100 470 185 500 190"/>
+  <path class="arrow" d="M430 205 L500 205"/>
+  <path class="arrow" d="M430 310 C470 310 470 235 500 232"/>
+  <path class="arrow" d="M670 190 C700 190 710 140 745 140"/>
+  <path class="arrow" d="M670 235 C705 235 710 266 745 266"/>
+  <path class="arrow" d="M915 266 C945 266 940 210 970 210"/>
+
+  <text class="t" x="55" y="430">说明：后台所有关键操作均应经过权限校验，并通过通知和审计形成治理闭环。</text>
+</svg>
