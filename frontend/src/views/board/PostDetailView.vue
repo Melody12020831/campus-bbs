@@ -34,9 +34,14 @@
         <div v-else class="comments-list">
           <div v-for="comment in comments" :key="comment.id" class="comment-item">
             <div class="comment-meta">
-              <RouterLink class="comment-author" :to="{ name: 'user-profile', params: { id: comment.author?.id } }">
-                {{ comment.anonymous ? '匿名' : (comment.author?.nickname || comment.author?.username || '未知') }}
+              <RouterLink
+                v-if="!comment.is_anonymous && comment.author?.id"
+                class="comment-author"
+                :to="{ name: 'user-profile', params: { id: comment.author.id } }"
+              >
+                {{ comment.author?.nickname || comment.author?.username || '未知' }}
               </RouterLink>
+              <span v-else class="comment-author">{{ comment.is_anonymous ? '匿名' : (comment.author?.nickname || comment.author?.username || '未知') }}</span>
               <span class="comment-time">{{ formatTime(comment.created_at) }}</span>
             </div>
             <div class="comment-content">{{ comment.content }}</div>

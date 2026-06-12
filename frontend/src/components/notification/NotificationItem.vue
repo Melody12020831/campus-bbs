@@ -183,7 +183,7 @@ async function handleMarkRead() {
   padding: 5px 8px;
   border: 1px solid currentColor;
   border-radius: var(--radius-full);
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
   font-size: 0.78rem;
   font-family: var(--font-mono);
