@@ -131,7 +131,7 @@ onMounted(() => {
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-full);
   background: var(--accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 0.75rem;
@@ -180,7 +180,7 @@ onMounted(() => {
 
 .tab-btn.is-active {
   background: var(--accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
   border-color: var(--accent);
 }
 
@@ -245,7 +245,7 @@ onMounted(() => {
   padding: 1px 8px;
   border-radius: var(--radius-full);
   background: var(--accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
   font-size: 0.7rem;
   font-family: var(--font-mono);
   font-weight: 400;

@@ -120,7 +120,7 @@ select:focus {
 }
 
 .primary-button {
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
   box-shadow: none;
   border: 1px solid var(--accent);
@@ -149,7 +149,7 @@ select:focus {
 
 .search-button:hover {
   border-color: var(--accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
 }
 
@@ -232,7 +232,7 @@ select:focus {
   font-family: var(--font-mono);
   font-weight: 400;
   letter-spacing: 1px;
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
 }
 
@@ -290,7 +290,7 @@ select:focus {
   min-width: 46px;
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.88rem;
   font-weight: 400;
   letter-spacing: 1.8px;
   padding: 8px 12px;
@@ -371,6 +371,12 @@ select:focus {
   padding: 4px 8px;
   min-width: 0;
   font-size: 0.95rem;
+  box-shadow: none;
+}
+
+.search-form input:focus {
+  border: 0;
+  box-shadow: none;
 }
 
 .search-icon,
@@ -402,8 +408,8 @@ select:focus {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  color: var(--color-bg);
-  background: var(--accent);
+  color: #FFFFFF;
+  background: #F472B6;
   box-shadow: none;
 }
 
@@ -433,7 +439,7 @@ select:focus {
   place-items: center;
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-full);
-  color: var(--color-bg);
+  color: #FFFFFF;
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 0.8rem;

@@ -130,7 +130,7 @@ onMounted(() => {
 .sort-tabs button.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
 }
 
 .sort-tabs button:hover:not(.active) {

@@ -280,7 +280,7 @@ function handleLogout() {
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 0.8rem;
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
 }
 

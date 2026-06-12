@@ -31,12 +31,16 @@
           </span>
         </div>
 
-        <div class="post-author">
+        <component
+          :is="canClickAuthor ? 'RouterLink' : 'div'"
+          class="post-author"
+          v-bind="canClickAuthor ? { to: authorRoute } : {}"
+        >
           <div class="avatar" :class="{ 'avatar--anon': post.is_anonymous }">
             {{ authorInitial }}
           </div>
           <span class="author-name">{{ authorName }}</span>
-        </div>
+        </component>
       </div>
 
       <div class="post-body" v-html="renderedBody"></div>
@@ -123,9 +127,11 @@ import CommentInput from '../../components/comment/CommentInput.vue'
 import ActionBar from '../../components/post/ActionBar.vue'
 import ReportDialog from '../../components/report/ReportDialog.vue'
 import { useInteractionStore } from '../../stores/interaction'
+import { useUserStore } from '../../stores/user'
 
 const route = useRoute()
 const interactionStore = useInteractionStore()
+const userStore = useUserStore()
 const markdown = new MarkdownIt({
   html: true,
   breaks: true,
@@ -160,8 +166,21 @@ const postId = computed(() => route.params.id)
 
 const authorName = computed(() => {
   if (!post.value) return ''
-  if (post.value.is_anonymous) return `Anonymous #${post.value.id}`
-  return post.value.author?.nickname || post.value.author?.username || 'Unknown user'
+  if (post.value.is_anonymous) return `匿名用户 #${post.value.id}`
+  return post.value.author?.nickname || post.value.author?.username || '未知用户'
+})
+
+const canClickAuthor = computed(() => {
+  return post.value && !post.value.is_anonymous && post.value.author?.id
+})
+
+const isSelfAuthor = computed(() => {
+  return canClickAuthor.value && post.value.author.id === userStore.user?.id
+})
+
+const authorRoute = computed(() => {
+  if (isSelfAuthor.value) return { name: 'profile' }
+  return { name: 'user-profile', params: { id: post.value?.author?.id } }
 })
 
 const authorInitial = computed(() => {
@@ -171,7 +190,7 @@ const authorInitial = computed(() => {
 })
 
 const formattedCreatedAt = computed(() => {
-  if (!post.value?.created_at) return 'Unknown time'
+  if (!post.value?.created_at) return '未知时间'
   const date = new Date(post.value.created_at)
   if (Number.isNaN(date.getTime())) return post.value.created_at
   return new Intl.DateTimeFormat('zh-CN', {
@@ -454,7 +473,7 @@ async function submitReport(reason) {
     await client.post('/interactions/report/', payload)
     closeReportDialog()
   } catch (err) {
-    reportError.value = getRequestError(err, 'Failed to submit report.')
+    reportError.value = getRequestError(err, '举报提交失败。')
   } finally {
     reportSubmitting.value = false
   }
@@ -661,6 +680,16 @@ watch(postId, loadPostPage)
   display: flex;
   flex-shrink: 0;
   gap: var(--space-2);
+  text-decoration: none;
+  color: inherit;
+}
+
+a.post-author:hover .author-name {
+  color: var(--color-accent);
+}
+
+a.post-author {
+  cursor: pointer;
 }
 
 .avatar {
@@ -668,7 +697,7 @@ watch(postId, loadPostPage)
   background: var(--color-accent);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-full);
-  color: var(--color-bg);
+  color: #FFFFFF;
   display: flex;
   flex-shrink: 0;
   font-size: 12px;

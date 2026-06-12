@@ -16,5 +16,32 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build: ./backend
+    container_name: campus-bbs-backend
+    environment:
+      - DB_HOST=postgres
+      - DB_NAME=campus_bbs
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_PORT=5432
+      - DJANGO_SETTINGS_MODULE=campus_bbs.settings
+    ports:
+      - "8000:8000"
+    volumes:
+      - media_data:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: campus-bbs-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
+  media_data:

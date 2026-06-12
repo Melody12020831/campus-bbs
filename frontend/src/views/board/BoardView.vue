@@ -126,7 +126,7 @@ function loadPrev() {
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 1.2rem;
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
 }
 
@@ -185,7 +185,7 @@ function loadPrev() {
 .sort-tabs button.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
 }
 
 .sort-tabs button:hover:not(.active) {
