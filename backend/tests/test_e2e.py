@@ -17,6 +17,7 @@
 
 from urllib.parse import urljoin
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import LiveServerTestCase, override_settings
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -398,6 +399,7 @@ class BbsE2EClientTest(LiveServerTestCase):
 @override_settings(
     CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
 )
+@pytest.mark.skipif(not HAS_REQUESTS, reason="requests is required for real HTTP E2E tests")
 class BbsE2ERequestsTest(LiveServerTestCase):
     """端到端集成测试（requests 版，真实 HTTP 栈）
 
