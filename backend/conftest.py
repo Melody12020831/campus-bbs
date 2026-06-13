@@ -10,6 +10,11 @@ def api_client():
     return APIClient()
 
 
+@pytest.fixture(autouse=True)
+def isolated_media_root(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
+
+
 @pytest.fixture
 def create_user(db):
     def _create_user(student_id="2024001", password="testpass123", **kwargs):

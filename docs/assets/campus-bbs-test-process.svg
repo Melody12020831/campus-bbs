@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="430" viewBox="0 0 1120 430" role="img" aria-label="Campus BBS 测试流程图">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 26px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .box { fill: #f9fafb; stroke: #9ca3af; stroke-width: 1.2; rx: 12; }
+      .blue { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; rx: 12; }
+      .green { fill: #ecfdf5; stroke: #059669; stroke-width: 1.4; rx: 12; }
+      .amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.4; rx: 12; }
+      .h { font: 700 15px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .t { font: 400 12px "Microsoft YaHei", Arial, sans-serif; fill: #374151; }
+      .arrow { stroke: #4b5563; stroke-width: 1.7; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#4b5563"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1120" height="430"/>
+  <text class="title" x="40" y="48">系统测试工作流程</text>
+
+  <rect class="blue" x="55" y="105" width="145" height="82"/>
+  <text class="h" x="89" y="135">测试计划</text>
+  <text class="t" x="81" y="160">范围、目标、资源</text>
+
+  <rect class="box" x="250" y="105" width="145" height="82"/>
+  <text class="h" x="284" y="135">环境准备</text>
+  <text class="t" x="276" y="160">Python/Node/DB</text>
+
+  <rect class="box" x="445" y="105" width="145" height="82"/>
+  <text class="h" x="479" y="135">用例设计</text>
+  <text class="t" x="472" y="160">模块、接口、页面</text>
+
+  <rect class="green" x="640" y="65" width="160" height="82"/>
+  <text class="h" x="678" y="95">自动化执行</text>
+  <text class="t" x="668" y="120">pytest / Vitest</text>
+
+  <rect class="green" x="640" y="190" width="160" height="82"/>
+  <text class="h" x="678" y="220">性能验证</text>
+  <text class="t" x="671" y="245">并发、响应、失败率</text>
+
+  <rect class="amber" x="855" y="105" width="155" height="82"/>
+  <text class="h" x="890" y="135">缺陷管理</text>
+  <text class="t" x="884" y="160">记录、定级、修复</text>
+
+  <rect class="blue" x="855" y="245" width="155" height="82"/>
+  <text class="h" x="890" y="275">测试报告</text>
+  <text class="t" x="884" y="300">覆盖、结果、风险</text>
+
+  <path class="arrow" d="M200 146 L250 146"/>
+  <path class="arrow" d="M395 146 L445 146"/>
+
+  <path class="arrow" d="M590 146 L615 146 L615 106 L640 106"/>
+  <path class="arrow" d="M590 146 L615 146 L615 231 L640 231"/>
+
+  <path class="arrow" d="M800 106 L830 106 L830 146 L855 146"/>
+  <path class="arrow" d="M800 231 L830 231 L830 146 L855 146"/>
+
+  <path class="arrow" d="M933 187 L933 245"/>
+
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="430" viewBox="0 0 1120 430" role="img" aria-label="Campus BBS 测试流程图">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 26px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .box { fill: #f9fafb; stroke: #9ca3af; stroke-width: 1.2; rx: 12; }
+      .blue { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; rx: 12; }
+      .green { fill: #ecfdf5; stroke: #059669; stroke-width: 1.4; rx: 12; }
+      .amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.4; rx: 12; }
+      .h { font: 700 15px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .t { font: 400 12px "Microsoft YaHei", Arial, sans-serif; fill: #374151; }
+      .arrow { stroke: #4b5563; stroke-width: 1.7; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#4b5563"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1120" height="430"/>
+  <text class="title" x="40" y="48">系统测试工作流程</text>
+
+  <rect class="blue" x="55" y="105" width="145" height="82"/>
+  <text class="h" x="89" y="135">测试计划</text>
+  <text class="t" x="81" y="160">范围、目标、资源</text>
+
+  <rect class="box" x="250" y="105" width="145" height="82"/>
+  <text class="h" x="284" y="135">环境准备</text>
+  <text class="t" x="276" y="160">Python/Node/DB</text>
+
+  <rect class="box" x="445" y="105" width="145" height="82"/>
+  <text class="h" x="479" y="135">用例设计</text>
+  <text class="t" x="472" y="160">模块、接口、页面</text>
+
+  <rect class="green" x="640" y="65" width="160" height="82"/>
+  <text class="h" x="678" y="95">自动化执行</text>
+  <text class="t" x="668" y="120">pytest / Vitest</text>
+
+  <rect class="green" x="640" y="190" width="160" height="82"/>
+  <text class="h" x="678" y="220">性能验证</text>
+  <text class="t" x="671" y="245">并发、响应、失败率</text>
+
+  <rect class="amber" x="855" y="105" width="155" height="82"/>
+  <text class="h" x="890" y="135">缺陷管理</text>
+  <text class="t" x="884" y="160">记录、定级、修复</text>
+
+  <rect class="blue" x="855" y="245" width="155" height="82"/>
+  <text class="h" x="890" y="275">测试报告</text>
+  <text class="t" x="884" y="300">覆盖、结果、风险</text>
+
+  <path class="arrow" d="M200 146 L250 146"/>
+  <path class="arrow" d="M395 146 L445 146"/>
+
+  <path class="arrow" d="M590 146 L615 146 L615 106 L640 106"/>
+  <path class="arrow" d="M590 146 L615 146 L615 231 L640 231"/>
+
+  <path class="arrow" d="M800 106 L830 106 L830 146 L855 146"/>
+  <path class="arrow" d="M800 231 L830 231 L830 146 L855 146"/>
+
+  <path class="arrow" d="M933 187 L933 245"/>
+
+<path class="arrow" d="M933 327 L933 350 L128 350 L128 187"/>
+
+  <text class="t" x="55" y="385">说明：测试报告阶段若发现阻塞或严重缺陷，需回到缺陷管理与回归测试环节形成闭环。</text>
+</svg>
+
+  <text class="t" x="55" y="385">说明：测试报告阶段若发现阻塞或严重缺陷，需回到缺陷管理与回归测试环节形成闭环。</text>
+</svg>

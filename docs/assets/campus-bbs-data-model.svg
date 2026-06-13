@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="760" viewBox="0 0 1240 760" role="img" aria-label="Campus BBS 数据模型关系图">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 26px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .entity { fill: #f9fafb; stroke: #6b7280; stroke-width: 1.1; rx: 10; }
+      .head { fill: #111827; }
+      .head2 { fill: #1d4ed8; }
+      .head3 { fill: #047857; }
+      .head4 { fill: #b45309; }
+      .ename { font: 700 14px "Microsoft YaHei", Arial, sans-serif; fill: #ffffff; }
+      .field { font: 400 12px "Microsoft YaHei", Arial, sans-serif; fill: #374151; }
+      .rel { stroke: #4b5563; stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+      .soft { stroke: #9ca3af; stroke-width: 1.2; fill: none; marker-end: url(#arrowSoft); }
+      .note { font: 400 12px "Microsoft YaHei", Arial, sans-serif; fill: #6b7280; }
+    </style>
+
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#4b5563"/>
+    </marker>
+
+    <marker id="arrowSoft" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1240" height="760"/>
+  <text class="title" x="40" y="46">主要数据模型关系</text>
+
+  <g transform="translate(50,90)">
+    <rect class="entity" width="210" height="165"/>
+    <rect class="head2" width="210" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">accounts_user</text>
+    <text class="field" x="16" y="58">id, username, student_id</text>
+    <text class="field" x="16" y="78">nickname, avatar, signature</text>
+    <text class="field" x="16" y="98">department, enrollment_year</text>
+    <text class="field" x="16" y="118">role, is_active</text>
+    <text class="field" x="16" y="138">date_joined</text>
+  </g>
+
+  <g transform="translate(360,90)">
+    <rect class="entity" width="210" height="145"/>
+    <rect class="head3" width="210" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">boards</text>
+    <text class="field" x="16" y="58">id, name, slug</text>
+    <text class="field" x="16" y="78">description, rules</text>
+    <text class="field" x="16" y="98">parent_id</text>
+    <text class="field" x="16" y="118">moderator_id</text>
+  </g>
+
+  <g transform="translate(680,90)">
+    <rect class="entity" width="230" height="180"/>
+    <rect class="head3" width="230" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">posts</text>
+    <text class="field" x="16" y="58">id, title, body</text>
+    <text class="field" x="16" y="78">author_id, board_id</text>
+    <text class="field" x="16" y="98">is_anonymous, is_draft</text>
+    <text class="field" x="16" y="118">is_pinned, is_featured</text>
+    <text class="field" x="16" y="138">view_count, created_at</text>
+    <text class="field" x="16" y="158">updated_at</text>
+  </g>
+
+  <g transform="translate(990,90)">
+    <rect class="entity" width="210" height="160"/>
+    <rect class="head3" width="210" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">comments</text>
+    <text class="field" x="16" y="58">id, post_id, author_id</text>
+    <text class="field" x="16" y="78">parent_id, quote_id</text>
+    <text class="field" x="16" y="98">body</text>
+    <text class="field" x="16" y="118">is_anonymous</text>
+    <text class="field" x="16" y="138">created_at</text>
+  </g>
+
+  <g transform="translate(50,330)">
+    <rect class="entity" width="210" height="140"/>
+    <rect class="head4" width="210" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">favorites</text>
+    <text class="field" x="16" y="58">id, user_id, post_id</text>
+    <text class="field" x="16" y="78">created_at</text>
+    <text class="field" x="16" y="98">unique(user, post)</text>
+  </g>
+
+  <g transform="translate(360,330)">
+    <rect class="entity" width="210" height="150"/>
+    <rect class="head4" width="210" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">likes</text>
+    <text class="field" x="16" y="58">id, user_id</text>
+    <text class="field" x="16" y="78">content_type_id</text>
+    <text class="field" x="16" y="98">object_id, created_at</text>
+    <text class="field" x="16" y="118">generic target:</text>
+    <text class="field" x="16" y="138">post / comment</text>
+  </g>
+
+  <g transform="translate(680,330)">
+    <rect class="entity" width="230" height="175"/>
+    <rect class="head4" width="230" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">notifications</text>
+    <text class="field" x="16" y="58">id, recipient_id, sender_id</text>
+    <text class="field" x="16" y="78">type, post_id, comment_id</text>
+    <text class="field" x="16" y="98">is_read, created_at</text>
+    <text class="field" x="16" y="118">like/comment/reply</text>
+    <text class="field" x="16" y="138">follow/favorite/system</text>
+  </g>
+
+  <g transform="translate(990,330)">
+    <rect class="entity" width="210" height="145"/>
+    <rect class="head4" width="210" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">reports</text>
+    <text class="field" x="16" y="58">id, reporter_id</text>
+    <text class="field" x="16" y="78">post_id, comment_id</text>
+    <text class="field" x="16" y="98">reason, status</text>
+    <text class="field" x="16" y="118">created_at</text>
+  </g>
+
+  <g transform="translate(50,560)">
+    <rect class="entity" width="240" height="130"/>
+    <rect class="head" width="240" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">audit_logs</text>
+    <text class="field" x="16" y="58">id, operator_id, action</text>
+    <text class="field" x="16" y="78">target_type, target_id</text>
+    <text class="field" x="16" y="98">detail, created_at</text>
+  </g>
+
+  <g transform="translate(390,560)">
+    <rect class="entity" width="245" height="130"/>
+    <rect class="head" width="245" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">point_transactions</text>
+    <text class="field" x="16" y="58">id, user_id, amount, reason</text>
+    <text class="field" x="16" y="78">post_id, comment_id</text>
+    <text class="field" x="16" y="98">metadata, created_at</text>
+  </g>
+
+  <g transform="translate(730,560)">
+    <rect class="entity" width="210" height="130"/>
+    <rect class="head" width="210" height="34" rx="10"/>
+    <text class="ename" x="16" y="23">point_rules / levels</text>
+    <text class="field" x="16" y="58">rule: action, points</text>
+    <text class="field" x="16" y="78">enabled</text>
+    <text class="field" x="16" y="98">level: name, min_points</text>
+    <text class="field" x="16" y="118">title, privileges</text>
+  </g>
+
+  <!-- 顶部主要关系线：下移到实体框中部，避免压在表头上 -->
+  <path class="rel" d="M260 175 L360 175"/>
+  <path class="rel" d="M570 175 L680 175"/>
+  <path class="rel" d="M910 175 L990 175"/>
+
+  <!-- 辅助关系线：调整起点和终点，避免穿过文字和越出边框 -->
+<!-- accounts_user -> favorites -->
+<path class="soft" d="M155 255 L155 330"/>
+
+<!-- accounts_user -> likes：走第二行上方空白区，再向下进入 likes 左侧 -->
+<path class="soft" d="M260 210 L330 210 L330 405 L360 405"/>
+
+<!-- posts -> notifications -->
+<path class="soft" d="M795 270 L795 330"/>
+
+<!-- comments -> reports -->
+<path class="soft" d="M1095 250 L1095 330"/>
+
+<!-- favorites -> audit_logs：从 favorites 下方垂直连接 -->
+<path class="soft" d="M155 470 L170 560"/>
+
+<!-- accounts_user -> point_transactions：从左侧空白区绕到 point_transactions 左侧，不横跨 likes -->
+<path class="soft" d="M155 255 L155 305 L330 305 L330 625 L390 625"/>
+
+<!-- posts -> point_transactions：从 notifications 左侧空白区绕行，不横跨 notifications -->
+<path class="soft" d="M795 270 L640 305 L640 520 L520 560"/>
+
+<!-- notifications -> point_transactions：从 notifications 底部左侧绕出 -->
+<path class="soft" d="M680 505 L640 530 L560 560"/>
+
+  <text class="note" x="50" y="730">
+    说明：为便于阅读，本图只列主要业务表和核心关系；实际外键、索引、唯一约束以 Django models 和 migrations 为准。
+  </text>
+</svg>

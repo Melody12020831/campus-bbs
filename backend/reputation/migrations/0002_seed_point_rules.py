@@ -1,7 +1,7 @@
 from django.db import migrations
 
 
-def seed_rules(apps, schema_editor):
+def seed_rules(apps, _schema_editor):
     PointRule = apps.get_model("reputation", "PointRule")
     UserLevel = apps.get_model("reputation", "UserLevel")
 
@@ -24,7 +24,7 @@ def seed_rules(apps, schema_editor):
         UserLevel.objects.get_or_create(name=lv["name"], defaults=lv)
 
 
-def reverse(apps, schema_editor):
+def reverse(_apps, _schema_editor):
     pass
 
 

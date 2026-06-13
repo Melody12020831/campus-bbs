@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" role="img" aria-label="Campus BBS 测试覆盖结构图">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 26px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .lane { fill: #f8fafc; stroke: #d1d5db; stroke-width: 1.2; rx: 14; }
+      .blue { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.4; rx: 10; }
+      .green { fill: #ecfdf5; stroke: #059669; stroke-width: 1.4; rx: 10; }
+      .amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.4; rx: 10; }
+      .h { font: 700 15px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .t { font: 400 12px "Microsoft YaHei", Arial, sans-serif; fill: #374151; }
+      .lane-title { font: 700 18px "Microsoft YaHei", Arial, sans-serif; fill: #111827; }
+      .arrow { stroke: #9ca3af; stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1180" height="560"/>
+  <text class="title" x="40" y="48">测试覆盖结构</text>
+
+  <rect class="lane" x="45" y="85" width="340" height="430"/>
+  <text class="lane-title" x="70" y="120">后端测试：21 个文件</text>
+
+  <rect class="blue" x="70" y="145" width="290" height="56"/>
+  <text class="h" x="92" y="169">accounts</text>
+  <text class="t" x="92" y="188">用户、认证、资料、封禁</text>
+
+  <rect class="blue" x="70" y="215" width="290" height="56"/>
+  <text class="h" x="92" y="239">posts + interactions</text>
+  <text class="t" x="92" y="258">板块、帖子、评论、点赞、收藏、通知</text>
+
+  <rect class="blue" x="70" y="285" width="290" height="56"/>
+  <text class="h" x="92" y="309">discovery</text>
+  <text class="t" x="92" y="328">搜索、热榜、缓存、并发、边界</text>
+
+  <rect class="blue" x="70" y="355" width="290" height="56"/>
+  <text class="h" x="92" y="379">moderation</text>
+  <text class="t" x="92" y="398">用户、内容、板块、举报、统计、审计</text>
+
+  <rect class="blue" x="70" y="425" width="290" height="44"/>
+  <text class="h" x="92" y="451">reputation：积分规则与信号</text>
+
+  <rect class="lane" x="420" y="85" width="340" height="430"/>
+  <text class="lane-title" x="445" y="120">前端测试：21 个文件</text>
+
+  <rect class="green" x="445" y="145" width="290" height="56"/>
+  <text class="h" x="467" y="169">API 层</text>
+  <text class="t" x="467" y="188">post、interaction、reputation</text>
+
+  <rect class="green" x="445" y="215" width="290" height="56"/>
+  <text class="h" x="467" y="239">Store 层</text>
+  <text class="t" x="467" y="258">通知、点赞、收藏、关注、轮询</text>
+
+  <rect class="green" x="445" y="285" width="290" height="56"/>
+  <text class="h" x="467" y="309">组件层</text>
+  <text class="t" x="467" y="328">板块卡片、帖子卡片、评论、通知、操作栏</text>
+
+  <rect class="green" x="445" y="355" width="290" height="56"/>
+  <text class="h" x="467" y="379">页面层</text>
+  <text class="t" x="467" y="398">通知中心、发帖、新帖、详情、用户主页</text>
+
+  <rect class="green" x="445" y="425" width="290" height="56"/>
+  <text class="h" x="467" y="449">配置与视觉：</text>
+  <text class="h" x="467" y="470">Vite proxy、design tokens</text>
+
+  <rect class="lane" x="795" y="85" width="340" height="430"/>
+  <text class="lane-title" x="820" y="120">评分表覆盖项</text>
+
+  <rect class="amber" x="820" y="145" width="290" height="44"/>
+  <text class="h" x="842" y="172">单元测试：模型、函数、组件、store</text>
+
+  <rect class="amber" x="820" y="205" width="290" height="44"/>
+  <text class="h" x="842" y="232">功能测试：用户流、后台流、接口流</text>
+
+  <rect class="amber" x="820" y="265" width="290" height="44"/>
+  <text class="h" x="842" y="292">性能测试：50/100 并发 CSV 报告</text>
+
+  <rect class="amber" x="820" y="325" width="290" height="44"/>
+  <text class="h" x="842" y="352">稳定性测试：并发、缓存、分页、边界</text>
+
+  <rect class="amber" x="820" y="385" width="290" height="44"/>
+  <text class="h" x="842" y="412">测试总结报告：覆盖率、报告、风险</text>
+
+  <rect class="amber" x="820" y="445" width="290" height="44"/>
+  <text class="h" x="842" y="472">缺陷管理：QA 清单、修复、回归</text>
+
+  <path class="arrow" d="M385 275 L420 275"/>
+  <path class="arrow" d="M760 275 L795 275"/>
+</svg>

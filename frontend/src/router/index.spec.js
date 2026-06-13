@@ -15,11 +15,41 @@ const mockStore = vi.hoisted(() => {
 })
 
 // Mock all lazy-loaded view imports
+vi.mock('../layouts/DefaultLayout.vue', () => ({ default: { template: '<router-view />' } }))
+vi.mock('../views/HomeView.vue', () => ({ default: { template: '<div>Home</div>' } }))
+vi.mock('../views/auth/LoginView.vue', () => ({ default: { template: '<div>Login</div>' } }))
+vi.mock('../views/auth/RegisterView.vue', () => ({ default: { template: '<div>Register</div>' } }))
+vi.mock('../views/board/BoardView.vue', () => ({ default: { template: '<div>Board</div>' } }))
+vi.mock('../views/board/BoardsView.vue', () => ({ default: { template: '<div>Boards</div>' } }))
+vi.mock('../views/notification/NotificationView.vue', () => ({ default: { template: '<div>Notifications</div>' } }))
 vi.mock('../views/post/PostCreateView.vue', () => ({ default: { template: '<div>Create</div>' } }))
 vi.mock('../views/post/PostDetailView.vue', () => ({ default: { template: '<div>Detail</div>' } }))
 vi.mock('../views/post/NewTopicsView.vue', () => ({ default: { template: '<div>NewTopics</div>' } }))
 vi.mock('../views/profile/ProfileView.vue', () => ({ default: { template: '<div>Profile</div>' } }))
 vi.mock('../views/profile/UserView.vue', () => ({ default: { template: '<div>User</div>' } }))
+vi.mock('../views/search/SearchView.vue', () => ({ default: { template: '<div>Search</div>' } }))
+
+vi.mock('./admin', () => ({
+  default: {
+    path: '/admin',
+    component: { template: '<router-view />' },
+    meta: { requiresAuth: true, requiresAdmin: true },
+    children: [
+      {
+        path: 'dashboard',
+        name: 'admin-dashboard',
+        component: { template: '<div>Admin Dashboard</div>' },
+        meta: { requiresAuth: true, requiresAdmin: true },
+      },
+    ],
+  },
+  leaderboardRoute: {
+    path: 'leaderboard',
+    name: 'leaderboard',
+    component: { template: '<div>Leaderboard</div>' },
+    meta: { requiresAuth: true },
+  },
+}))
 
 vi.mock('../stores/user', () => ({
   useUserStore: vi.fn(() => mockStore.store),
@@ -41,6 +71,7 @@ function resetStore() {
 
 describe('router beforeEach guards', () => {
   beforeEach(() => {
+    vi.resetModules()
     resetStore()
   })
 
