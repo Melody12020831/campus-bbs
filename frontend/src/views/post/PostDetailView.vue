@@ -529,8 +529,6 @@ async function submitComment(payload) {
       comments.value = [normalized, ...comments.value]
     }
     commentTotal.value += 1
-
-    await fetchPost()
   } catch (err) {
     commentSubmitError.value = err.response?.data?.message
       || extractFirstError(err.response?.data?.data)
@@ -585,14 +583,24 @@ function extractFirstError(data) {
   return Array.isArray(firstValue) ? firstValue[0] : String(firstValue || '')
 }
 
+let isMounted = false
+
 async function loadPostPage() {
+  if (!postId.value) return
+  if (!isMounted) {
+    isMounted = true
+  }
   if (await fetchPost()) {
     await fetchComments()
   }
 }
 
 onMounted(loadPostPage)
-watch(postId, loadPostPage)
+watch(postId, (newId, oldId) => {
+  if (newId !== oldId && newId) {
+    loadPostPage()
+  }
+})
 </script>
 
 <style scoped>

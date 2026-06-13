@@ -60,7 +60,7 @@ class TestLogin:
         assert "access" in response.data["data"]
         assert "refresh" in response.data["data"]
 
-    def test_login_accepts_student_id_when_username_differs(self, api_client, create_user):
+    def test_login_rejects_student_id_when_username_differs(self, api_client, create_user):
         create_user(username="alice", student_id="2024002", password="testpass123")
 
         response = api_client.post(
@@ -71,9 +71,7 @@ class TestLogin:
             },
         )
 
-        assert response.status_code == status.HTTP_200_OK
-        assert response.data["code"] == 0
-        assert "access" in response.data["data"]
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_login_wrong_password(self, api_client, create_user):
         create_user(student_id="2024001", password="testpass123")
