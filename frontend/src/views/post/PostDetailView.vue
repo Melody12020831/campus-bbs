@@ -6,7 +6,7 @@
 
     <div v-else-if="error" class="state-block state-block--error">
       <p>{{ error }}</p>
-      <button type="button" class="retry-button" @click="fetchPost">重试</button>
+      <button type="button" class="retry-button" @click="loadPostPage">重试</button>
     </div>
 
     <article v-else-if="post" class="post-article">
@@ -216,10 +216,15 @@ function isImageUrl(url) {
 }
 
 async function fetchPost() {
-  if (!postId.value) return
+  if (!postId.value) return false
 
   loading.value = true
   error.value = ''
+  post.value = null
+  comments.value = []
+  commentTotal.value = 0
+  nextCommentsUrl.value = ''
+  commentsError.value = ''
 
   try {
     post.value = await client.get(`/posts/${postId.value}/`)
@@ -229,8 +234,10 @@ async function fetchPost() {
     postInteraction.value.liked = Boolean(post.value.liked ?? postInteraction.value.liked)
     postInteraction.value.likeCount = post.value.like_count ?? postInteraction.value.likeCount
     await syncFavoriteStatus()
+    return true
   } catch (err) {
-    error.value = err.response?.data?.message || err.message || '加载帖子失败。'
+    error.value = getPostLoadError(err)
+    return false
   } finally {
     loading.value = false
   }
@@ -246,7 +253,7 @@ function normalizeCommentForUi(comment) {
 }
 
 async function fetchComments({ append = false } = {}) {
-  if (!postId.value) return
+  if (!postId.value || !post.value) return
 
   commentsLoading.value = true
   commentsError.value = ''
@@ -388,9 +395,8 @@ async function toggleCommentLike(comment) {
   }
 }
 
-async function addFavorite() {
+async function toggleFavorite() {
   if (!ensureLoggedIn('请先登录再收藏帖子。')) return
-  if (postInteraction.value.favorited) return
 
   interactionBusyTarget.value = 'favorite'
   try {
@@ -399,7 +405,7 @@ async function addFavorite() {
       : await interactionStore.addFavoriteStatus(post.value.id)
     postInteraction.value.favorited = Boolean(data?.favorited)
   } catch (err) {
-    if (err.message === '已经收藏过了') {
+    if (err.message === '已经收藏过了' || err.response?.data?.code === 1001) {
       postInteraction.value.favorited = true
       commentSubmitError.value = err.message
       return
@@ -517,10 +523,17 @@ function hasAccessToken() {
 }
 
 function getRequestError(err, fallback) {
-  return err.message
-    || err.response?.data?.message
+  return err.response?.data?.message
+    || err.message
     || extractFirstError(err.response?.data?.data)
     || fallback
+}
+
+function getPostLoadError(err) {
+  if (err?.status === 404 || err?.response?.status === 404) {
+    return '帖子不存在或已被删除。'
+  }
+  return getRequestError(err, '加载帖子失败。')
 }
 
 function extractFirstError(data) {
@@ -530,8 +543,9 @@ function extractFirstError(data) {
 }
 
 async function loadPostPage() {
-  await fetchPost()
-  await fetchComments()
+  if (await fetchPost()) {
+    await fetchComments()
+  }
 }
 
 onMounted(loadPostPage)

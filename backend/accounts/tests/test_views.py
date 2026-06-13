@@ -2,6 +2,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework import status
 
+from posts.models import Board, Post
+
 User = get_user_model()
 
 @pytest.mark.django_db
@@ -107,6 +109,16 @@ class TestAccountExtras:
         assert response.status_code == 200
         assert response.data["message"] == "密码修改成功"
 
+    def test_change_password_wrong_old_password_returns_400(self, authenticated_client):
+        client, _user = authenticated_client
+        response = client.post("/api/auth/change-password/", {
+            "old_password": "badpass123",
+            "new_password": "newsecurepass123"
+        })
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["code"] == 2002
+        assert response.data["message"] == "旧密码错误"
+
     def test_ban_user_as_admin(self, api_client, create_user):
         admin = create_user(username="admin_user", student_id="ADMIN001", is_staff=True)
         target = create_user(username="bad_user", student_id="BAD001")
@@ -156,3 +168,34 @@ class TestAccountExtras:
         # 验证数据库确实更新了
         record.refresh_from_db()
         assert record.is_active is False
+
+
+@pytest.mark.django_db
+class TestUserPosts:
+    def test_user_posts_are_paginated_and_hide_other_user_drafts(self, api_client, create_user):
+        owner = create_user(student_id="OWNER001", username="owner")
+        reader = create_user(student_id="READER001", username="reader")
+        board = Board.objects.create(name="用户帖子板块", slug="user-posts-board")
+        for index in range(25):
+            Post.objects.create(
+                title=f"公开帖子 {index:02d}",
+                body="内容",
+                author=owner,
+                board=board,
+            )
+        Post.objects.create(
+            title="不可见草稿",
+            body="草稿",
+            author=owner,
+            board=board,
+            is_draft=True,
+        )
+
+        api_client.force_authenticate(user=reader)
+        response = api_client.get(f"/api/auth/{owner.id}/posts/")
+
+        assert response.status_code == status.HTTP_200_OK
+        data = response.data["data"]
+        assert data["count"] == 25
+        assert len(data["results"]) == 20
+        assert "不可见草稿" not in [item["title"] for item in data["results"]]

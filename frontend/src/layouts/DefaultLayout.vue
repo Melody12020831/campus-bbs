@@ -27,13 +27,15 @@
       </div>
 
       <div class="topbar-right">
-        <div class="topbar-actions">
+        <div ref="topbarActionsRef" class="topbar-actions">
           <NotificationDropdown />
 
           <button
             v-if="userStore.isLoggedIn"
             type="button"
             class="user-chip"
+            :aria-expanded="userMenuOpen"
+            aria-haspopup="menu"
             @click="toggleUserMenu"
           >
             <span class="avatar-badge">{{ userStore.avatarLabel }}</span>
@@ -45,7 +47,7 @@
 
           <RouterLink v-else class="secondary-link" to="/login">登录</RouterLink>
 
-          <div v-if="userMenuOpen" class="user-menu">
+          <div v-if="userMenuOpen" class="user-menu" role="menu">
             <button type="button" @click="goToProfile">个人中心</button>
             <button v-if="userStore.isAdmin" type="button" @click="goToAdmin">管理后台</button>
             <button type="button" @click="openChangePassword">修改密码</button>
@@ -71,7 +73,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import ChangePasswordDialog from '../components/common/ChangePasswordDialog.vue'
@@ -83,6 +85,7 @@ const searchQuery = ref('')
 const userMenuOpen = ref(false)
 const passwordDialogOpen = ref(false)
 const mobileMenuOpen = ref(false)
+const topbarActionsRef = ref(null)
 
 function handleLogout() {
   userStore.logout()
@@ -122,4 +125,26 @@ function openChangePassword() {
 function toggleMobileMenu() {
   mobileMenuOpen.value = !mobileMenuOpen.value
 }
+
+function closeUserMenuOnOutsideClick(event) {
+  if (!userMenuOpen.value) return
+  if (topbarActionsRef.value?.contains(event.target)) return
+  userMenuOpen.value = false
+}
+
+function closeUserMenuOnEscape(event) {
+  if (event.key === 'Escape') {
+    userMenuOpen.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('pointerdown', closeUserMenuOnOutsideClick)
+  window.addEventListener('keydown', closeUserMenuOnEscape)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', closeUserMenuOnOutsideClick)
+  window.removeEventListener('keydown', closeUserMenuOnEscape)
+})
 </script>

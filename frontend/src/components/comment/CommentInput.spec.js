@@ -39,6 +39,20 @@ describe('CommentInput', () => {
     })
   })
 
+  it('updates the draft from compositionend before submit', async () => {
+    const wrapper = mountInput()
+    const textarea = wrapper.find('textarea')
+
+    textarea.element.value = '中文输入'
+    await textarea.trigger('compositionend')
+    await wrapper.find('form').trigger('submit')
+
+    expect(wrapper.emitted('submit')?.[0][0]).toEqual({
+      body: '中文输入',
+      is_anonymous: false,
+    })
+  })
+
   it('renders reply mode and emits cancel-reply', async () => {
     const wrapper = mountInput({
       replyTarget: {

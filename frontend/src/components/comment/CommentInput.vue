@@ -9,11 +9,14 @@
 
     <form class="comment-form" @submit.prevent="handleSubmit">
       <textarea
-        v-model.trim="body"
+        :value="body"
         class="comment-textarea"
         rows="3"
         :placeholder="replyTarget ? 'Write a reply...' : 'Write a comment...'"
         :disabled="submitting"
+        @input="handleBodyInput"
+        @change="handleBodyInput"
+        @compositionend="handleBodyInput"
       ></textarea>
 
       <div class="comment-form-footer">
@@ -26,7 +29,8 @@
         <button
           type="submit"
           class="submit-button"
-          :disabled="submitting || !body"
+          :disabled="submitting || !canSubmit"
+          :title="canSubmit ? '' : '请输入评论内容'"
         >
           {{ submitting ? 'Sending...' : 'Send' }}
         </button>
@@ -67,6 +71,7 @@ const emit = defineEmits(['submit', 'cancel-reply'])
 
 const body = ref('')
 const isAnonymous = ref(false)
+const canSubmit = computed(() => body.value.trim().length > 0)
 
 const replyTargetLabel = computed(() => {
   if (!props.replyTarget) return ''
@@ -84,12 +89,17 @@ watch(() => props.resetKey, () => {
 })
 
 function handleSubmit() {
-  if (!body.value) return
+  const trimmedBody = body.value.trim()
+  if (!trimmedBody) return
 
   emit('submit', {
-    body: body.value,
+    body: trimmedBody,
     is_anonymous: props.allowAnonymous ? isAnonymous.value : false,
   })
+}
+
+function handleBodyInput(event) {
+  body.value = event?.target?.value || ''
 }
 </script>
 

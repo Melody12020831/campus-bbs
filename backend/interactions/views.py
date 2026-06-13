@@ -1,8 +1,10 @@
 from django.contrib.auth import get_user_model
 from rest_framework import permissions, status, viewsets
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
+from campus_bbs.throttling import UserOrAnonScopedRateThrottle
 from campus_bbs.utils import format_response
 
 from .models import Favorite, Follow, Like, Notification, Report
@@ -38,6 +40,8 @@ class LikeToggleView(APIView):
     """点赞/取消点赞切换"""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "write"
 
     def post(self, request):
         serializer = LikeSerializer(data=request.data)
@@ -74,7 +78,12 @@ class FavoriteViewSet(viewsets.ModelViewSet):
     serializer_class = FavoriteSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = StandardPageNumberPagination
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
     http_method_names = ["get", "post", "delete", "head", "options"]
+
+    def get_throttles(self):
+        self.throttle_scope = "write" if self.action in ("create", "destroy") else None
+        return super().get_throttles()
 
     def get_queryset(self):
         return (
@@ -115,6 +124,8 @@ class FollowToggleView(APIView):
     """关注/取消关注切换"""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "write"
 
     def post(self, request):
         serializer = FollowSerializer(data=request.data, context={"request": request})
@@ -167,6 +178,8 @@ class ReportCreateView(APIView):
     """提交举报"""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "write"
 
     def post(self, request):
         serializer = ReportSerializer(data=request.data)
@@ -230,6 +243,8 @@ class MarkNotificationReadView(APIView):
     """标记单条通知为已读"""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "write"
 
     def post(self, request, pk):
         updated = Notification.objects.filter(
@@ -246,6 +261,8 @@ class MarkAllNotificationsReadView(APIView):
     """标记所有通知为已读"""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "write"
 
     def post(self, request):
         count = Notification.objects.filter(

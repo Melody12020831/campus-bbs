@@ -73,6 +73,7 @@ class SearchView(DiscoveryDependencyMixin, generics.GenericAPIView):
             qs = apply_board_or_category_filter(qs, request.query_params, post_model)
             qs = apply_author_filter(qs, request.query_params, post_model)
             qs = apply_time_filters(qs, request.query_params, post_model)
+            qs = annotate_hot_counts(qs, post_model)
             qs = apply_search_backend(qs, query, post_model)
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)

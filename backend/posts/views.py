@@ -3,6 +3,7 @@ import uuid
 from datetime import timedelta
 
 from django.core.files.storage import default_storage
+from django.db.models import Prefetch
 from django.db.models import Count, ExpressionWrapper, F, IntegerField, Q, Value
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -10,8 +11,10 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
+from campus_bbs.throttling import UserOrAnonScopedRateThrottle
 from campus_bbs.utils import format_response
 
 from .models import Board, Comment, Post
@@ -101,9 +104,17 @@ class PostViewSet(StandardResponseModelViewSet):
     """
 
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, UserOrAnonScopedRateThrottle]
     create_success_message = "帖子创建成功"
     update_success_message = "帖子更新成功"
     destroy_success_message = "帖子删除成功"
+
+    def get_throttles(self):
+        if self.action in ("create", "update", "partial_update", "destroy"):
+            self.throttle_scope = "write"
+        else:
+            self.throttle_scope = None
+        return super().get_throttles()
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -121,6 +132,15 @@ class PostViewSet(StandardResponseModelViewSet):
                 ),
             )
         )
+        if self.action == "retrieve":
+            queryset = queryset.prefetch_related(
+                Prefetch(
+                    "comments",
+                    queryset=Comment.objects.select_related("author", "quote", "quote__author").order_by(
+                        "created_at"
+                    ),
+                )
+            )
 
         if self.action in ("list", "retrieve"):
             user = self.request.user
@@ -157,7 +177,7 @@ class PostViewSet(StandardResponseModelViewSet):
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         Post.objects.filter(pk=instance.pk).update(view_count=F("view_count") + 1)
-        instance.refresh_from_db(fields=["view_count"])
+        instance.view_count = (instance.view_count or 0) + 1
         serializer = self.get_serializer(instance)
         return format_response(data=serializer.data)
 
@@ -188,6 +208,8 @@ class PostViewSet(StandardResponseModelViewSet):
 class ImageUploadView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "upload"
 
     def post(self, request):
         file = request.FILES.get("image")
@@ -213,18 +235,29 @@ class CommentViewSet(StandardResponseModelViewSet):
 
     serializer_class = CommentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, UserOrAnonScopedRateThrottle]
     create_success_message = "回复创建成功"
     update_success_message = "回复更新成功"
     destroy_success_message = "回复删除成功"
 
+    def get_throttles(self):
+        if self.action in ("create", "update", "partial_update", "destroy"):
+            self.throttle_scope = "write"
+        else:
+            self.throttle_scope = None
+        return super().get_throttles()
+
     def get_queryset(self):
-        queryset = Comment.objects.select_related(
-            "post",
-            "author",
-            "parent",
-            "quote",
-            "quote__author",
-        )
+        queryset = Comment.objects.select_related("post", "author", "parent", "quote", "quote__author")
+        if self.action in ("list", "retrieve"):
+            queryset = queryset.prefetch_related(
+                Prefetch(
+                    "replies",
+                    queryset=Comment.objects.select_related("author", "quote", "quote__author").order_by(
+                        "created_at"
+                    ),
+                )
+            )
         post_pk = self.kwargs.get("post_pk") or self.request.query_params.get("post")
         if post_pk:
             queryset = queryset.filter(post_id=post_pk)
