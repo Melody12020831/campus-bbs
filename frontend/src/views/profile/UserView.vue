@@ -277,7 +277,7 @@ function goToPost(post) {
   font-size: 1.8rem;
   font-family: var(--font-mono);
   font-weight: 400;
-  color: var(--color-bg);
+  color: #FFFFFF;
 }
 
 .hero-info-row {
@@ -341,7 +341,7 @@ function goToPost(post) {
   letter-spacing: 1.6px;
   cursor: pointer;
   transition: all 0.2s ease;
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
   box-shadow: none;
 }

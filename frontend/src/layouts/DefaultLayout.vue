@@ -11,7 +11,6 @@
           <RouterLink to="/" @click="mobileMenuOpen = false">首页</RouterLink>
           <RouterLink to="/boards" @click="mobileMenuOpen = false">版面列表</RouterLink>
           <RouterLink to="/new-topics" @click="mobileMenuOpen = false">新帖</RouterLink>
-          <RouterLink to="/search" @click="mobileMenuOpen = false">搜索</RouterLink>
           <RouterLink to="/notifications" @click="mobileMenuOpen = false">通知</RouterLink>
           <RouterLink to="/leaderboard" @click="mobileMenuOpen = false">积分榜</RouterLink>
           <RouterLink v-if="userStore.isAdmin" to="/admin/dashboard" @click="mobileMenuOpen = false">管理后台</RouterLink>

@@ -5,13 +5,11 @@ from rest_framework.test import APIClient
 
 User = get_user_model()
 
-@pytest.fixture(autouse=True)
-def clear_cache_between_tests():
-    cache.clear()
 
 @pytest.fixture
 def api_client():
     return APIClient()
+
 
 @pytest.fixture
 def create_user(db):
@@ -24,7 +22,9 @@ def create_user(db):
         }
         defaults.update(kwargs)
         return User.objects.create_user(password=password, **defaults)
+
     return _create_user
+
 
 @pytest.fixture
 def authenticated_client(api_client, create_user):

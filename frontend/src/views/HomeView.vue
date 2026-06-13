@@ -59,6 +59,8 @@ const boardsLoading = ref(true)
 const hotLoading = ref(true)
 
 onMounted(async () => {
+  postStore.boardsLoaded = false
+  postStore.hotLoadedPeriods = {}
   await Promise.all([
     (async () => {
       await postStore.fetchBoards()
@@ -192,7 +194,7 @@ async function switchHotTab(tab) {
 .tab-switcher button.active {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
   box-shadow: var(--shadow-sm);
 }
 
@@ -231,7 +233,7 @@ async function switchHotTab(tab) {
 
 .hot-rank.top {
   background: var(--color-accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
 }
 
 .hot-title {

@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 from .serializers import HotPostSerializer, SearchPostSerializer
 from .utils import (
     HOT_POSTS_CACHE_TTL,
-    DiscoveryDependencyUnavailable,
+    DiscoveryDependencyUnavailableError,
     annotate_hot_counts,
     apply_author_filter,
     apply_board_or_category_filter,
@@ -49,7 +49,7 @@ class HotPostsView(DiscoveryDependencyMixin, APIView):
             candidates = qs.order_by("-created_at")[:100]
             top_posts = attach_hot_scores(candidates, now=now)[:10]
             data = HotPostSerializer(top_posts, many=True).data
-        except DiscoveryDependencyUnavailable as exc:
+        except DiscoveryDependencyUnavailableError as exc:
             return self.dependency_unavailable_response(exc)
 
         cache.set(cache_key, data, HOT_POSTS_CACHE_TTL)
@@ -77,7 +77,7 @@ class SearchView(DiscoveryDependencyMixin, generics.GenericAPIView):
             qs = apply_search_backend(qs, query, post_model)
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        except DiscoveryDependencyUnavailable as exc:
+        except DiscoveryDependencyUnavailableError as exc:
             return self.dependency_unavailable_response(exc)
 
         page = self.paginate_queryset(qs)

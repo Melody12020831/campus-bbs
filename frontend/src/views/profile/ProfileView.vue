@@ -605,7 +605,7 @@ async function handleSaveProfile() {
   font-size: 2.2rem;
   font-family: var(--font-mono);
   font-weight: 400;
-  color: var(--color-bg);
+  color: #FFFFFF;
 }
 
 .hero-info-row {
@@ -749,7 +749,7 @@ async function handleSaveProfile() {
   font-size: 0.72rem;
   font-family: var(--font-mono);
   font-weight: 400;
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
 }
 
@@ -923,7 +923,7 @@ async function handleSaveProfile() {
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 1rem;
-  color: var(--color-bg);
+  color: #FFFFFF;
   flex-shrink: 0;
 }
 
@@ -1025,7 +1025,7 @@ async function handleSaveProfile() {
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 1.6rem;
-  color: var(--color-bg);
+  color: #FFFFFF;
 }
 
 .avatar-upload-hint {

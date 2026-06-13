@@ -116,7 +116,7 @@ onMounted(async () => {
   font-size: 1.4rem;
   font-family: var(--font-mono);
   font-weight: 400;
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
 }
 

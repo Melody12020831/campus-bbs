@@ -1,9 +1,9 @@
 <template>
   <section class="comment-input-section">
     <div v-if="replyTarget" class="reply-bar">
-      <span>Replying to {{ replyTargetLabel }}</span>
+      <span>回复 {{ replyTargetLabel }}</span>
       <button type="button" class="reply-dismiss" @click="$emit('cancel-reply')">
-        Cancel
+        取消
       </button>
     </div>
 
@@ -12,7 +12,7 @@
         :value="body"
         class="comment-textarea"
         rows="3"
-        :placeholder="replyTarget ? 'Write a reply...' : 'Write a comment...'"
+        :placeholder="replyTarget ? '写下你的回复…' : '写下你的评论…'"
         :disabled="submitting"
         @input="handleBodyInput"
         @change="handleBodyInput"
@@ -22,9 +22,9 @@
       <div class="comment-form-footer">
         <label v-if="allowAnonymous" class="anonymous-toggle">
           <input v-model="isAnonymous" type="checkbox" :disabled="submitting" />
-          <span>Anonymous</span>
+          <span>匿名评论</span>
         </label>
-        <span v-else class="anonymous-hint">Anonymous comments are unavailable for this post.</span>
+        <span v-else class="anonymous-hint">该帖子不支持匿名评论</span>
 
         <button
           type="submit"
@@ -32,7 +32,7 @@
           :disabled="submitting || !canSubmit"
           :title="canSubmit ? '' : '请输入评论内容'"
         >
-          {{ submitting ? 'Sending...' : 'Send' }}
+          {{ submitting ? '发送中…' : '发送' }}
         </button>
       </div>
     </form>
@@ -75,8 +75,8 @@ const canSubmit = computed(() => body.value.trim().length > 0)
 
 const replyTargetLabel = computed(() => {
   if (!props.replyTarget) return ''
-  if (props.replyTarget.is_anonymous) return `Anonymous #${props.replyTarget.id}`
-  return props.replyTarget.author?.nickname || props.replyTarget.author?.username || 'Unknown user'
+  if (props.replyTarget.is_anonymous) return `匿名用户 #${props.replyTarget.id}`
+  return props.replyTarget.author?.nickname || props.replyTarget.author?.username || '未知用户'
 })
 
 watch(() => props.allowAnonymous, (allowed) => {
@@ -191,7 +191,7 @@ function handleBodyInput(event) {
   background: var(--color-accent);
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-full);
-  color: var(--color-bg);
+  color: #FFFFFF;
   cursor: pointer;
   font-family: var(--font-mono);
   font-weight: 400;

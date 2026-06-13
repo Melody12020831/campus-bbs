@@ -214,9 +214,8 @@ class NotificationViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "head", "options"]
 
     def get_queryset(self):
-        return (
-            Notification.objects.filter(recipient=self.request.user)
-            .select_related("sender", "post", "comment")
+        return Notification.objects.filter(recipient=self.request.user).select_related(
+            "sender", "post", "comment"
         )
 
     def list(self, request, *args, **kwargs):
@@ -247,9 +246,9 @@ class MarkNotificationReadView(APIView):
     throttle_scope = "write"
 
     def post(self, request, pk):
-        updated = Notification.objects.filter(
-            pk=pk, recipient=request.user, is_read=False
-        ).update(is_read=True)
+        updated = Notification.objects.filter(pk=pk, recipient=request.user, is_read=False).update(
+            is_read=True
+        )
 
         if not updated:
             return format_response(code=1003, message="通知不存在或已读")
@@ -265,9 +264,9 @@ class MarkAllNotificationsReadView(APIView):
     throttle_scope = "write"
 
     def post(self, request):
-        count = Notification.objects.filter(
-            recipient=request.user, is_read=False
-        ).update(is_read=True)
+        count = Notification.objects.filter(recipient=request.user, is_read=False).update(
+            is_read=True
+        )
 
         return format_response(
             data={"marked_count": count},

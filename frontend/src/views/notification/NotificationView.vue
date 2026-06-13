@@ -308,7 +308,7 @@ async function handleMarkSelectedRead() {
 }
 
 .filter-group button.active {
-  color: var(--color-bg);
+  color: #FFFFFF;
   border-color: var(--accent);
   background: var(--accent);
 }

@@ -231,6 +231,8 @@ onMounted(async () => {
       form.body = post.body || ''
       form.is_anonymous = post.is_anonymous || false
       form.is_draft = post.is_draft || false
+    } else if (route.query.board) {
+      form.board_id = Number(route.query.board) || ''
     }
   } catch (err) {
     appStore.pushToast(err?.message || '加载失败', 'error')

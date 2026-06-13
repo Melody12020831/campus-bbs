@@ -24,9 +24,9 @@ from .serializers import (
     AdminBanSerializer,
     AdminCommentListSerializer,
     AdminPostListSerializer,
-    AdminUserListSerializer,
     AdminReportSerializer,
     AdminReportUpdateSerializer,
+    AdminUserListSerializer,
     AssignModeratorSerializer,
     AuditLogListSerializer,
     ChangeRoleSerializer,
@@ -48,6 +48,7 @@ class AdminUserListView(generics.ListAPIView):
 
     HTTP GET /api/admin/users/?search=xxx
     """
+
     queryset = User.objects.all().order_by("-date_joined")
     serializer_class = AdminUserListSerializer
     permission_classes = [IsAdminOrModerator]
@@ -108,6 +109,7 @@ class AdminUserDetailView(views.APIView):
     参数:
         id: 用户 ID
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def get(self, request, user_id):
@@ -136,6 +138,7 @@ class ChangeRoleView(views.APIView):
     请求体:
         role: "user" | "moderator" | "admin"
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, user_id):
@@ -152,14 +155,18 @@ class ChangeRoleView(views.APIView):
         serializer = ChangeRoleSerializer(data=request.data)
         if not serializer.is_valid():
             return format_response(
-                code=1001, message="参数错误", data=serializer.errors,
+                code=1001,
+                message="参数错误",
+                data=serializer.errors,
                 status=status.HTTP_400_BAD_REQUEST,
             )
         old_role = user.role
         user.role = serializer.validated_data["role"]
         user.save(update_fields=["role"])
         log_audit(
-            request, action="change_role", target_type="user",
+            request,
+            action="change_role",
+            target_type="user",
             target_id=user.id,
             detail={"old_role": old_role, "new_role": user.role},
         )
@@ -178,6 +185,7 @@ class UserBanHistoryView(generics.ListAPIView):
     参数:
         id: 用户 ID
     """
+
     serializer_class = AdminBanRecordSerializer
     permission_classes = [IsAdminOrModerator]
 
@@ -222,6 +230,7 @@ class AdminBanUserView(views.APIView):
         reason: 封禁原因
         expires_at: 过期时间（ISO 8601）
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def post(self, request, user_id):
@@ -238,7 +247,9 @@ class AdminBanUserView(views.APIView):
         serializer = AdminBanSerializer(data=request.data)
         if not serializer.is_valid():
             return format_response(
-                code=1001, message="参数错误", data=serializer.errors,
+                code=1001,
+                message="参数错误",
+                data=serializer.errors,
                 status=status.HTTP_400_BAD_REQUEST,
             )
         BanRecord.objects.update_or_create(
@@ -250,8 +261,12 @@ class AdminBanUserView(views.APIView):
                 "expires_at": serializer.validated_data["expires_at"],
             },
         )
+        target_user.is_active = False
+        target_user.save(update_fields=["is_active"])
         log_audit(
-            request, action="ban_user", target_type="user",
+            request,
+            action="ban_user",
+            target_type="user",
             target_id=target_user.id,
             detail={"reason": serializer.validated_data["reason"]},
         )
@@ -269,6 +284,7 @@ class AdminUnbanView(views.APIView):
     参数:
         id: 封禁记录 ID
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, record_id):
@@ -284,8 +300,16 @@ class AdminUnbanView(views.APIView):
         record = get_object_or_404(BanRecord, pk=record_id)
         record.is_active = False
         record.save(update_fields=["is_active"])
+        has_other_active_ban = BanRecord.objects.filter(
+            user=record.user, is_active=True
+        ).exclude(pk=record.pk).exists()
+        if not has_other_active_ban:
+            record.user.is_active = True
+            record.user.save(update_fields=["is_active"])
         log_audit(
-            request, action="unban_user", target_type="user",
+            request,
+            action="unban_user",
+            target_type="user",
             target_id=record.user_id,
         )
         return format_response(
@@ -311,6 +335,7 @@ class AdminPostListView(generics.ListAPIView):
         board: 按板块 slug 筛选
         search: 按标题搜索
     """
+
     queryset = Post.objects.all().select_related("author", "board").order_by("-created_at")
     serializer_class = AdminPostListSerializer
     permission_classes = [IsAdminOrModerator]
@@ -341,6 +366,7 @@ class AdminPostDeleteView(views.APIView):
     参数:
         id: 帖子 ID
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def delete(self, request, post_id):
@@ -357,7 +383,9 @@ class AdminPostDeleteView(views.APIView):
             )
         post.delete()
         log_audit(
-            request, action="delete_post", target_type="post",
+            request,
+            action="delete_post",
+            target_type="post",
             target_id=post_id_val,
             detail={"title": post_title, "notified_author_id": author_id},
         )
@@ -375,19 +403,26 @@ class AdminPostPinView(views.APIView):
     请求体:
         is_pinned: true=置顶，false=取消置顶
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
         serializer = TogglePinSerializer(data=request.data)
         if not serializer.is_valid():
-            return format_response(code=1001, message="参数错误", data=serializer.errors,
-                                   status=status.HTTP_400_BAD_REQUEST)
+            return format_response(
+                code=1001,
+                message="参数错误",
+                data=serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         post.is_pinned = serializer.validated_data["is_pinned"]
         post.save(update_fields=["is_pinned"])
         log_audit(
-            request, action="pin_post" if post.is_pinned else "unpin_post",
-            target_type="post", target_id=post.id,
+            request,
+            action="pin_post" if post.is_pinned else "unpin_post",
+            target_type="post",
+            target_id=post.id,
             detail={"title": post.title, "is_pinned": post.is_pinned},
         )
         action = "已置顶" if post.is_pinned else "已取消置顶"
@@ -408,19 +443,26 @@ class AdminPostFeatureView(views.APIView):
     请求体:
         is_featured: true=加精，false=取消加精
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
         serializer = ToggleFeatureSerializer(data=request.data)
         if not serializer.is_valid():
-            return format_response(code=1001, message="参数错误", data=serializer.errors,
-                                   status=status.HTTP_400_BAD_REQUEST)
+            return format_response(
+                code=1001,
+                message="参数错误",
+                data=serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         post.is_featured = serializer.validated_data["is_featured"]
         post.save(update_fields=["is_featured"])
         log_audit(
-            request, action="feature_post" if post.is_featured else "unfeature_post",
-            target_type="post", target_id=post.id,
+            request,
+            action="feature_post" if post.is_featured else "unfeature_post",
+            target_type="post",
+            target_id=post.id,
             detail={"title": post.title, "is_featured": post.is_featured},
         )
         action = "已加精" if post.is_featured else "已取消加精"
@@ -439,6 +481,7 @@ class AdminCommentListView(generics.ListAPIView):
     查询参数:
         post: 按帖子 ID 筛选
     """
+
     queryset = Comment.objects.all().select_related("author", "post").order_by("-created_at")
     serializer_class = AdminCommentListSerializer
     permission_classes = [IsAdminOrModerator]
@@ -472,13 +515,16 @@ class AdminCommentDeleteView(views.APIView):
     参数:
         id: 回帖 ID
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def delete(self, request, comment_id):
         comment = get_object_or_404(Comment, pk=comment_id)
         comment.delete()
         log_audit(
-            request, action="delete_comment", target_type="comment",
+            request,
+            action="delete_comment",
+            target_type="comment",
             target_id=comment_id,
         )
         return format_response(message=f"回帖 #{comment_id} 已删除")
@@ -496,6 +542,7 @@ class AdminBoardListView(generics.ListCreateAPIView):
     HTTP GET /api/admin/boards/      → 板块列表
     HTTP POST /api/admin/boards/     → 创建板块（需提供 name, slug）
     """
+
     queryset = Board.objects.all().select_related("parent", "moderator")
     permission_classes = [IsAdminOrModerator]
     pagination_class = None
@@ -511,11 +558,16 @@ class AdminBoardListView(generics.ListCreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = BoardSerializer(data=request.data)
         if not serializer.is_valid():
-            return format_response(code=1001, message="参数错误", data=serializer.errors,
-                                   status=status.HTTP_400_BAD_REQUEST)
+            return format_response(
+                code=1001,
+                message="参数错误",
+                data=serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         self.perform_create(serializer)
-        return format_response(data=serializer.data, message="板块创建成功",
-                               status=status.HTTP_201_CREATED)
+        return format_response(
+            data=serializer.data, message="板块创建成功", status=status.HTTP_201_CREATED
+        )
 
     def perform_create(self, serializer):
         serializer.save()
@@ -531,14 +583,19 @@ class AdminBoardDetailView(views.APIView):
     参数:
         slug: 板块标识
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def put(self, request, slug):
         board = get_object_or_404(Board, slug=slug)
         serializer = BoardSerializer(board, data=request.data)
         if not serializer.is_valid():
-            return format_response(code=1001, message="参数错误", data=serializer.errors,
-                                   status=status.HTTP_400_BAD_REQUEST)
+            return format_response(
+                code=1001,
+                message="参数错误",
+                data=serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         serializer.save()
         return format_response(data=serializer.data, message="板块更新成功")
 
@@ -548,7 +605,9 @@ class AdminBoardDetailView(views.APIView):
         board_name = board.name
         board.delete()
         log_audit(
-            request, action="delete_board", target_type="board",
+            request,
+            action="delete_board",
+            target_type="board",
             target_id=board_id,
             detail={"slug": slug, "name": board_name},
         )
@@ -566,14 +625,19 @@ class AdminAssignModeratorView(views.APIView):
     请求体:
         moderator_id: 版主用户 ID（不传或 null 则撤换版主）
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, slug):
         board = get_object_or_404(Board, slug=slug)
         serializer = AssignModeratorSerializer(data=request.data)
         if not serializer.is_valid():
-            return format_response(code=1001, message="参数错误", data=serializer.errors,
-                                   status=status.HTTP_400_BAD_REQUEST)
+            return format_response(
+                code=1001,
+                message="参数错误",
+                data=serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         moderator_id = serializer.validated_data.get("moderator_id")
         if moderator_id:
@@ -581,9 +645,15 @@ class AdminAssignModeratorView(views.APIView):
             board.moderator = moderator
             board.save(update_fields=["moderator"])
             log_audit(
-                request, action="assign_moderator", target_type="board",
+                request,
+                action="assign_moderator",
+                target_type="board",
                 target_id=board.id,
-                detail={"slug": board.slug, "moderator_id": moderator.id, "moderator": moderator.username},
+                detail={
+                    "slug": board.slug,
+                    "moderator_id": moderator.id,
+                    "moderator": moderator.username,
+                },
             )
             return format_response(
                 data={"slug": board.slug, "moderator": moderator.username},
@@ -593,7 +663,9 @@ class AdminAssignModeratorView(views.APIView):
             board.moderator = None
             board.save(update_fields=["moderator"])
             log_audit(
-                request, action="remove_moderator", target_type="board",
+                request,
+                action="remove_moderator",
+                target_type="board",
                 target_id=board.id,
                 detail={"slug": board.slug},
             )
@@ -614,6 +686,7 @@ class AdminAuditLogListView(generics.ListAPIView):
         operator: 按操作人 ID 筛选
         target_type: 按对象类型筛选
     """
+
     queryset = AuditLog.objects.all().select_related("operator").order_by("-created_at")
     serializer_class = AuditLogListSerializer
     permission_classes = [IsAdminOrModerator]
@@ -651,6 +724,7 @@ class StatsOverviewView(views.APIView):
 
     返回总用户数、总帖子数、总回帖数、板块数。
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def get(self, request):
@@ -658,12 +732,14 @@ class StatsOverviewView(views.APIView):
         total_posts = Post.objects.count()
         total_comments = Comment.objects.count()
         total_boards = Board.objects.count()
-        return format_response(data={
-            "total_users": total_users,
-            "total_posts": total_posts,
-            "total_comments": total_comments,
-            "total_boards": total_boards,
-        })
+        return format_response(
+            data={
+                "total_users": total_users,
+                "total_posts": total_posts,
+                "total_comments": total_comments,
+                "total_boards": total_boards,
+            }
+        )
 
 
 class DailyStatsView(views.APIView):
@@ -677,12 +753,12 @@ class DailyStatsView(views.APIView):
 
     返回每日新增用户数、发帖量、回帖量。
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def get(self, request):
-        from datetime import datetime, timedelta
+        from datetime import timedelta
 
-        from django.db.models import Count
         from django.utils import timezone
 
         days = request.query_params.get("days", 7)
@@ -712,12 +788,14 @@ class DailyStatsView(views.APIView):
                 created_at__gte=day_start, created_at__lt=day_end
             ).count()
 
-            daily_data.append({
-                "date": date_str,
-                "new_users": new_users,
-                "new_posts": new_posts,
-                "new_comments": new_comments,
-            })
+            daily_data.append(
+                {
+                    "date": date_str,
+                    "new_users": new_users,
+                    "new_posts": new_posts,
+                    "new_comments": new_comments,
+                }
+            )
 
         return format_response(data=daily_data)
 
@@ -731,12 +809,12 @@ class ActiveUsersView(views.APIView):
     返回日活（DAU）和周活（WAU）用户数。
     活跃定义为当天/当周有回帖或发帖的用户。
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def get(self, request):
         from datetime import timedelta
 
-        from django.db.models import Count
         from django.utils import timezone
 
         now = timezone.now()
@@ -746,23 +824,29 @@ class ActiveUsersView(views.APIView):
         # 日活：今天有发帖或回帖的用户
         dau_users = set()
         for model in (Post, Comment):
-            ids = model.objects.filter(
-                created_at__gte=today_start
-            ).values_list("author_id", flat=True).distinct()
+            ids = (
+                model.objects.filter(created_at__gte=today_start)
+                .values_list("author_id", flat=True)
+                .distinct()
+            )
             dau_users.update(ids)
 
         # 周活：本周有发帖或回帖的用户
         wau_users = set()
         for model in (Post, Comment):
-            ids = model.objects.filter(
-                created_at__gte=week_start
-            ).values_list("author_id", flat=True).distinct()
+            ids = (
+                model.objects.filter(created_at__gte=week_start)
+                .values_list("author_id", flat=True)
+                .distinct()
+            )
             wau_users.update(ids)
 
-        return format_response(data={
-            "dau": len(dau_users),
-            "wau": len(wau_users),
-        })
+        return format_response(
+            data={
+                "dau": len(dau_users),
+                "wau": len(wau_users),
+            }
+        )
 
 
 # ============================================================
@@ -779,7 +863,10 @@ class AdminReportListView(generics.ListAPIView):
     查询参数:
         status: 按状态筛选（pending / resolved / dismissed）
     """
-    queryset = Report.objects.all().select_related("reporter", "post", "comment").order_by("-created_at")
+
+    queryset = (
+        Report.objects.all().select_related("reporter", "post", "comment").order_by("-created_at")
+    )
     serializer_class = AdminReportSerializer
     permission_classes = [IsAdminOrModerator]
     pagination_class = None
@@ -808,16 +895,17 @@ class AdminReportUpdateView(views.APIView):
     请求体:
         status: "resolved"（通过）或 "dismissed"（驳回）
     """
+
     permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, report_id):
-        from django.utils import timezone
-
         report = get_object_or_404(Report, pk=report_id)
         serializer = AdminReportUpdateSerializer(data=request.data)
         if not serializer.is_valid():
             return format_response(
-                code=1001, message="参数错误", data=serializer.errors,
+                code=1001,
+                message="参数错误",
+                data=serializer.errors,
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -827,11 +915,15 @@ class AdminReportUpdateView(views.APIView):
 
         if action == "delete_post" and not report.post_id:
             return format_response(
-                code=1001, message="该举报没有关联帖子", status=status.HTTP_400_BAD_REQUEST,
+                code=1001,
+                message="该举报没有关联帖子",
+                status=status.HTTP_400_BAD_REQUEST,
             )
         if action == "delete_comment" and not report.comment_id:
             return format_response(
-                code=1001, message="该举报没有关联评论", status=status.HTTP_400_BAD_REQUEST,
+                code=1001,
+                message="该举报没有关联评论",
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         target_snapshot = {
@@ -848,9 +940,13 @@ class AdminReportUpdateView(views.APIView):
         }
 
         if target_status == Report.STATUS_RESOLVED and action in ("delete_post", "delete_comment"):
-            self._notify_reporter(report, action, resolution_note, request.user, include_target=False)
+            self._notify_reporter(
+                report, action, resolution_note, request.user, include_target=False
+            )
             log_audit(
-                request, action="handle_report", target_type="report",
+                request,
+                action="handle_report",
+                target_type="report",
                 target_id=report.id,
                 detail=log_detail,
             )
@@ -867,7 +963,9 @@ class AdminReportUpdateView(views.APIView):
         report.save(update_fields=["status"])
         self._notify_reporter(report, action, resolution_note, request.user)
         log_audit(
-            request, action="handle_report", target_type="report",
+            request,
+            action="handle_report",
+            target_type="report",
             target_id=report.id,
             detail=log_detail,
         )
