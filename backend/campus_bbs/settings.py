@@ -15,6 +15,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+
+def env_bool(key: str, default: bool = False) -> bool:
+    val = os.environ.get(key)
+    if val is None:
+        return default
+    return val.strip().lower() in ("true", "1", "yes", "on")
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.path.join(BASE_DIR, ".env"))
@@ -95,7 +102,7 @@ DATABASES = {
         "HOST": os.environ.get("DB_HOST", "localhost"),
         "PORT": os.environ.get("DB_PORT", "5432"),
     }
-
+}
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
@@ -150,6 +157,8 @@ REST_FRAMEWORK = {
         "user": "1000/day",  # 登录用户一天 1000 次
         "anon": "100/day",  # 未登录用户一天 100 次
         "login": "5/minute",  # 登录接口每分钟限制 5 次，防止暴力破解
+        "write": "60/minute",  # 写操作（发帖、评论等）每分钟 60 次
+        "upload": "10/minute",  # 上传操作每分钟 10 次
     },
 }
 
@@ -158,7 +167,7 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "campus-bbs-discovery",
     }
-
+}
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://localhost",

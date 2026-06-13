@@ -55,6 +55,12 @@ vi.mock('../stores/user', () => ({
   useUserStore: vi.fn(() => mockStore.store),
 }))
 
+vi.mock('../stores/app', () => ({
+  useAppStore: vi.fn(() => ({
+    pushToast: vi.fn(),
+  })),
+}))
+
 vi.mock('../api/client', () => ({
   setAuthFailureHandler: vi.fn(),
 }))

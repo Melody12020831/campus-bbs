@@ -8,6 +8,7 @@ echo ""
 
 echo ">>> 1. 后端测试（pytest）"
 cd backend
+python manage.py migrate
 python -m pytest "$@"
 cd ..
 echo ""

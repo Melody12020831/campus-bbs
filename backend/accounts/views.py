@@ -1,10 +1,12 @@
 from django.contrib.auth import get_user_model
+from django.db.models import Count
 from rest_framework import generics, permissions, status, views
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from campus_bbs.throttling import UserOrAnonScopedRateThrottle
 from campus_bbs.utils import format_response
-from posts.serializers import PostListSerializer
 
 from .models import BanRecord
 
@@ -105,7 +107,9 @@ class ChangePasswordView(views.APIView):
             user = request.user
             # 校验旧密码是否正确
             if not user.check_password(serializer.validated_data.get("old_password")):
-                return format_response(code=2002, message="旧密码错误")
+                return format_response(
+                    code=2002, message="旧密码错误", status=status.HTTP_400_BAD_REQUEST
+                )
 
             # 设置新密码并保存
             user.set_password(serializer.validated_data.get("new_password"))
@@ -189,6 +193,12 @@ class UserDetailView(views.APIView):
         data["post_count"] = user.posts.count() if hasattr(user, "posts") else 0
         data["comment_count"] = user.comments.count() if hasattr(user, "comments") else 0
         return format_response(data=data)
+
+
+class StandardPageNumberPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = "page_size"
+    max_page_size = 100
 
 
 class UserPostsView(views.APIView):
