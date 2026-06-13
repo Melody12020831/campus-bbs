@@ -5,6 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 
 import client from '../../api/client'
+import * as clientModule from '../../api/client'
 
 vi.mock('vue-router', () => ({
   RouterLink: {
@@ -108,5 +109,54 @@ describe('PostDetailView comments', () => {
     expect(wrapper.text().match(/哇！/g)).toHaveLength(2)
     expect(wrapper.text().match(/你说的对/g)).toHaveLength(2)
     expect(wrapper.text().match(/怎么会出现两个评论？/g)).toHaveLength(1)
+  })
+
+  it('does not request comments after the post request returns 404', async () => {
+    client.get.mockImplementation((url) => {
+      if (url === '/posts/1/') {
+        const error = new Error('No Post matches the given query.')
+        error.status = 404
+        error.response = { status: 404, data: { detail: 'No Post matches the given query.' } }
+        return Promise.reject(error)
+      }
+      return Promise.resolve({})
+    })
+
+    const PostDetailView = (await import('./PostDetailView.vue')).default
+    const wrapper = mount(PostDetailView, {
+      global: {
+        plugins: [createPinia()],
+      },
+    })
+
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('帖子不存在或已被删除。')
+    expect(client.get).not.toHaveBeenCalledWith('/posts/1/comments/', expect.anything())
+  })
+
+  it('toggles favorite through the interaction API when the action bar emits favorite', async () => {
+    vi.spyOn(clientModule, 'getStoredAccessToken').mockReturnValue('test-token')
+    client.get.mockImplementation((url) => {
+      if (url === '/posts/1/') return Promise.resolve(post)
+      if (url === '/posts/1/comments/') return Promise.resolve({ count: 0, next: null, results: [] })
+      if (url === '/interactions/favorites/') return Promise.resolve({ count: 0, next: null, results: [] })
+      return Promise.resolve({})
+    })
+    client.post.mockResolvedValue({ id: 7, post: 1 })
+
+    const PostDetailView = (await import('./PostDetailView.vue')).default
+    const wrapper = mount(PostDetailView, {
+      global: {
+        plugins: [createPinia()],
+      },
+    })
+
+    await flushPromises()
+    await wrapper.findAll('.action-button')[1].trigger('click')
+    await flushPromises()
+
+    expect(client.post).toHaveBeenCalledWith('/interactions/favorites/', { post: 1 })
+    expect(wrapper.text()).toContain('已收藏')
   })
 })

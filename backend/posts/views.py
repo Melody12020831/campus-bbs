@@ -1,17 +1,19 @@
-import os
-import uuid
 from datetime import timedelta
+from pathlib import Path
+from uuid import uuid4
 
 from django.core.files.storage import default_storage
-from django.db.models import Count, ExpressionWrapper, F, IntegerField, Q, Value
+from django.db.models import Count, ExpressionWrapper, F, IntegerField, Prefetch, Q, Value
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
+from campus_bbs.throttling import UserOrAnonScopedRateThrottle
 from campus_bbs.utils import format_response
 
 from .models import Board, Comment, Post
@@ -22,7 +24,6 @@ from .serializers import (
     PostDetailSerializer,
     PostListSerializer,
 )
-
 
 POST_EDIT_TIME_LIMIT = timedelta(minutes=30)
 
@@ -83,9 +84,11 @@ class BoardViewSet(StandardResponseModelViewSet):
     Board API for listing campus sections and maintaining section metadata.
     """
 
-    queryset = Board.objects.select_related("parent", "moderator").annotate(
-        post_count=Count("posts", filter=Q(posts__is_draft=False))
-    ).all()
+    queryset = (
+        Board.objects.select_related("parent", "moderator")
+        .annotate(post_count=Count("posts", filter=Q(posts__is_draft=False)))
+        .order_by("name")
+    )
     serializer_class = BoardSerializer
     lookup_field = "slug"
 
@@ -101,9 +104,17 @@ class PostViewSet(StandardResponseModelViewSet):
     """
 
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, UserOrAnonScopedRateThrottle]
     create_success_message = "帖子创建成功"
     update_success_message = "帖子更新成功"
     destroy_success_message = "帖子删除成功"
+
+    def get_throttles(self):
+        if self.action in ("create", "update", "partial_update", "destroy"):
+            self.throttle_scope = "write"
+        else:
+            self.throttle_scope = None
+        return super().get_throttles()
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -121,6 +132,15 @@ class PostViewSet(StandardResponseModelViewSet):
                 ),
             )
         )
+        if self.action == "retrieve":
+            queryset = queryset.prefetch_related(
+                Prefetch(
+                    "comments",
+                    queryset=Comment.objects.select_related(
+                        "author", "quote", "quote__author"
+                    ).order_by("created_at"),
+                )
+            )
 
         if self.action in ("list", "retrieve"):
             user = self.request.user
@@ -140,7 +160,9 @@ class PostViewSet(StandardResponseModelViewSet):
             else:
                 queryset = queryset.filter(is_draft=False)
 
-        board_slug = self.request.query_params.get("board") or self.request.query_params.get("board_slug")
+        board_slug = self.request.query_params.get("board") or self.request.query_params.get(
+            "board_slug"
+        )
         if board_slug:
             queryset = queryset.filter(board__slug=board_slug)
 
@@ -157,7 +179,7 @@ class PostViewSet(StandardResponseModelViewSet):
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         Post.objects.filter(pk=instance.pk).update(view_count=F("view_count") + 1)
-        instance.refresh_from_db(fields=["view_count"])
+        instance.view_count = (instance.view_count or 0) + 1
         serializer = self.get_serializer(instance)
         return format_response(data=serializer.data)
 
@@ -169,7 +191,11 @@ class PostViewSet(StandardResponseModelViewSet):
         serializer.save()
 
     def _order_queryset(self, queryset):
-        ordering = self.request.query_params.get("ordering") or self.request.query_params.get("sort") or "latest"
+        ordering = (
+            self.request.query_params.get("ordering")
+            or self.request.query_params.get("sort")
+            or "latest"
+        )
         if ordering in ("time", "latest", "-created_at"):
             return queryset.order_by("-is_pinned", "-created_at")
         if ordering in ("oldest", "created_at"):
@@ -188,6 +214,8 @@ class PostViewSet(StandardResponseModelViewSet):
 class ImageUploadView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "upload"
 
     def post(self, request):
         file = request.FILES.get("image")
@@ -195,15 +223,19 @@ class ImageUploadView(APIView):
             return format_response(
                 code=1001, message="请选择图片", status=status.HTTP_400_BAD_REQUEST
             )
-        ext = os.path.splitext(file.name)[1].lower()
+        ext = Path(file.name).suffix.lower()
         if ext not in (".jpg", ".jpeg", ".png", ".gif", ".webp"):
             return format_response(
-                code=1002, message="仅支持 jpg/png/gif/webp 格式", status=status.HTTP_400_BAD_REQUEST
+                code=1002,
+                message="仅支持 jpg/png/gif/webp 格式",
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        filename = f"posts/{uuid.uuid4().hex}{ext}"
+        filename = f"posts/{uuid4().hex}{ext}"
         path = default_storage.save(filename, file)
         url = f"/media/{path}"
-        return format_response(data={"url": url}, message="上传成功", status=status.HTTP_201_CREATED)
+        return format_response(
+            data={"url": url}, message="上传成功", status=status.HTTP_201_CREATED
+        )
 
 
 class CommentViewSet(StandardResponseModelViewSet):
@@ -213,18 +245,31 @@ class CommentViewSet(StandardResponseModelViewSet):
 
     serializer_class = CommentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, UserOrAnonScopedRateThrottle]
     create_success_message = "回复创建成功"
     update_success_message = "回复更新成功"
     destroy_success_message = "回复删除成功"
 
+    def get_throttles(self):
+        if self.action in ("create", "update", "partial_update", "destroy"):
+            self.throttle_scope = "write"
+        else:
+            self.throttle_scope = None
+        return super().get_throttles()
+
     def get_queryset(self):
         queryset = Comment.objects.select_related(
-            "post",
-            "author",
-            "parent",
-            "quote",
-            "quote__author",
+            "post", "author", "parent", "quote", "quote__author"
         )
+        if self.action in ("list", "retrieve"):
+            queryset = queryset.prefetch_related(
+                Prefetch(
+                    "replies",
+                    queryset=Comment.objects.select_related(
+                        "author", "quote", "quote__author"
+                    ).order_by("created_at"),
+                )
+            )
         post_pk = self.kwargs.get("post_pk") or self.request.query_params.get("post")
         if post_pk:
             queryset = queryset.filter(post_id=post_pk)

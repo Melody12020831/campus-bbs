@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -171,9 +170,7 @@ class Migration(migrations.Migration):
                 "verbose_name_plural": "关注",
                 "db_table": "follows",
                 "constraints": [
-                    models.UniqueConstraint(
-                        fields=("follower", "following"), name="unique_follow"
-                    )
+                    models.UniqueConstraint(fields=("follower", "following"), name="unique_follow")
                 ],
             },
         ),
@@ -217,9 +214,7 @@ class Migration(migrations.Migration):
                 "verbose_name_plural": "点赞",
                 "db_table": "likes",
                 "indexes": [
-                    models.Index(
-                        fields=["content_type", "object_id"], name="likes_ct_obj_idx"
-                    )
+                    models.Index(fields=["content_type", "object_id"], name="likes_ct_obj_idx")
                 ],
                 "constraints": [
                     models.UniqueConstraint(

@@ -8,10 +8,11 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
 from django.db.models import Sum
+from rest_framework.test import APIRequestFactory, force_authenticate
+
 from accounts.models import User
 from interactions.models import Like, Notification
 from posts.models import Board, Comment, Post
-from rest_framework.test import APIRequestFactory, force_authenticate
 from reputation.models import PointRule, PointTransaction, UserLevel
 from reputation.views import LeaderboardView, PointHistoryView, UserLevelView
 
@@ -86,7 +87,9 @@ class Command(BaseCommand):
         UserLevel.objects.bulk_create(
             [
                 UserLevel(name="Bronze", min_points=0, title="新手", privileges="基础发言"),
-                UserLevel(name="Silver", min_points=10, title="活跃用户", privileges="更多发言权限"),
+                UserLevel(
+                    name="Silver", min_points=10, title="活跃用户", privileges="更多发言权限"
+                ),
                 UserLevel(name="Gold", min_points=15, title="资深用户", privileges="优先推荐"),
             ]
         )
@@ -128,8 +131,12 @@ class Command(BaseCommand):
         )
 
         # Verify the real database side effects produced by signals.
-        alice_total = PointTransaction.objects.filter(user=alice).aggregate(total=Sum("amount"))["total"] or 0
-        bob_total = PointTransaction.objects.filter(user=bob).aggregate(total=Sum("amount"))["total"] or 0
+        alice_total = (
+            PointTransaction.objects.filter(user=alice).aggregate(total=Sum("amount"))["total"] or 0
+        )
+        bob_total = (
+            PointTransaction.objects.filter(user=bob).aggregate(total=Sum("amount"))["total"] or 0
+        )
         alice_history_count = PointTransaction.objects.filter(user=alice).count()
         bob_history_count = PointTransaction.objects.filter(user=bob).count()
         notification_count = Notification.objects.count()
@@ -141,7 +148,9 @@ class Command(BaseCommand):
         expected_notification_count = 2
 
         if alice_total != expected_alice_total:
-            raise CommandError(f"alice total points mismatch: {alice_total} != {expected_alice_total}")
+            raise CommandError(
+                f"alice total points mismatch: {alice_total} != {expected_alice_total}"
+            )
         if bob_total != expected_bob_total:
             raise CommandError(f"bob total points mismatch: {bob_total} != {expected_bob_total}")
         if alice_history_count != expected_alice_history_count:

@@ -319,3 +319,48 @@ class TestAdminAssignModerator:
             format="json",
         )
         assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.django_db
+class TestModeratorBoardManagement:
+    """测试版主的板块管理权限"""
+
+    @pytest.fixture
+    def moderator(self, db, create_user):
+        return create_user(
+            student_id="MOD_BD",
+            username="mod_board",
+            role="moderator",
+        )
+
+    def test_moderator_can_list_boards(self, api_client, moderator, sample_board):
+        api_client.force_authenticate(user=moderator)
+        response = api_client.get("/api/admin/boards/")
+        assert response.status_code == 200
+        assert len(response.data["data"]) >= 1
+
+    def test_moderator_can_create_board(self, api_client, moderator):
+        api_client.force_authenticate(user=moderator)
+        response = api_client.post(
+            "/api/admin/boards/",
+            {"name": "新板块", "slug": "new-board"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+
+    def test_moderator_can_delete_board(self, api_client, moderator, sample_board):
+        api_client.force_authenticate(user=moderator)
+        response = api_client.delete(f"/api/admin/boards/{sample_board.slug}/")
+        assert response.status_code == 200
+
+    def test_moderator_can_assign_moderator(self, api_client, moderator, create_user, sample_board):
+        new_mod = create_user(student_id="NEW_MOD", username="new_mod", role="moderator")
+        api_client.force_authenticate(user=moderator)
+        response = api_client.patch(
+            f"/api/admin/boards/{sample_board.slug}/moderator/",
+            {"moderator_id": new_mod.id},
+            format="json",
+        )
+        assert response.status_code == 200
+        sample_board.refresh_from_db()
+        assert sample_board.moderator == new_mod

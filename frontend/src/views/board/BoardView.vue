@@ -22,7 +22,7 @@
           <button :class="{ active: ordering === '-created_at' }" @click="setOrdering('-created_at')">最新</button>
           <button :class="{ active: ordering === '-hot_score' }" @click="setOrdering('-hot_score')">最热</button>
         </div>
-        <RouterLink class="primary-button" :to="{ name: 'post-create' }">发布新帖</RouterLink>
+        <RouterLink class="primary-button" :to="{ name: 'post-create', query: { board: postStore.currentBoard?.id } }">发布新帖</RouterLink>
       </div>
 
       <div v-if="postsLoading" class="loading-text">加载帖子中...</div>
@@ -126,7 +126,7 @@ function loadPrev() {
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 1.2rem;
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--accent);
 }
 
@@ -185,7 +185,7 @@ function loadPrev() {
 .sort-tabs button.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--color-bg);
+  color: #FFFFFF;
 }
 
 .sort-tabs button:hover:not(.active) {

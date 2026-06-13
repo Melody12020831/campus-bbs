@@ -55,14 +55,14 @@ const toneClass = computed(() => {
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 1.1rem;
-  color: var(--color-bg);
+  color: #FFFFFF;
   background: var(--color-board-1);
   flex-shrink: 0;
 }
 
 .board-card--tone-2 .board-icon { background: var(--color-board-2); }
 .board-card--tone-3 .board-icon { background: var(--color-board-3); }
-.board-card--tone-4 .board-icon { background: var(--color-board-4); color: var(--color-bg); }
+.board-card--tone-4 .board-icon { background: var(--color-board-4); color: #FFFFFF; }
 .board-card--tone-5 .board-icon { background: var(--color-board-5); color: var(--color-text-primary); }
 .board-card--tone-6 .board-icon { background: var(--color-board-6); color: var(--color-text-primary); }
 

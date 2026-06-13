@@ -6,7 +6,14 @@
 
     <div class="comment-main">
       <div class="comment-meta">
-        <span class="comment-author">{{ authorName }}</span>
+        <RouterLink
+          v-if="!comment.is_anonymous && comment.author?.id"
+          class="comment-author comment-author--link"
+          :to="{ name: 'user-profile', params: { id: comment.author.id } }"
+        >
+          {{ authorName }}
+        </RouterLink>
+        <span v-else class="comment-author">{{ authorName }}</span>
         <time class="comment-time">{{ formattedCreatedAt }}</time>
       </div>
 
@@ -23,6 +30,10 @@
           :class="{ active: comment.liked, animating: isCommentAnimating(comment.id) }"
           @click="$emit('like', comment)"
         >
+          <svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path v-if="comment.liked" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor" stroke="none" />
+            <path v-else d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
           赞 {{ comment.like_count ?? 0 }}
         </button>
         <button type="button" class="reply-button" @click="$emit('reply', comment)">
@@ -47,6 +58,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 const props = defineProps({
   comment: {
@@ -119,7 +131,7 @@ const formattedCreatedAt = computed(() => {
   background: var(--color-accent);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-full);
-  color: var(--color-bg);
+  color: #FFFFFF;
   display: flex;
   flex: 0 0 auto;
   font-size: 11px;
@@ -160,6 +172,15 @@ const formattedCreatedAt = computed(() => {
   font-weight: 400;
 }
 
+.comment-author--link {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.comment-author--link:hover {
+  color: var(--color-accent);
+}
+
 .comment-time {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
@@ -190,7 +211,17 @@ const formattedCreatedAt = computed(() => {
   margin-top: var(--space-3);
 }
 
+.inline-icon {
+  height: 14px;
+  width: 14px;
+  flex-shrink: 0;
+  vertical-align: -2px;
+}
+
 .inline-action {
+  align-items: center;
+  display: inline-flex;
+  gap: 3px;
   background: transparent;
   border: 0;
   color: var(--color-text-muted);
@@ -201,7 +232,7 @@ const formattedCreatedAt = computed(() => {
 
 .inline-action.active,
 .inline-action:hover {
-  color: var(--color-accent);
+  color: #F472B6;
 }
 
 .inline-action.animating {

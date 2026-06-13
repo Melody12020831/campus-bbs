@@ -11,9 +11,10 @@
         class="primary-button"
         type="button"
         :disabled="!interactionStore.hasUnread || loading"
+        :title="interactionStore.hasUnread ? '将所有未读通知标记为已读' : '暂无未读通知'"
         @click="handleMarkAllRead"
       >
-        全部标记已读
+        {{ interactionStore.hasUnread ? '全部标记已读' : '暂无未读通知' }}
       </button>
     </header>
 
@@ -307,7 +308,7 @@ async function handleMarkSelectedRead() {
 }
 
 .filter-group button.active {
-  color: var(--color-bg);
+  color: #FFFFFF;
   border-color: var(--accent);
   background: var(--accent);
 }

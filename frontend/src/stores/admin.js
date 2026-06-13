@@ -56,8 +56,8 @@ export const useAdminStore = defineStore('admin', {
     async changeUserRole(userId, role) {
       return client.patch(`/admin/users/${userId}/role/`, { role })
     },
-    async banUser(userId, { reason, expires_at }) {
-      return client.post(`/admin/users/${userId}/ban/`, { reason, expires_at })
+    async banUser(userId, { reason, expires_at: expiresAt }) {
+      return client.post(`/admin/users/${userId}/ban/`, { reason, expires_at: expiresAt })
     },
     async unbanUser(recordId) {
       return client.patch(`/admin/ban-records/${recordId}/unban/`)

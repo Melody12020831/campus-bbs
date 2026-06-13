@@ -1,25 +1,24 @@
 from django.contrib import admin
 
-from .models import PointTransaction, PointRule, UserLevel
+from .models import PointRule, PointTransaction, UserLevel
 
 
 @admin.register(PointTransaction)
 class PointTransactionAdmin(admin.ModelAdmin):
-	list_display = ("user", "amount", "reason", "post", "comment", "created_at")
-	list_filter = ("reason", "created_at")
-	search_fields = ("user__username",)
-	readonly_fields = ("created_at",)
+    list_display = ("user", "amount", "reason", "post", "comment", "created_at")
+    list_filter = ("reason", "created_at")
+    search_fields = ("user__username",)
+    readonly_fields = ("created_at",)
 
 
 @admin.register(PointRule)
 class PointRuleAdmin(admin.ModelAdmin):
-	list_display = ("action", "points", "enabled")
-	list_editable = ("points", "enabled")
-	search_fields = ("action",)
+    list_display = ("action", "points", "enabled")
+    list_editable = ("points", "enabled")
+    search_fields = ("action",)
 
 
 @admin.register(UserLevel)
 class UserLevelAdmin(admin.ModelAdmin):
-	list_display = ("name", "min_points", "title")
-	ordering = ("-min_points",)
-
+    list_display = ("name", "min_points", "title")
+    ordering = ("-min_points",)
