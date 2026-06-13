@@ -1,15 +1,15 @@
 <template>
   <section class="comments-section">
     <div class="comments-header">
-      <h2 class="comments-title">{{ totalCount }} comments</h2>
-      <div class="sort-toggle" aria-label="Comment sorting">
+      <h2 class="comments-title">{{ totalCount }} 条评论</h2>
+      <div class="sort-toggle" aria-label="评论排序">
         <button
           type="button"
           class="sort-button"
           :class="{ active: sortOrder === 'oldest' }"
           @click="$emit('sort-change', 'oldest')"
         >
-          Oldest
+          最早
         </button>
         <button
           type="button"
@@ -17,16 +17,16 @@
           :class="{ active: sortOrder === 'newest' }"
           @click="$emit('sort-change', 'newest')"
         >
-          Newest
+          最新
         </button>
       </div>
     </div>
 
-    <div v-if="loading" class="comment-state">Loading comments...</div>
+    <div v-if="loading" class="comment-state">正在加载评论...</div>
 
     <div v-else-if="error" class="comment-state comment-state--error">
       <span>{{ error }}</span>
-      <button type="button" class="state-button" @click="$emit('retry')">Retry</button>
+      <button type="button" class="state-button" @click="$emit('retry')">重试</button>
     </div>
 
     <div v-else-if="comments.length" class="comment-list">
@@ -34,16 +34,17 @@
         v-for="comment in comments"
         :key="comment.id"
         :comment="comment"
+        :is-comment-animating="isCommentAnimating"
         @reply="$emit('reply', $event)"
         @like="$emit('like-comment', $event)"
       />
     </div>
 
-    <div v-else class="comment-state">No comments yet.</div>
+    <div v-else class="comment-state">还没有评论，来说两句？</div>
 
     <div v-if="hasMore && !loading" class="pagination-row">
       <button type="button" class="load-more-button" @click="$emit('load-more')">
-        Load more
+        加载更多
       </button>
     </div>
   </section>
@@ -76,6 +77,10 @@ defineProps({
   sortOrder: {
     type: String,
     default: 'oldest',
+  },
+  isCommentAnimating: {
+    type: Function,
+    default: () => false,
   },
 })
 

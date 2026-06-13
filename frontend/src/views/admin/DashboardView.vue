@@ -115,7 +115,7 @@ onMounted(loadAll)
 
 .stat-value {
   font-size: 2rem;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--accent);
   line-height: 1.1;
 }
@@ -128,7 +128,7 @@ onMounted(loadAll)
 .section-title {
   margin: 0 0 14px;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .table-wrap {
@@ -157,6 +157,6 @@ onMounted(loadAll)
 }
 
 .data-table tbody tr:hover {
-  background: rgba(37, 99, 235, 0.03);
+  background: color-mix(in srgb, var(--color-accent), transparent 97%);
 }
 </style>

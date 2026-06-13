@@ -4,9 +4,16 @@ from rest_framework.test import APIClient
 
 User = get_user_model()
 
+
 @pytest.fixture
 def api_client():
     return APIClient()
+
+
+@pytest.fixture(autouse=True)
+def isolated_media_root(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
+
 
 @pytest.fixture
 def create_user(db):
@@ -19,7 +26,9 @@ def create_user(db):
         }
         defaults.update(kwargs)
         return User.objects.create_user(password=password, **defaults)
+
     return _create_user
+
 
 @pytest.fixture
 def authenticated_client(api_client, create_user):

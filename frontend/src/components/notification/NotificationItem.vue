@@ -139,13 +139,13 @@ async function handleMarkRead() {
   align-items: center;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface-card);
 }
 
 .notification-item.is-unread {
-  border-color: rgba(37, 99, 235, 0.2);
-  background: rgba(37, 99, 235, 0.04);
+  border-color: color-mix(in srgb, var(--color-accent), transparent 80%);
+  background: color-mix(in srgb, var(--color-accent), transparent 96%);
 }
 
 .notification-main {
@@ -181,11 +181,14 @@ async function handleMarkRead() {
 .type-badge {
   min-width: 44px;
   padding: 5px 8px;
-  border-radius: 999px;
-  color: #ffffff;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
+  color: #FFFFFF;
   background: var(--accent);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
   text-align: center;
 }
 
@@ -200,17 +203,20 @@ async function handleMarkRead() {
 }
 
 .type-badge[data-type='system'] {
-  background: #64748b;
+  background: var(--color-divider);
+  color: var(--color-text-primary);
 }
 
 .mark-read-button {
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #ffffff;
+  border-radius: var(--radius-full);
+  background: transparent;
   color: var(--accent);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
 }
 
 .mark-read-button:disabled {

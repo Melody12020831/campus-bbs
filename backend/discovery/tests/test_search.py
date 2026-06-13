@@ -55,7 +55,10 @@ def test_post_matches_and_sqlite_style_score_find_title_and_body_hits():
     assert search_score(post, "campus") == 3.0
 
 
-@pytest.mark.skipif(not has_post_model(), reason="M2 posts.Post is not implemented in this workspace.")
+@pytest.mark.skipif(
+    not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
+)
 def test_search_sqlite_fallback_title_body_no_results_and_filters():
-    pytest.skip("Requires concrete M1/M2 factories once accounts.User and posts.Post/Board are implemented.")
-
+    pytest.skip(
+        "Requires concrete M1/M2 factories once accounts.User and posts.Post/Board are implemented."
+    )

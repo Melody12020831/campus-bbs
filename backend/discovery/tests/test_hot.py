@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from discovery.utils import HOT_POSTS_CACHE_KEY, attach_hot_scores, hot_score
+from discovery.utils import HOT_POSTS_CACHE_KEY, attach_hot_scores, hot_posts_cache_key, hot_score
 
 
 def has_post_model():
@@ -17,6 +17,10 @@ def has_post_model():
     except LookupError:
         return False
     return True
+
+
+def get_post_models():
+    return apps.get_model("posts", "Board"), apps.get_model("posts", "Post")
 
 
 def test_hot_score_uses_backend_formula():
@@ -65,7 +69,9 @@ def test_hot_dependency_missing_returns_clear_503():
 
 
 @pytest.mark.django_db
-@pytest.mark.skipif(not has_post_model(), reason="M2 posts.Post is not implemented in this workspace.")
+@pytest.mark.skipif(
+    not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
+)
 def test_hot_cache_key_exists_after_successful_request():
     cache.delete(HOT_POSTS_CACHE_KEY)
 
@@ -74,3 +80,85 @@ def test_hot_cache_key_exists_after_successful_request():
     assert response.status_code == 200
     assert cache.get(HOT_POSTS_CACHE_KEY) is not None
 
+
+@pytest.mark.django_db
+@pytest.mark.skipif(
+    not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
+)
+def test_hot_week_period_only_returns_recent_posts(create_user):
+    cache.delete(hot_posts_cache_key("week"))
+    Board, Post = get_post_models()
+    author = create_user(student_id="HOTW001", username="hot_week_author")
+    board = Board.objects.create(name="热榜周榜", slug="hot-week")
+    recent = Post.objects.create(
+        title="周内热帖", body="A", author=author, board=board, view_count=1
+    )
+    old = Post.objects.create(
+        title="周外热帖", body="B", author=author, board=board, view_count=1000
+    )
+    Post.objects.filter(pk=recent.pk).update(created_at=timezone.now() - timedelta(days=3))
+    Post.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=8))
+
+    response = APIClient().get(reverse("discovery-hot"), {"period": "week"})
+
+    titles = [item["title"] for item in response.data]
+    assert response.status_code == 200
+    assert recent.title in titles
+    assert old.title not in titles
+
+
+@pytest.mark.django_db
+@pytest.mark.skipif(
+    not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
+)
+def test_hot_month_period_includes_month_posts_but_excludes_older_posts(create_user):
+    cache.delete(hot_posts_cache_key("month"))
+    Board, Post = get_post_models()
+    author = create_user(student_id="HOTM001", username="hot_month_author")
+    board = Board.objects.create(name="热榜月榜", slug="hot-month")
+    month_post = Post.objects.create(
+        title="月内热帖", body="A", author=author, board=board, view_count=1
+    )
+    older_post = Post.objects.create(
+        title="月外热帖", body="B", author=author, board=board, view_count=1000
+    )
+    Post.objects.filter(pk=month_post.pk).update(created_at=timezone.now() - timedelta(days=20))
+    Post.objects.filter(pk=older_post.pk).update(created_at=timezone.now() - timedelta(days=31))
+
+    response = APIClient().get(reverse("discovery-hot"), {"period": "month"})
+
+    titles = [item["title"] for item in response.data]
+    assert response.status_code == 200
+    assert month_post.title in titles
+    assert older_post.title not in titles
+
+
+@pytest.mark.django_db
+@pytest.mark.skipif(
+    not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
+)
+def test_hot_all_period_keeps_older_posts(create_user):
+    cache.delete(hot_posts_cache_key("all"))
+    Board, Post = get_post_models()
+    author = create_user(student_id="HOTA001", username="hot_all_author")
+    board = Board.objects.create(name="热榜总榜", slug="hot-all")
+    older_post = Post.objects.create(
+        title="总榜旧热帖", body="A", author=author, board=board, view_count=1000
+    )
+    Post.objects.filter(pk=older_post.pk).update(created_at=timezone.now() - timedelta(days=60))
+
+    response = APIClient().get(reverse("discovery-hot"), {"period": "all"})
+
+    assert response.status_code == 200
+    assert older_post.title in [item["title"] for item in response.data]
+
+
+@pytest.mark.django_db
+@pytest.mark.skipif(
+    not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
+)
+def test_hot_rejects_invalid_period():
+    response = APIClient().get(reverse("discovery-hot"), {"period": "year"})
+
+    assert response.status_code == 400
+    assert "Invalid hot period" in response.data["detail"]

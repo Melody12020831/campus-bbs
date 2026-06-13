@@ -11,9 +11,10 @@
         class="primary-button"
         type="button"
         :disabled="!interactionStore.hasUnread || loading"
+        :title="interactionStore.hasUnread ? '将所有未读通知标记为已读' : '暂无未读通知'"
         @click="handleMarkAllRead"
       >
-        全部标记已读
+        {{ interactionStore.hasUnread ? '全部标记已读' : '暂无未读通知' }}
       </button>
     </header>
 
@@ -246,6 +247,9 @@ async function handleMarkSelectedRead() {
 .notification-header h1 {
   margin: 0 0 8px;
   font-size: 1.7rem;
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
 }
 
 .notification-header p:last-child {
@@ -295,16 +299,18 @@ async function handleMarkSelectedRead() {
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #ffffff;
+  border-radius: var(--radius-full);
+  background: transparent;
   color: var(--text-secondary);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
 }
 
 .filter-group button.active {
-  color: var(--accent);
-  border-color: rgba(37, 99, 235, 0.28);
-  background: rgba(37, 99, 235, 0.08);
+  color: #FFFFFF;
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .notification-list {

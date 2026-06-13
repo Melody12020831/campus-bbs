@@ -61,18 +61,21 @@ function extractErrorMessage(resp) {
   if (!body) {
     return null
   }
-  // 统一格式 { code, message }
-  if (body.message && typeof body.message === 'string') {
-    return body.message
+
+  const errorData = body.data && typeof body.data === 'object' ? body.data : body
+  const firstField = Object.values(errorData)[0]
+  if (Array.isArray(firstField) && typeof firstField[0] === 'string') {
+    return firstField[0]
   }
-  // DRF 默认错误格式 { detail: "..." }
+
+  if (errorData.non_field_errors?.[0]) {
+    return errorData.non_field_errors[0]
+  }
   if (body.detail && typeof body.detail === 'string') {
     return body.detail
   }
-  // DRF 字段错误格式 { field: ["msg"] }
-  const firstField = Object.values(body)[0]
-  if (Array.isArray(firstField) && typeof firstField[0] === 'string') {
-    return firstField[0]
+  if (body.message && typeof body.message === 'string') {
+    return body.message
   }
   return null
 }
@@ -132,7 +135,7 @@ client.interceptors.response.use(
     const payload = response.data
     if (payload && typeof payload === 'object' && 'code' in payload && 'data' in payload) {
       if (payload.code !== 0) {
-        const err = new Error(payload.message || '请求失败')
+        const err = new Error(extractErrorMessage(response) || payload.message || '请求失败')
         err.response = response
         throw err
       }

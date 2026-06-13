@@ -1,11 +1,10 @@
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
-from django.utils import timezone
 
-from posts.models import Post, Comment
 from interactions.models import Like
+from posts.models import Comment, Post
 
-from .models import PointTransaction, PointRule
+from .models import PointRule, PointTransaction
 
 
 def _get_points_for(action: str) -> int:
@@ -24,7 +23,9 @@ def post_created_or_featured(sender, instance: Post, created, **kwargs):
     if created:
         pts = _get_points_for("post")
         if pts:
-            PointTransaction.objects.create(user=instance.author, amount=pts, reason=PointTransaction.REASON_POST, post=instance)
+            PointTransaction.objects.create(
+                user=instance.author, amount=pts, reason=PointTransaction.REASON_POST, post=instance
+            )
 
 
 @receiver(pre_save, sender=Post)
@@ -48,7 +49,12 @@ def post_featured_award(sender, instance: Post, created, **kwargs):
     if not prev and instance.is_featured:
         pts = _get_points_for("featured")
         if pts:
-            PointTransaction.objects.create(user=instance.author, amount=pts, reason=PointTransaction.REASON_FEATURED, post=instance)
+            PointTransaction.objects.create(
+                user=instance.author,
+                amount=pts,
+                reason=PointTransaction.REASON_FEATURED,
+                post=instance,
+            )
 
 
 @receiver(post_save, sender=Comment)
@@ -57,7 +63,13 @@ def comment_created_award(sender, instance: Comment, created, **kwargs):
         return
     pts = _get_points_for("comment")
     if pts:
-        PointTransaction.objects.create(user=instance.author, amount=pts, reason=PointTransaction.REASON_COMMENT, post=instance.post, comment=instance)
+        PointTransaction.objects.create(
+            user=instance.author,
+            amount=pts,
+            reason=PointTransaction.REASON_COMMENT,
+            post=instance.post,
+            comment=instance,
+        )
 
 
 @receiver(post_save, sender=Like)

@@ -570,7 +570,8 @@ async function handleSaveProfile() {
 
 .hero-bg {
   height: 160px;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #ec4899 100%);
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .hero-body {
@@ -587,10 +588,10 @@ async function handleSaveProfile() {
   height: 100px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  border: 4px solid #fff;
-  background: linear-gradient(135deg, #f5df8f, #ffb06f);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-divider);
+  background: var(--color-accent);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -602,8 +603,9 @@ async function handleSaveProfile() {
 
 .avatar-initials {
   font-size: 2.2rem;
-  font-weight: 800;
-  color: #0d1628;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: #FFFFFF;
 }
 
 .hero-info-row {
@@ -621,7 +623,10 @@ async function handleSaveProfile() {
 .hero-name {
   margin: 0 0 10px;
   font-size: 1.6rem;
+  font-weight: 400;
+  letter-spacing: 2px;
   line-height: 1.2;
+  text-transform: uppercase;
 }
 
 .hero-meta {
@@ -633,15 +638,18 @@ async function handleSaveProfile() {
 
 .meta-chip {
   padding: 4px 12px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-family: var(--font-mono);
   font-size: 0.82rem;
   color: var(--text-secondary);
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 1px;
 }
 
 .role-chip {
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--color-accent-light);
   color: var(--accent);
 }
 
@@ -679,11 +687,13 @@ async function handleSaveProfile() {
 
 .stat-item:hover {
   border-color: var(--accent);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .stat-item strong {
   font-size: 1.4rem;
+  font-family: var(--font-mono);
+  font-weight: 400;
   color: var(--text-primary);
 }
 
@@ -705,10 +715,12 @@ async function handleSaveProfile() {
   border: none;
   background: transparent;
   padding: 10px 16px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 0.92rem;
+  letter-spacing: 1px;
   color: var(--text-secondary);
-  border-radius: 8px;
+  border-radius: var(--radius-full);
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -719,12 +731,12 @@ async function handleSaveProfile() {
 
 .tab-btn:hover {
   color: var(--accent);
-  background: rgba(37, 99, 235, 0.06);
+  background: color-mix(in srgb, var(--color-accent), transparent 94%);
 }
 
 .tab-btn.active {
   color: var(--accent);
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--color-accent-light);
 }
 
 .tab-badge {
@@ -735,8 +747,9 @@ async function handleSaveProfile() {
   padding: 0 5px;
   border-radius: 999px;
   font-size: 0.72rem;
-  font-weight: 700;
-  color: #fff;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: #FFFFFF;
   background: var(--accent);
 }
 
@@ -780,20 +793,23 @@ async function handleSaveProfile() {
 
 .post-badge {
   padding: 2px 8px;
-  border-radius: 4px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 400;
+  letter-spacing: 1px;
 }
 
-.pin-badge { background: rgba(37, 99, 235, 0.1); color: var(--accent); }
-.feat-badge { background: rgba(245, 158, 11, 0.12); color: #d97706; }
-.anon-badge { background: rgba(107, 114, 128, 0.1); color: var(--text-secondary); }
-.draft-badge { background: rgba(220, 38, 38, 0.08); color: var(--danger); }
+.pin-badge { background: transparent; color: var(--accent); }
+.feat-badge { background: transparent; color: var(--color-warm); }
+.anon-badge { background: transparent; color: var(--text-secondary); }
+.draft-badge { background: transparent; color: var(--danger); }
 
 .post-title {
   margin: 0;
   font-size: 1.05rem;
+  font-weight: 400;
 }
 
 .post-excerpt {
@@ -812,6 +828,8 @@ async function handleSaveProfile() {
   flex-wrap: wrap;
   gap: 14px;
   font-size: 0.82rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
   color: var(--text-secondary);
 }
 
@@ -899,11 +917,13 @@ async function handleSaveProfile() {
   height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #f5df8f, #ffb06f);
-  font-weight: 800;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 1rem;
-  color: #0d1628;
+  color: #FFFFFF;
   flex-shrink: 0;
 }
 
@@ -945,7 +965,8 @@ async function handleSaveProfile() {
 
 .points-amount {
   font-size: 1.1rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
@@ -998,11 +1019,13 @@ async function handleSaveProfile() {
   height: 80px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #f5df8f, #ffb06f);
-  font-weight: 800;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 1.6rem;
-  color: #0d1628;
+  color: #FFFFFF;
 }
 
 .avatar-upload-hint {

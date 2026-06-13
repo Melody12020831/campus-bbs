@@ -22,7 +22,7 @@
         <div class="field-card panel">
           <label class="field-label">选择板块</label>
           <select v-model="form.board_id" required>
-            <option value="" disabled>— 请选择发帖板块 —</option>
+            <option value="" disabled hidden>— 请选择发帖板块 —</option>
             <option v-for="board in boards" :key="board.id" :value="board.id">
               {{ board.name }}{{ board.description ? ` — ${board.description}` : '' }}
             </option>
@@ -119,14 +119,14 @@
               :disabled="submitting"
               @click="handleSaveDraft"
             >
-              💾 保存草稿
+              保存草稿
             </button>
             <button
               type="submit"
               class="primary-button full-w"
               :disabled="submitting || !canPublish"
             >
-              🚀 {{ isEditMode ? '更新帖子' : '发布帖子' }}
+              {{ isEditMode ? '更新帖子' : '发布帖子' }}
             </button>
           </div>
         </div>
@@ -163,9 +163,9 @@ const boards = ref([])
 const initialLoading = ref(true)
 const submitting = ref(false)
 const editorRef = ref(null)
-const editorTheme = ref('light')
+const editorTheme = ref('dark')
 const colorPickerVisible = ref(false)
-const currentColor = ref('#e03e2d')
+const currentColor = ref('#ffffff')
 
 const colorList = [
   '#000000', '#434343', '#666666', '#999999', '#b7b7b7', '#cccccc', '#d9d9d9', '#ffffff',
@@ -231,6 +231,8 @@ onMounted(async () => {
       form.body = post.body || ''
       form.is_anonymous = post.is_anonymous || false
       form.is_draft = post.is_draft || false
+    } else if (route.query.board) {
+      form.board_id = Number(route.query.board) || ''
     }
   } catch (err) {
     appStore.pushToast(err?.message || '加载失败', 'error')
@@ -308,8 +310,8 @@ function goBack() {
 <style scoped>
 .post-editor-page {
   display: grid;
-  gap: 18px;
-  max-width: 1100px;
+  gap: var(--space-8);
+  max-width: 1120px;
   margin: 0 auto;
 }
 
@@ -317,18 +319,23 @@ function goBack() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 28px;
-  gap: 18px;
+  padding: var(--space-10);
+  gap: var(--space-8);
+  background: var(--color-bg);
+  border-color: var(--color-divider);
 }
 
 .editor-header h1 {
   margin: 0 0 6px;
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
 }
 
 .editor-desc {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .back-btn {
@@ -347,25 +354,29 @@ function goBack() {
 .editor-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 18px;
+  gap: var(--space-5);
   align-items: start;
 }
 
 .editor-main {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .field-card {
-  padding: 22px;
+  padding: var(--space-6);
   display: grid;
   gap: 12px;
+  background: var(--color-surface);
 }
 
 .field-label {
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 0.95rem;
-  color: var(--text-primary);
+  letter-spacing: 1.6px;
+  color: var(--color-text-primary);
+  text-transform: uppercase;
 }
 
 .field-footer {
@@ -376,17 +387,17 @@ function goBack() {
 .field-hint-warn {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--warning);
+  color: var(--color-warm);
 }
 
 .char-count {
   font-size: 0.8rem;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   transition: color 0.2s;
 }
 
 .char-count.warn {
-  color: var(--warning);
+  color: var(--color-warm);
 }
 
 /* Markdown editor card */
@@ -395,17 +406,20 @@ function goBack() {
 }
 
 .body-card :deep(.md-editor) {
-  border-radius: 10px;
-  border: 1px solid var(--border);
+  --md-bk-color: var(--color-surface);
+  --md-color: var(--color-text-primary);
+  --md-border-color: var(--color-border);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
   min-height: 500px;
 }
 
 .body-card :deep(.md-editor-toolbar-wrapper) {
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .body-card :deep(.md-editor-content) {
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 /* Sidebar */
@@ -413,18 +427,22 @@ function goBack() {
   position: sticky;
   top: 100px;
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .sidebar-card {
-  padding: 22px;
+  padding: var(--space-6);
   display: grid;
   gap: 16px;
+  background: var(--color-surface);
 }
 
 .sidebar-card h3 {
   margin: 0;
   font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
 }
 
 .toggle-row {
@@ -442,10 +460,11 @@ function goBack() {
 
 .toggle-info strong {
   font-size: 0.95rem;
+  font-weight: 400;
 }
 
 .toggle-info small {
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   font-size: 0.82rem;
 }
 
@@ -455,7 +474,7 @@ function goBack() {
   height: 28px;
   border: none;
   border-radius: 14px;
-  background: #dde1e6;
+  background: var(--color-border);
   cursor: pointer;
   transition: background 0.25s ease;
   flex-shrink: 0;
@@ -463,7 +482,7 @@ function goBack() {
 }
 
 .toggle-switch.on {
-  background: var(--accent);
+  background: var(--color-accent);
 }
 
 .toggle-thumb {
@@ -472,9 +491,10 @@ function goBack() {
   left: 3px;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  box-shadow: none;
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -484,7 +504,7 @@ function goBack() {
 
 .sidebar-sep {
   height: 1px;
-  background: var(--border);
+  background: var(--color-border);
 }
 
 .sidebar-actions {
@@ -504,7 +524,7 @@ function goBack() {
 }
 
 .tips-box li {
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   font-size: 0.88rem;
   line-height: 1.5;
 }
@@ -514,7 +534,7 @@ function goBack() {
   font-weight: 800;
   font-size: 1rem;
   line-height: 1;
-  border-bottom: 3px solid #e03e2d;
+  border-bottom: 3px solid var(--color-accent);
   padding-bottom: 1px;
 }
 
@@ -533,7 +553,7 @@ function goBack() {
   width: 24px;
   height: 24px;
   border: 2px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-full);
   cursor: pointer;
   transition: all 0.15s ease;
   padding: 0;
@@ -541,13 +561,13 @@ function goBack() {
 
 .color-swatch:hover {
   transform: scale(1.2);
-  border-color: var(--accent);
+  border-color: var(--color-accent);
   z-index: 1;
 }
 
 .color-swatch.active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 
 @media (max-width: 860px) {

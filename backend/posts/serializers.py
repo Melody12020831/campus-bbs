@@ -1,8 +1,10 @@
 from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
-from .models import Board, Comment, Post
+from interactions.models import Like
 
+from .models import Board, Comment, Post
 
 User = get_user_model()
 
@@ -104,6 +106,8 @@ class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
         write_only=True,
     )
     replies = serializers.SerializerMethodField()
+    like_count = serializers.SerializerMethodField()
+    liked = serializers.SerializerMethodField()
 
     class Meta:
         model = Comment
@@ -119,12 +123,32 @@ class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
             "is_anonymous",
             "created_at",
             "replies",
+            "like_count",
+            "liked",
         )
-        read_only_fields = ("id", "post", "author", "created_at", "replies")
+        read_only_fields = ("id", "post", "author", "created_at", "replies", "like_count", "liked")
 
     def get_replies(self, obj):
+        children_by_parent = self.context.get("comment_children_by_parent")
+        if children_by_parent is not None:
+            replies = children_by_parent.get(obj.id, [])
+            return CommentSerializer(replies, many=True, context=self.context).data
+
         replies = obj.replies.select_related("author", "quote", "quote__author")
         return CommentSerializer(replies, many=True, context=self.context).data
+
+    def get_like_count(self, obj):
+        ct = ContentType.objects.get_for_model(Comment)
+        return Like.objects.filter(content_type=ct, object_id=obj.id).count()
+
+    def get_liked(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user or not request.user.is_authenticated:
+            return False
+        ct = ContentType.objects.get_for_model(Comment)
+        return Like.objects.filter(
+            user=request.user, content_type=ct, object_id=obj.id
+        ).exists()
 
     def validate(self, attrs):
         post = attrs.get("post") or self.context.get("post")
@@ -169,6 +193,8 @@ class PostListSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
     )
     excerpt = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
+    like_count = serializers.SerializerMethodField()
+    liked = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
@@ -182,6 +208,8 @@ class PostListSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
             "is_anonymous",
             "view_count",
             "comment_count",
+            "like_count",
+            "liked",
             "is_pinned",
             "is_featured",
             "is_draft",
@@ -193,6 +221,8 @@ class PostListSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
             "author",
             "view_count",
             "comment_count",
+            "like_count",
+            "liked",
             "is_pinned",
             "is_featured",
             "created_at",
@@ -204,6 +234,19 @@ class PostListSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
 
     def get_comment_count(self, obj):
         return getattr(obj, "comment_count", obj.comments.count())
+
+    def get_like_count(self, obj):
+        ct = ContentType.objects.get_for_model(Post)
+        return Like.objects.filter(content_type=ct, object_id=obj.id).count()
+
+    def get_liked(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user or not request.user.is_authenticated:
+            return False
+        ct = ContentType.objects.get_for_model(Post)
+        return Like.objects.filter(
+            user=request.user, content_type=ct, object_id=obj.id
+        ).exists()
 
 
 class PostDetailSerializer(PostListSerializer):
@@ -220,6 +263,8 @@ class PostDetailSerializer(PostListSerializer):
             "is_anonymous",
             "view_count",
             "comment_count",
+            "like_count",
+            "liked",
             "is_pinned",
             "is_featured",
             "is_draft",
@@ -229,6 +274,15 @@ class PostDetailSerializer(PostListSerializer):
         )
 
     def get_comments(self, obj):
+        prefetched = getattr(obj, "_prefetched_objects_cache", {}).get("comments")
+        if prefetched is not None:
+            children_by_parent = {}
+            for comment in prefetched:
+                children_by_parent.setdefault(comment.parent_id, []).append(comment)
+            context = {**self.context, "comment_children_by_parent": children_by_parent}
+            comments = [comment for comment in prefetched if comment.parent_id is None]
+            return CommentSerializer(comments, many=True, context=context).data
+
         comments = obj.comments.filter(parent__isnull=True).select_related(
             "author",
             "quote",

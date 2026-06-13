@@ -22,7 +22,7 @@
           <button :class="{ active: ordering === '-created_at' }" @click="setOrdering('-created_at')">最新</button>
           <button :class="{ active: ordering === '-hot_score' }" @click="setOrdering('-hot_score')">最热</button>
         </div>
-        <RouterLink class="primary-button" to="/new-topic">发布新帖</RouterLink>
+        <RouterLink class="primary-button" :to="{ name: 'post-create', query: { board: postStore.currentBoard?.id } }">发布新帖</RouterLink>
       </div>
 
       <div v-if="postsLoading" class="loading-text">加载帖子中...</div>
@@ -104,14 +104,16 @@ function loadPrev() {
 <style scoped>
 .board-view {
   display: grid;
-  gap: 16px;
+  gap: var(--space-6);
 }
 
 .board-header {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 18px;
-  padding: 22px 24px;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  background: var(--color-bg);
+  border-color: var(--color-divider);
 }
 
 .board-icon {
@@ -119,11 +121,13 @@ function loadPrev() {
   height: 56px;
   display: grid;
   place-items: center;
-  border-radius: 14px;
-  font-weight: 800;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 1.2rem;
-  color: #ffffff;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: #FFFFFF;
+  background: var(--accent);
 }
 
 .board-detail {
@@ -133,7 +137,10 @@ function loadPrev() {
 
 .board-title {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--text-2xl);
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
 }
 
 .board-desc {
@@ -145,6 +152,8 @@ function loadPrev() {
   display: flex;
   gap: 12px;
   font-size: 0.85rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
   color: var(--text-secondary);
 }
 
@@ -161,10 +170,12 @@ function loadPrev() {
 
 .sort-tabs button {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-full);
   padding: 6px 14px;
   font-size: 0.88rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1.2px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -174,7 +185,7 @@ function loadPrev() {
 .sort-tabs button.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: white;
+  color: #FFFFFF;
 }
 
 .sort-tabs button:hover:not(.active) {

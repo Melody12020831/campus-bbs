@@ -30,16 +30,21 @@ onMounted(async () => {
 <style scoped>
 .boards-view {
   display: grid;
-  gap: 18px;
+  gap: var(--space-8);
 }
 
 .boards-header {
-  padding: 24px 28px;
+  padding: var(--space-10) var(--space-12);
+  background: var(--color-bg);
+  border-color: var(--color-divider);
 }
 
 .boards-header h1 {
   margin: 0 0 8px;
-  font-size: 1.5rem;
+  font-size: var(--text-3xl);
+  font-weight: 400;
+  letter-spacing: 3px;
+  text-transform: uppercase;
 }
 
 .boards-subtitle {

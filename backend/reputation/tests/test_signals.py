@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
@@ -17,9 +17,10 @@ class ReputationSignalUnitTests(SimpleTestCase):
         author = SimpleNamespace(id=1)
         post = SimpleNamespace(author=author)
 
-        with patch("reputation.signals._get_points_for", return_value=5), patch(
-            "reputation.signals.PointTransaction.objects.create"
-        ) as create_mock:
+        with (
+            patch("reputation.signals._get_points_for", return_value=5),
+            patch("reputation.signals.PointTransaction.objects.create") as create_mock,
+        ):
             signals.post_created_or_featured(sender=object, instance=post, created=True)
 
         create_mock.assert_called_once()
@@ -34,9 +35,10 @@ class ReputationSignalUnitTests(SimpleTestCase):
         post = SimpleNamespace()
         comment = SimpleNamespace(author=author, post=post)
 
-        with patch("reputation.signals._get_points_for", return_value=2), patch(
-            "reputation.signals.PointTransaction.objects.create"
-        ) as create_mock:
+        with (
+            patch("reputation.signals._get_points_for", return_value=2),
+            patch("reputation.signals.PointTransaction.objects.create") as create_mock,
+        ):
             signals.comment_created_award(sender=object, instance=comment, created=True)
 
         create_mock.assert_called_once()
@@ -52,9 +54,10 @@ class ReputationSignalUnitTests(SimpleTestCase):
         post = SimpleNamespace(author=author)
         like = SimpleNamespace(user_id=2, content_object=post)
 
-        with patch("reputation.signals._get_points_for", return_value=1), patch(
-            "reputation.signals.PointTransaction.objects.create"
-        ) as create_mock:
+        with (
+            patch("reputation.signals._get_points_for", return_value=1),
+            patch("reputation.signals.PointTransaction.objects.create") as create_mock,
+        ):
             signals.like_created_award(sender=object, instance=like, created=True)
 
         create_mock.assert_called_once()

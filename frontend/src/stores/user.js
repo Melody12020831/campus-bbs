@@ -86,9 +86,9 @@ export const useUserStore = defineStore('user', {
 
       return _bootstrapPromise
     },
-    async login({ username, password }) {
+    async login({ studentId, password }) {
       const tokenPayload = await client.post('/auth/login/', {
-        username: username,
+        username: studentId,
         password,
       })
 
@@ -108,7 +108,7 @@ export const useUserStore = defineStore('user', {
       await client.post('/auth/register/', payload)
 
       return this.login({
-        username: payload.username,
+        studentId: payload.student_id,
         password: payload.password,
       })
     },

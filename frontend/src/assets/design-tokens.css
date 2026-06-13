@@ -1,48 +1,62 @@
-:root, [data-theme="light"] {
-  /* Warm editorial base — Anthropic-inspired */
-  --color-bg: #FAF9F6;
-  --color-surface: #FFFFFF;
-  --color-surface-raised: #FFFFFF;
-  --color-text-primary: #1A1A1A;
-  --color-text-secondary: #52525B;
-  --color-text-muted: #9A9A9A;
-  --color-border: #E5E2DD;
-  --color-border-light: #EDEAE6;
-  --color-divider: #D5D1CC;
+:root, [data-theme="light"], [data-theme="dark"] {
+  /* DESIGN.md default: black canvas, white type, hairline structure. */
+  --color-bg: #000000;
+  --color-surface: #0D0D0D;
+  --color-surface-raised: #141414;
+  --color-surface-elevated: #1F1F1F;
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #D6D6D6;
+  --color-text-muted: #B3B3B3;
+  --color-text-soft: #666666;
+  --color-border: #262626;
+  --color-border-light: #1F1F1F;
+  --color-divider: #3A3A3A;
 
-  /* Single accent — muted sage */
-  --color-accent: #2E7D60;
-  --color-accent-light: #EFF7F3;
-  --color-accent-hover: #1E6B4F;
+  /* Primary accent: monochrome by default; link is the only chromatic token. */
+  --color-accent: #FFFFFF;
+  --color-accent-light: rgba(255, 255, 255, 0.10);
+  --color-accent-hover: #E6E6E6;
+  --color-link: #C3D9F3;
 
   /* Functional */
-  --color-danger: #C53030;
-  --color-danger-light: #FEF2F2;
-  --color-warm: #C27803;
-  --color-warm-light: #FFFBEB;
+  --color-danger: #D46A6A;
+  --color-danger-light: rgba(212, 106, 106, 0.12);
+  --color-warm: #D4A017;
+  --color-warm-light: rgba(212, 160, 23, 0.12);
+  --color-success: #5FA657;
+  --color-success-light: rgba(95, 166, 87, 0.12);
+  --color-focus-ring: rgba(195, 217, 243, 0.22);
+
+  /* Board icon tones — soft chromatic palette. */
+  --color-board-1: #818CF8;
+  --color-board-2: #34D399;
+  --color-board-3: #F472B6;
+  --color-board-4: #FBBF24;
+  --color-board-5: #60A5FA;
+  --color-board-6: #A78BFA;
 
   /* Code block */
-  --color-code-bg: #1A1A1A;
-  --color-code-text: #E8E6E3;
+  --color-code-bg: #0D0D0D;
+  --color-code-text: #E6E6E6;
 
   /* Dialog overlay */
-  --color-overlay: rgba(26, 26, 26, 0.06);
+  --color-overlay: rgba(0, 0, 0, 0.72);
 
-  /* Radius — minimal */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* Radius: gently rounded corners across the board. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-full: 9999px;
 
-  /* Shadow — barely there */
-  --shadow-sm: 0 1px 2px rgba(26, 26, 26, 0.03);
-  --shadow-md: 0 2px 8px rgba(26, 26, 26, 0.05);
+  /* Subtle shadows for depth. */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
 
-  /* Typography — editorial stack */
-  --font-sans: "Geist", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", sans-serif;
-  --font-reading: "Charter", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
-  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+  /* Local fallbacks approximate Bugatti Display/Text/Monospace. */
+  --font-sans: "Bugatti Display", "Avenir Next", "Helvetica Neue", Arial, "PingFang SC", sans-serif;
+  --font-reading: "Bugatti Text Regular", Garamond, "Times New Roman", "Noto Serif SC", serif;
+  --font-mono: "Bugatti Monospace", "SF Mono", "Cascadia Mono", ui-monospace, monospace;
 
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -75,33 +89,4 @@
 
   /* Layout */
   --content-max-width: 720px;
-}
-
-[data-theme="dark"] {
-  --color-bg: #0D0D0D;
-  --color-surface: #1A1A1A;
-  --color-surface-raised: #262626;
-  --color-text-primary: #F5F5F0;
-  --color-text-secondary: #A8A8A0;
-  --color-text-muted: #6B6B65;
-  --color-border: #333330;
-  --color-border-light: #262623;
-  --color-divider: #3D3D38;
-
-  --color-accent: #5DB89A;
-  --color-accent-light: rgba(93, 184, 154, 0.1);
-  --color-accent-hover: #7CCBB2;
-
-  --color-danger: #E85D5D;
-  --color-danger-light: rgba(232, 93, 93, 0.1);
-  --color-warm: #E5A820;
-  --color-warm-light: rgba(229, 168, 32, 0.1);
-
-  --color-code-bg: #111111;
-  --color-code-text: #D5D3CE;
-
-  --color-overlay: rgba(0, 0, 0, 0.4);
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.35);
 }

@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -15,21 +14,38 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='AuditLog',
+            name="AuditLog",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('action', models.CharField(db_index=True, max_length=50, verbose_name='操作类型')),
-                ('target_type', models.CharField(max_length=50, verbose_name='对象类型')),
-                ('target_id', models.PositiveIntegerField(verbose_name='对象 ID')),
-                ('detail', models.TextField(blank=True, verbose_name='操作详情')),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='操作时间')),
-                ('operator', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='audit_logs', to=settings.AUTH_USER_MODEL, verbose_name='操作人')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("action", models.CharField(db_index=True, max_length=50, verbose_name="操作类型")),
+                ("target_type", models.CharField(max_length=50, verbose_name="对象类型")),
+                ("target_id", models.PositiveIntegerField(verbose_name="对象 ID")),
+                ("detail", models.TextField(blank=True, verbose_name="操作详情")),
+                (
+                    "created_at",
+                    models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="操作时间"),
+                ),
+                (
+                    "operator",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="audit_logs",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="操作人",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': '审计日志',
-                'verbose_name_plural': '审计日志',
-                'db_table': 'audit_logs',
-                'ordering': ['-created_at'],
+                "verbose_name": "审计日志",
+                "verbose_name_plural": "审计日志",
+                "db_table": "audit_logs",
+                "ordering": ["-created_at"],
             },
         ),
     ]

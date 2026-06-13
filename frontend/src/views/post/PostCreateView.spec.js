@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
-import { createPost, fetchBoards, fetchPost, updatePost, uploadImage } from '../../api/post'
+import { createPost, fetchBoards, fetchPost } from '../../api/post'
 
 const routerPushMock = vi.hoisted(() => vi.fn())
 const routeRef = vi.hoisted(() => ({ params: {}, name: 'post-create' }))
@@ -63,6 +63,8 @@ describe('PostCreateView', () => {
     const wrapper = await mountEditor()
     const options = wrapper.findAll('select option')
     expect(options.length).toBe(3)
+    expect(options[0].text()).toBe('— 请选择发帖板块 —')
+    expect(options[0].attributes('disabled')).toBeDefined()
     expect(options[1].text()).toContain('综合交流')
     expect(options[2].text()).toContain('学习互助')
   })

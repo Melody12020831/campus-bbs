@@ -1,19 +1,19 @@
 <template>
   <section class="post-detail-view">
-    <RouterLink class="back-link" to="/">Back to home</RouterLink>
+    <RouterLink class="back-link" to="/">返回首页</RouterLink>
 
-    <div v-if="loading" class="state-block">Loading post...</div>
+    <div v-if="loading" class="state-block">正在加载帖子...</div>
 
     <div v-else-if="error" class="state-block state-block--error">
       <p>{{ error }}</p>
-      <button type="button" class="retry-button" @click="fetchPost">Retry</button>
+      <button type="button" class="retry-button" @click="loadPostPage">重试</button>
     </div>
 
     <article v-else-if="post" class="post-article">
       <div class="post-tags">
         <span v-if="post.board" class="tag">{{ post.board.name }}</span>
-        <span v-if="post.is_pinned" class="tag tag--pin">Pinned</span>
-        <span v-if="post.is_featured" class="tag tag--feature">Featured</span>
+        <span v-if="post.is_pinned" class="tag tag--pin">置顶</span>
+        <span v-if="post.is_featured" class="tag tag--feature">精华</span>
       </div>
 
       <h1 class="post-title">{{ post.title }}</h1>
@@ -24,25 +24,29 @@
         <div class="meta-left">
           <span class="meta-label">{{ formattedCreatedAt }}</span>
           <span class="meta-sep">&middot;</span>
-          <span class="meta-label">{{ post.view_count ?? 0 }} views</span>
+          <span class="meta-label">{{ post.view_count ?? 0 }} 浏览</span>
           <span v-if="post.comment_count !== undefined" class="meta-sep">&middot;</span>
           <span v-if="post.comment_count !== undefined" class="meta-label">
-            {{ post.comment_count }} comments
+            {{ post.comment_count }} 评论
           </span>
         </div>
 
-        <div class="post-author">
+        <component
+          :is="canClickAuthor ? 'RouterLink' : 'div'"
+          class="post-author"
+          v-bind="canClickAuthor ? { to: authorRoute } : {}"
+        >
           <div class="avatar" :class="{ 'avatar--anon': post.is_anonymous }">
             {{ authorInitial }}
           </div>
           <span class="author-name">{{ authorName }}</span>
-        </div>
+        </component>
       </div>
 
       <div class="post-body" v-html="renderedBody"></div>
 
       <section v-if="attachments.length" class="attachment-section">
-        <h2 class="attachment-title">Attachments</h2>
+        <h2 class="attachment-title">附件</h2>
         <div class="attachment-grid">
           <a
             v-for="attachment in attachments"
@@ -68,8 +72,10 @@
         :like-count="postInteraction.likeCount"
         :favorited="postInteraction.favorited"
         :busy-target="interactionBusyTarget"
+        :like-animating="interactionStore.isAnimating(`like:post:${post.id}`)"
+        :favorite-animating="interactionStore.isAnimating(`favorite:${post.id}`)"
         @like="togglePostLike"
-        @favorite="addFavorite"
+        @favorite="toggleFavorite"
         @report="openReportDialog('post', post.id)"
       />
 
@@ -80,6 +86,7 @@
         :error="commentsError"
         :has-more="Boolean(nextCommentsUrl)"
         :sort-order="commentSort"
+        :is-comment-animating="isCommentAnimating"
         @load-more="fetchComments({ append: true })"
         @retry="fetchComments()"
         @sort-change="changeCommentSort"
@@ -119,8 +126,12 @@ import CommentList from '../../components/comment/CommentList.vue'
 import CommentInput from '../../components/comment/CommentInput.vue'
 import ActionBar from '../../components/post/ActionBar.vue'
 import ReportDialog from '../../components/report/ReportDialog.vue'
+import { useInteractionStore } from '../../stores/interaction'
+import { useUserStore } from '../../stores/user'
 
 const route = useRoute()
+const interactionStore = useInteractionStore()
+const userStore = useUserStore()
 const markdown = new MarkdownIt({
   html: true,
   breaks: true,
@@ -155,8 +166,21 @@ const postId = computed(() => route.params.id)
 
 const authorName = computed(() => {
   if (!post.value) return ''
-  if (post.value.is_anonymous) return `Anonymous #${post.value.id}`
-  return post.value.author?.nickname || post.value.author?.username || 'Unknown user'
+  if (post.value.is_anonymous) return `匿名用户 #${post.value.id}`
+  return post.value.author?.nickname || post.value.author?.username || '未知用户'
+})
+
+const canClickAuthor = computed(() => {
+  return post.value && !post.value.is_anonymous && post.value.author?.id
+})
+
+const isSelfAuthor = computed(() => {
+  return canClickAuthor.value && post.value.author.id === userStore.user?.id
+})
+
+const authorRoute = computed(() => {
+  if (isSelfAuthor.value) return { name: 'profile' }
+  return { name: 'user-profile', params: { id: post.value?.author?.id } }
 })
 
 const authorInitial = computed(() => {
@@ -166,7 +190,7 @@ const authorInitial = computed(() => {
 })
 
 const formattedCreatedAt = computed(() => {
-  if (!post.value?.created_at) return 'Unknown time'
+  if (!post.value?.created_at) return '未知时间'
   const date = new Date(post.value.created_at)
   if (Number.isNaN(date.getTime())) return post.value.created_at
   return new Intl.DateTimeFormat('zh-CN', {
@@ -211,19 +235,28 @@ function isImageUrl(url) {
 }
 
 async function fetchPost() {
-  if (!postId.value) return
+  if (!postId.value) return false
 
   loading.value = true
   error.value = ''
+  post.value = null
+  comments.value = []
+  commentTotal.value = 0
+  nextCommentsUrl.value = ''
+  commentsError.value = ''
 
   try {
     post.value = await client.get(`/posts/${postId.value}/`)
     if (!post.value || typeof post.value !== 'object') {
-      throw new Error('Post API returned an invalid response.')
+      throw new Error('帖子接口返回了无效数据。')
     }
+    postInteraction.value.liked = Boolean(post.value.liked ?? postInteraction.value.liked)
     postInteraction.value.likeCount = post.value.like_count ?? postInteraction.value.likeCount
+    await syncFavoriteStatus()
+    return true
   } catch (err) {
-    error.value = err.response?.data?.message || err.message || 'Failed to load post.'
+    error.value = getPostLoadError(err)
+    return false
   } finally {
     loading.value = false
   }
@@ -239,7 +272,7 @@ function normalizeCommentForUi(comment) {
 }
 
 async function fetchComments({ append = false } = {}) {
-  if (!postId.value) return
+  if (!postId.value || !post.value) return
 
   commentsLoading.value = true
   commentsError.value = ''
@@ -254,7 +287,7 @@ async function fetchComments({ append = false } = {}) {
     const payload = await client.get(url, { params })
     const results = Array.isArray(payload?.results) ? payload.results : payload
     if (!Array.isArray(results)) {
-      throw new Error('Comments API returned an invalid response.')
+      throw new Error('评论接口返回了无效数据。')
     }
 
     const mergedComments = append ? [...comments.value, ...results] : results
@@ -262,7 +295,7 @@ async function fetchComments({ append = false } = {}) {
     commentTotal.value = payload?.count ?? comments.value.length
     nextCommentsUrl.value = payload?.next || ''
   } catch (err) {
-    commentsError.value = err.response?.data?.message || err.message || 'Failed to load comments.'
+    commentsError.value = err.response?.data?.message || err.message || '加载评论失败。'
   } finally {
     commentsLoading.value = false
   }
@@ -274,8 +307,8 @@ function buildCommentTree(items) {
   const byId = new Map()
   const roots = []
 
-  items.forEach((item) => {
-    byId.set(item.id, { ...item, replies: [...(item.replies || [])] })
+  flattenComments(items).forEach((item) => {
+    byId.set(item.id, { ...item, replies: [] })
   })
 
   byId.forEach((item) => {
@@ -288,6 +321,23 @@ function buildCommentTree(items) {
   })
 
   return roots
+}
+
+function flattenComments(items) {
+  const flattened = []
+  const seen = new Set()
+
+  const visit = (comment) => {
+    if (!comment || seen.has(comment.id)) return
+
+    seen.add(comment.id)
+    flattened.push(comment)
+    const replies = comment.replies || []
+    replies.forEach(visit)
+  }
+
+  items.forEach(visit)
+  return flattened
 }
 
 function sortCommentTree(items) {
@@ -336,62 +386,72 @@ function setReplyTarget(comment) {
 }
 
 async function togglePostLike() {
-  if (!ensureLoggedIn('Please log in before liking this post.')) return
+  if (!ensureLoggedIn('请先登录再点赞帖子。')) return
 
   interactionBusyTarget.value = 'like'
   try {
-    const data = await client.post('/interactions/like/', {
-      target_type: 'post',
-      target_id: post.value.id,
-    })
+    const data = await interactionStore.toggleLikeStatus('post', post.value.id)
     postInteraction.value.liked = Boolean(data.liked)
-    postInteraction.value.likeCount = data.like_count ?? postInteraction.value.likeCount
+    postInteraction.value.likeCount = data.likeCount ?? postInteraction.value.likeCount
   } catch (err) {
-    commentSubmitError.value = getRequestError(err, 'Failed to update like.')
+    commentSubmitError.value = getRequestError(err, '更新点赞失败。')
   } finally {
     interactionBusyTarget.value = ''
   }
 }
 
 async function toggleCommentLike(comment) {
-  if (!ensureLoggedIn('Please log in before liking comments.')) return
+  if (!ensureLoggedIn('请先登录再点赞评论。')) return
 
   try {
-    const data = await client.post('/interactions/like/', {
-      target_type: 'comment',
-      target_id: comment.id,
-    })
+    const data = await interactionStore.toggleLikeStatus('comment', comment.id)
     updateCommentInTree(comment.id, {
       liked: Boolean(data.liked),
-      like_count: data.like_count ?? comment.like_count,
+      like_count: data.likeCount ?? comment.like_count,
     })
   } catch (err) {
-    commentSubmitError.value = getRequestError(err, 'Failed to update comment like.')
+    commentSubmitError.value = getRequestError(err, '更新评论点赞失败。')
   }
 }
 
-async function addFavorite() {
-  if (!ensureLoggedIn('Please log in before favoriting this post.')) return
-  if (postInteraction.value.favorited) return
+async function toggleFavorite() {
+  if (!ensureLoggedIn('请先登录再收藏帖子。')) return
 
   interactionBusyTarget.value = 'favorite'
   try {
-    await client.post('/interactions/favorites/', { post: post.value.id })
-    postInteraction.value.favorited = true
+    const data = postInteraction.value.favorited
+      ? await interactionStore.removeFavoriteStatus(post.value.id)
+      : await interactionStore.addFavoriteStatus(post.value.id)
+    postInteraction.value.favorited = Boolean(data?.favorited)
   } catch (err) {
-    if (err.message === '已经收藏过了') {
+    if (err.message === '已经收藏过了' || err.response?.data?.code === 1001) {
       postInteraction.value.favorited = true
       commentSubmitError.value = err.message
       return
     }
-    commentSubmitError.value = getRequestError(err, 'Failed to favorite post.')
+    commentSubmitError.value = getRequestError(err, '收藏帖子失败。')
   } finally {
     interactionBusyTarget.value = ''
   }
 }
 
+async function syncFavoriteStatus() {
+  if (!hasAccessToken() || !post.value?.id) return
+
+  try {
+    await interactionStore.loadFavoriteStatus()
+    postInteraction.value.favorited = Boolean(interactionStore.favoriteMap[post.value.id]?.favorited)
+  } catch {
+    postInteraction.value.favorited = false
+  }
+}
+
+function isCommentAnimating(commentId) {
+  return interactionStore.isAnimating(`like:comment:${commentId}`)
+}
+
 function openReportDialog(type, id) {
-  if (!ensureLoggedIn('Please log in before reporting content.')) return
+  if (!ensureLoggedIn('请先登录再举报内容。')) return
 
   reportTarget.value = { type, id }
   reportError.value = ''
@@ -420,7 +480,7 @@ async function submitReport(reason) {
     await client.post('/interactions/report/', payload)
     closeReportDialog()
   } catch (err) {
-    reportError.value = getRequestError(err, 'Failed to submit report.')
+    reportError.value = getRequestError(err, '举报提交失败。')
   } finally {
     reportSubmitting.value = false
   }
@@ -438,7 +498,7 @@ function updateCommentInTree(commentId, patch) {
 }
 
 async function submitComment(payload) {
-  if (!ensureLoggedIn('Please log in before commenting.')) return
+  if (!ensureLoggedIn('请先登录再评论。')) return
 
   commentSubmitting.value = true
   commentSubmitError.value = ''
@@ -475,7 +535,7 @@ async function submitComment(payload) {
     commentSubmitError.value = err.response?.data?.message
       || extractFirstError(err.response?.data?.data)
       || err.message
-      || 'Failed to send comment.'
+      || '发送评论失败。'
   } finally {
     commentSubmitting.value = false
   }
@@ -506,10 +566,17 @@ function hasAccessToken() {
 }
 
 function getRequestError(err, fallback) {
-  return err.message
-    || err.response?.data?.message
+  return err.response?.data?.message
+    || err.message
     || extractFirstError(err.response?.data?.data)
     || fallback
+}
+
+function getPostLoadError(err) {
+  if (err?.status === 404 || err?.response?.status === 404) {
+    return '帖子不存在或已被删除。'
+  }
+  return getRequestError(err, '加载帖子失败。')
 }
 
 function extractFirstError(data) {
@@ -519,8 +586,9 @@ function extractFirstError(data) {
 }
 
 async function loadPostPage() {
-  await fetchPost()
-  await fetchComments()
+  if (await fetchPost()) {
+    await fetchComments()
+  }
 }
 
 onMounted(loadPostPage)
@@ -536,10 +604,13 @@ watch(postId, loadPostPage)
 
 .back-link {
   display: inline-flex;
+  font-family: var(--font-mono);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  letter-spacing: 1.6px;
   margin-bottom: var(--space-10);
   text-decoration: none;
+  text-transform: uppercase;
 }
 
 .back-link:hover {
@@ -564,11 +635,13 @@ watch(postId, loadPostPage)
 }
 
 .retry-button {
-  background: var(--color-danger);
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: white;
+  background: transparent;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-full);
+  color: var(--color-danger);
   cursor: pointer;
+  font-family: var(--font-mono);
+  letter-spacing: 1.4px;
   padding: 6px var(--space-3);
 }
 
@@ -580,12 +653,16 @@ watch(postId, loadPostPage)
 }
 
 .tag {
-  background: var(--color-accent-light);
-  border-radius: var(--radius-xs);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
   color: var(--color-accent);
   font-size: 11px;
-  font-weight: 600;
-  padding: 2px var(--space-2);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1.5px;
+  padding: 3px var(--space-2);
+  text-transform: uppercase;
 }
 
 .tag--pin {
@@ -600,10 +677,12 @@ watch(postId, loadPostPage)
 
 .post-title {
   font-size: var(--text-3xl);
-  font-weight: 700;
+  font-weight: 400;
+  letter-spacing: 2px;
   line-height: var(--leading-tight);
   margin: 0 0 var(--space-6);
-  max-width: 640px;
+  max-width: 820px;
+  text-transform: uppercase;
 }
 
 .divider {
@@ -630,7 +709,9 @@ watch(postId, loadPostPage)
 .meta-label,
 .meta-sep {
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
+  letter-spacing: 1px;
 }
 
 .post-author {
@@ -638,17 +719,29 @@ watch(postId, loadPostPage)
   display: flex;
   flex-shrink: 0;
   gap: var(--space-2);
+  text-decoration: none;
+  color: inherit;
+}
+
+a.post-author:hover .author-name {
+  color: var(--color-accent);
+}
+
+a.post-author {
+  cursor: pointer;
 }
 
 .avatar {
   align-items: center;
   background: var(--color-accent);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-full);
-  color: #fff;
+  color: #FFFFFF;
   display: flex;
   flex-shrink: 0;
   font-size: 12px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
   height: 28px;
   justify-content: center;
   width: 28px;
@@ -661,7 +754,9 @@ watch(postId, loadPostPage)
 
 .author-name {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
 }
 
 .post-body {
@@ -698,7 +793,7 @@ watch(postId, loadPostPage)
 }
 
 .post-body :deep(a) {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 .post-body :deep(ul),
@@ -743,6 +838,7 @@ watch(postId, loadPostPage)
 
 .post-body :deep(img) {
   border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
   display: block;
   height: auto;
   margin: var(--space-6) 0;

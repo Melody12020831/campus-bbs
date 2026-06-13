@@ -2,9 +2,19 @@ Django>=5.1,<5.2
 djangorestframework>=3.15,<3.16
 djangorestframework-simplejwt>=5.4,<5.5
 django-cors-headers>=4.6,<4.7
+django-redis>=5.4,<6.0
 pytest>=8.3,<8.4
 pytest-django>=4.9,<4.10
+requests>=2.32,<3.0
+
+# 测试覆盖率
+pytest-cov>=6.0,<7.0
 python-decouple
+python-dotenv
+psycopg2-binary>=2.9,<3.0
+
+# 代码规范工具
+ruff>=0.11,<0.12
 
 # 图片处理 (用于头像)
 Pillow>=10.4,<11.0

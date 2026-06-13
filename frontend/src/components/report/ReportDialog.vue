@@ -3,9 +3,9 @@
     <div v-if="open" class="dialog-backdrop" @click.self="$emit('close')">
       <form class="dialog" @submit.prevent="handleSubmit">
         <header class="dialog-header">
-          <h2>Report content</h2>
+          <h2>举报内容</h2>
           <button type="button" class="close-button" @click="$emit('close')">
-            Close
+            关闭
           </button>
         </header>
 
@@ -27,7 +27,7 @@
             v-model.trim="details"
             class="reason-textarea"
             rows="4"
-            placeholder="Additional details"
+            placeholder="补充说明（可选）"
             :disabled="submitting"
           ></textarea>
 
@@ -36,10 +36,10 @@
 
         <footer class="dialog-footer">
           <button type="button" class="secondary-button" @click="$emit('close')">
-            Cancel
+            取消
           </button>
           <button type="submit" class="danger-button" :disabled="submitting || !selectedReason">
-            {{ submitting ? 'Submitting...' : 'Submit report' }}
+            {{ submitting ? '提交中…' : '提交举报' }}
           </button>
         </footer>
       </form>
@@ -67,7 +67,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'submit'])
 
-const reasonOptions = ['Spam', 'Harassment', 'Inappropriate', 'Plagiarism', 'Other']
+const reasonOptions = ['垃圾广告', '骚扰辱骂', '不当内容', '抄袭搬运', '其他']
 const selectedReason = ref('')
 const details = ref('')
 
@@ -189,9 +189,11 @@ function handleSubmit() {
 
 .secondary-button,
 .danger-button {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   cursor: pointer;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
   padding: 7px var(--space-4);
 }
 
@@ -204,7 +206,7 @@ function handleSubmit() {
 .danger-button {
   background: var(--color-danger);
   border: 1px solid var(--color-danger);
-  color: #fff;
+  color: #FFFFFF;
 }
 
 .danger-button:disabled {

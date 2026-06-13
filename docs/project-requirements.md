@@ -234,44 +234,69 @@
 ## 五、技术选型
 
 | 层 | 选型 |
-|---|---|
-| 前端 | 待定(候选:React + TypeScript + Ant Design) |
-| 后端 | 待定(候选:Spring Boot / FastAPI) |
-| 数据库 | MySQL + Redis |
-| 部署 | Docker Compose |
+|---|---|---|
+| 前端 | Vue 3 + Vite + Pinia + Vue Router + Axios |
+| 后端 | Django 5.1 + Django REST Framework + SimpleJWT |
+| 数据库 | SQLite(开发) / PostgreSQL(生产) + Redis(可选) |
+| 设计系统 | Bugatti 暗色主题(纯黑背景、白色文字、冰蓝色链接) |
+| 测试 | pytest + pytest-django(后端) / Vitest + vue-test-utils(前端) |
+| 部署 | 待定 |
 | 版本控制 | Git + GitHub |
 
-> 技术栈将在第一次 Review 前最终确认。
+> 技术栈已确认:前端 Vue 3 + Vite，后端 Django REST Framework。
 
 ## 六、团队成员与分工
 
 | 成员 | 职责(需求阶段) | 职责(代码阶段) |
-|---|---|---|
-| 胥涵坤 |  |  |
-| 李雅茜 |  |  |
-| 赵嘉俊 |  |  |
-| 陈锦浩 |  |  |
-| 王雅蕙 |  |  |
-| 宋云翔 |  |  |
+|---|---|---|---|
+| 胥涵坤 | 组长，统筹协调 | 前端重构主导(组件、布局) |
+| 李雅茜 | 需求分析 | 前端 F5 互动与通知/测试协调 |
+| 赵嘉俊 | 需求分析 | 后端 P4 发现与搜索 |
+| 陈锦浩 | 需求分析 | 后端 P5 管理后台(M5 实现方案) |
+| 王雅蕙 | 需求分析 | 后端 P6 积分系统 |
+| 宋云翔 | 需求分析 | 后端 P1 用户与权限 |
 
 ## 七、目录结构
 
 ```
 campus-bbs/
 ├── docs/
-│   ├── specs/              # 团队协作规范
-│   ├── requirements/       # 需求分析文档(第一次 Review)
-│   ├── design/             # 系统设计文档(第二次 Review)
-│   ├── test/               # 测试文档(第三次 Review)
-│   ├── diagrams/           # UML 图源文件
-│   └── ai-logs/            # AI 对话记录
-├── frontend/               # 前端代码
-├── backend/                # 后端代码
-└── deploy/                 # 部署配置
+│   ├── specs/              # 团队协作规范 + 分工计划 + AI 日志
+│   ├── design/             # 前端重构设计文档 + HTML 示例
+│   ├── superpowers/        # 原始架构设计文档
+│   ├── project-requirements.md       # 本文档
+│   ├── mvp_scope_methodology.md      # MVP 范围缩减指南
+│   ├── clean_mvp_rebuild_design.md   # 重建设计方案
+│   ├── implementation_inventory.md   # 实现审计清单
+│   ├── frontend-redesign.md          # 前端重构工作流
+│   └── qa-issues-2026-05-29.md       # QA 问题追踪
+├── frontend/
+│   ├── src/
+│   │   ├── api/            # API 客户端(axios)
+│   │   ├── router/         # 前端路由(含管理后台路由)
+│   │   ├── stores/         # Pinia 状态管理
+│   │   ├── views/          # 页面组件(8 个模块)
+│   │   ├── layouts/        # 布局组件
+│   │   ├── components/     # 通用组件
+│   │   └── assets/         # 设计令牌(CSS 变量)
+│   ├── public/
+│   └── index.html          # SPA 入口
+├── backend/
+│   ├── campus_bbs/         # Django 项目配置
+│   ├── accounts/           # M1 用户与权限
+│   ├── posts/              # M2 帖子核心
+│   ├── interactions/       # M3 互动与匿名
+│   ├── discovery/          # M4 发现与搜索
+│   ├── moderation/         # M5 管理后台
+│   ├── reputation/         # M6 积分系统
+│   ├── media/              # 用户上传文件
+│   └── requirements.txt
+├── .github/                # GitHub Actions + Issue 模板
+└── DESIGN.md               # Bugatti 设计系统规范
 ```
 
 
 ---
 
-> 最后更新:2026-04-19
-> 文档状态:初稿
+> 最后更新:2026-06-09
+> 文档状态:已定稿 — 技术栈已确定，6 个后端模块全部实现，前端 20+ 页面完成，Bugatti 暗色设计系统已落地。

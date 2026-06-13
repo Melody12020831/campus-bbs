@@ -1,34 +1,38 @@
 <template>
   <section class="comment-input-section">
     <div v-if="replyTarget" class="reply-bar">
-      <span>Replying to {{ replyTargetLabel }}</span>
+      <span>回复 {{ replyTargetLabel }}</span>
       <button type="button" class="reply-dismiss" @click="$emit('cancel-reply')">
-        Cancel
+        取消
       </button>
     </div>
 
     <form class="comment-form" @submit.prevent="handleSubmit">
       <textarea
-        v-model.trim="body"
+        :value="body"
         class="comment-textarea"
         rows="3"
-        :placeholder="replyTarget ? 'Write a reply...' : 'Write a comment...'"
+        :placeholder="replyTarget ? '写下你的回复…' : '写下你的评论…'"
         :disabled="submitting"
+        @input="handleBodyInput"
+        @change="handleBodyInput"
+        @compositionend="handleBodyInput"
       ></textarea>
 
       <div class="comment-form-footer">
         <label v-if="allowAnonymous" class="anonymous-toggle">
           <input v-model="isAnonymous" type="checkbox" :disabled="submitting" />
-          <span>Anonymous</span>
+          <span>匿名评论</span>
         </label>
-        <span v-else class="anonymous-hint">Anonymous comments are unavailable for this post.</span>
+        <span v-else class="anonymous-hint">该帖子不支持匿名评论</span>
 
         <button
           type="submit"
           class="submit-button"
-          :disabled="submitting || !body"
+          :disabled="submitting || !canSubmit"
+          :title="canSubmit ? '' : '请输入评论内容'"
         >
-          {{ submitting ? 'Sending...' : 'Send' }}
+          {{ submitting ? '发送中…' : '发送' }}
         </button>
       </div>
     </form>
@@ -67,11 +71,12 @@ const emit = defineEmits(['submit', 'cancel-reply'])
 
 const body = ref('')
 const isAnonymous = ref(false)
+const canSubmit = computed(() => body.value.trim().length > 0)
 
 const replyTargetLabel = computed(() => {
   if (!props.replyTarget) return ''
-  if (props.replyTarget.is_anonymous) return `Anonymous #${props.replyTarget.id}`
-  return props.replyTarget.author?.nickname || props.replyTarget.author?.username || 'Unknown user'
+  if (props.replyTarget.is_anonymous) return `匿名用户 #${props.replyTarget.id}`
+  return props.replyTarget.author?.nickname || props.replyTarget.author?.username || '未知用户'
 })
 
 watch(() => props.allowAnonymous, (allowed) => {
@@ -84,12 +89,17 @@ watch(() => props.resetKey, () => {
 })
 
 function handleSubmit() {
-  if (!body.value) return
+  const trimmedBody = body.value.trim()
+  if (!trimmedBody) return
 
   emit('submit', {
-    body: body.value,
+    body: trimmedBody,
     is_anonymous: props.allowAnonymous ? isAnonymous.value : false,
   })
+}
+
+function handleBodyInput(event) {
+  body.value = event?.target?.value || ''
 }
 </script>
 
@@ -179,11 +189,13 @@ function handleSubmit() {
 
 .submit-button {
   background: var(--color-accent);
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: #fff;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  color: #FFFFFF;
   cursor: pointer;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
   min-width: 76px;
   padding: 7px var(--space-4);
 }

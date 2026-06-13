@@ -7,6 +7,9 @@
       <aside class="auth-intro">
         <p class="auth-kicker">Campus BBS · 登录</p>
         <h1>在校园社区里，继续你的讨论。</h1>
+        <p>
+          发帖交流、关注好友、获取校园资讯，一切从登录开始。
+        </p>
       </aside>
 
       <div class="auth-card">
@@ -19,7 +22,7 @@
           <label>
             <span>用户名</span>
             <input
-              v-model.trim="form.username"
+              v-model.trim="form.studentId"
               type="text"
               autocomplete="username"
               placeholder="请输入用户名"
@@ -71,7 +74,7 @@ const submitting = ref(false)
 const errorMessage = ref('')
 
 const form = reactive({
-  username: '',
+  studentId: '',
   password: '',
 })
 
@@ -82,7 +85,7 @@ async function handleSubmit() {
 
   try {
     await userStore.login({
-      username: form.username,
+      studentId: form.studentId,
       password: form.password,
     })
 
@@ -93,7 +96,6 @@ async function handleSubmit() {
   } catch (error) {
     const message = error?.message || '登录失败，请检查用户名和密码。'
     errorMessage.value = message
-    appStore.pushToast(message, 'error')
   } finally {
     appStore.hideLoading()
     submitting.value = false

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from django.apps import apps
@@ -13,12 +13,18 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from django.utils.html import escape
 
-
-HOT_POSTS_CACHE_KEY = "discovery:hot_posts:v1"
+HOT_POSTS_DEFAULT_PERIOD = "all"
+HOT_POSTS_PERIODS = {
+    "week": 7,
+    "month": 30,
+    "all": None,
+}
+HOT_POSTS_CACHE_KEY_PREFIX = "discovery:hot_posts:v2"
+HOT_POSTS_CACHE_KEY = f"{HOT_POSTS_CACHE_KEY_PREFIX}:{HOT_POSTS_DEFAULT_PERIOD}"
 HOT_POSTS_CACHE_TTL = 300
 
 
-class DiscoveryDependencyUnavailable(Exception):
+class DiscoveryDependencyUnavailableError(Exception):
     """Raised when M4 dependencies from accounts/posts are not available yet."""
 
 
@@ -32,7 +38,7 @@ def get_model_or_none(app_label: str, model_name: str):
 def get_post_model():
     model = get_model_or_none("posts", "Post")
     if model is None:
-        raise DiscoveryDependencyUnavailable(
+        raise DiscoveryDependencyUnavailableError(
             "discovery requires posts.Post from M2 before hot/search can query data."
         )
     return model
@@ -53,7 +59,7 @@ def has_concrete_field(model, field_name: str) -> bool:
 def require_post_fields(model, required: list[str]) -> None:
     missing = [field for field in required if not has_concrete_field(model, field)]
     if missing:
-        raise DiscoveryDependencyUnavailable(
+        raise DiscoveryDependencyUnavailableError(
             "posts.Post is missing required M4 fields: " + ", ".join(missing)
         )
 
@@ -81,7 +87,9 @@ def find_reverse_relation(post_model, target_model_names: set[str], preferred_na
         if not relation.auto_created or relation.concrete:
             continue
         related_model = getattr(relation, "related_model", None)
-        accessor_name = relation.get_accessor_name() if hasattr(relation, "get_accessor_name") else None
+        accessor_name = (
+            relation.get_accessor_name() if hasattr(relation, "get_accessor_name") else None
+        )
         if accessor_name and accessor_name in preferred_names:
             return accessor_name
         if accessor_name and related_model and related_model.__name__ in target_model_names:
@@ -96,7 +104,9 @@ def annotate_hot_counts(qs, post_model):
 
     annotations: dict[str, Any] = {
         "_discovery_like_count": Count(like_relation, distinct=True) if like_relation else Value(0),
-        "_discovery_comment_count": Count(comment_relation, distinct=True) if comment_relation else Value(0),
+        "_discovery_comment_count": Count(comment_relation, distinct=True)
+        if comment_relation
+        else Value(0),
         "_discovery_view_count": models.F("view_count") if "view_count" in fields else Value(0),
     }
     return qs.annotate(**annotations)
@@ -138,9 +148,28 @@ def attach_hot_scores(posts, now=None):
             created_at=getattr(post, "created_at", None),
             now=now,
         )
-        setattr(post, "_discovery_hot_score", score)
+        post._discovery_hot_score = score
         scored.append(post)
     return sorted(scored, key=lambda item: item._discovery_hot_score, reverse=True)
+
+
+def normalize_hot_period(value: str | None) -> str:
+    period = (value or HOT_POSTS_DEFAULT_PERIOD).strip().lower()
+    if period not in HOT_POSTS_PERIODS:
+        valid_periods = ", ".join(HOT_POSTS_PERIODS)
+        raise ValueError(f"Invalid hot period: {period}. Valid values are: {valid_periods}.")
+    return period
+
+
+def hot_period_since(period: str, now=None):
+    days = HOT_POSTS_PERIODS[period]
+    if days is None:
+        return None
+    return (now or timezone.now()) - timedelta(days=days)
+
+
+def hot_posts_cache_key(period: str) -> str:
+    return f"{HOT_POSTS_CACHE_KEY_PREFIX}:{period}"
 
 
 def relation_payload(obj, field_name: str):
@@ -161,10 +190,16 @@ def author_payload(obj):
     author = getattr(obj, "author", None)
     if author is None:
         return None
-    return {"id": getattr(author, "id", None), "username": getattr(author, "username", None), "nickname": getattr(author, "nickname", None)}
+    return {
+        "id": getattr(author, "id", None),
+        "username": getattr(author, "username", None),
+        "nickname": getattr(author, "nickname", None),
+    }
 
 
-def serialize_post(obj, *, include_hot_score: bool = False, include_rank: bool = False, query: str = ""):
+def serialize_post(
+    obj, *, include_hot_score: bool = False, include_rank: bool = False, query: str = ""
+):
     data = {
         "id": getattr(obj, "id", None),
         "title": getattr(obj, "title", ""),
@@ -207,7 +242,12 @@ def apply_board_or_category_filter(qs, params, post_model):
             return apply_relation_filter(qs, "board", value, force_id=bool(params.get("board_id")))
 
     if "category" in model_fields:
-        value = params.get("category_id") or params.get("category") or params.get("board_id") or params.get("board")
+        value = (
+            params.get("category_id")
+            or params.get("category")
+            or params.get("board_id")
+            or params.get("board")
+        )
         if value:
             force_id = bool(params.get("category_id") or params.get("board_id"))
             return apply_relation_filter(qs, "category", value, force_id=force_id)
@@ -215,7 +255,9 @@ def apply_board_or_category_filter(qs, params, post_model):
     if any(key in params for key in ("board", "board_id", "category", "category_id")) and not (
         {"board", "category"} & fields
     ):
-        raise DiscoveryDependencyUnavailable("posts.Post has no board/category relation for M4 filtering.")
+        raise DiscoveryDependencyUnavailableError(
+            "posts.Post has no board/category relation for M4 filtering."
+        )
     return qs
 
 
@@ -235,7 +277,9 @@ def apply_author_filter(qs, params, post_model):
     model_fields = model_field_names(post_model)
     if "author" not in model_fields:
         if params.get("author") or params.get("author_id"):
-            raise DiscoveryDependencyUnavailable("posts.Post has no author relation for M4 filtering.")
+            raise DiscoveryDependencyUnavailableError(
+                "posts.Post has no author relation for M4 filtering."
+            )
         return qs
 
     value = params.get("author_id") or params.get("author")
@@ -268,7 +312,9 @@ def parse_datetime_bound(value: str, *, upper: bool = False):
 def apply_time_filters(qs, params, post_model):
     if "created_at" not in concrete_field_names(post_model):
         if params.get("created_after") or params.get("created_before"):
-            raise DiscoveryDependencyUnavailable("posts.Post has no created_at field for M4 time filtering.")
+            raise DiscoveryDependencyUnavailableError(
+                "posts.Post has no created_at field for M4 time filtering."
+            )
         return qs
 
     if params.get("created_after"):
@@ -282,7 +328,9 @@ def apply_search_backend(qs, query: str, post_model):
     fields = concrete_field_names(post_model)
     searchable_fields = [field for field in ("title", "body") if field in fields]
     if not searchable_fields:
-        raise DiscoveryDependencyUnavailable("posts.Post is missing title/body fields for M4 search.")
+        raise DiscoveryDependencyUnavailableError(
+            "posts.Post is missing title/body fields for M4 search."
+        )
 
     if connection.vendor == "postgresql":
         from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
