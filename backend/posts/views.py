@@ -3,8 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from django.core.files.storage import default_storage
-from django.db.models import Prefetch
-from django.db.models import Count, ExpressionWrapper, F, IntegerField, Q, Value
+from django.db.models import Count, ExpressionWrapper, F, IntegerField, Prefetch, Q, Value
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -137,9 +136,9 @@ class PostViewSet(StandardResponseModelViewSet):
             queryset = queryset.prefetch_related(
                 Prefetch(
                     "comments",
-                    queryset=Comment.objects.select_related("author", "quote", "quote__author").order_by(
-                        "created_at"
-                    ),
+                    queryset=Comment.objects.select_related(
+                        "author", "quote", "quote__author"
+                    ).order_by("created_at"),
                 )
             )
 
@@ -259,14 +258,16 @@ class CommentViewSet(StandardResponseModelViewSet):
         return super().get_throttles()
 
     def get_queryset(self):
-        queryset = Comment.objects.select_related("post", "author", "parent", "quote", "quote__author")
+        queryset = Comment.objects.select_related(
+            "post", "author", "parent", "quote", "quote__author"
+        )
         if self.action in ("list", "retrieve"):
             queryset = queryset.prefetch_related(
                 Prefetch(
                     "replies",
-                    queryset=Comment.objects.select_related("author", "quote", "quote__author").order_by(
-                        "created_at"
-                    ),
+                    queryset=Comment.objects.select_related(
+                        "author", "quote", "quote__author"
+                    ).order_by("created_at"),
                 )
             )
         post_pk = self.kwargs.get("post_pk") or self.request.query_params.get("post")

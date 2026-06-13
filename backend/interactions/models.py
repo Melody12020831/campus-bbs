@@ -229,7 +229,10 @@ class Report(models.Model):
         db_table = "reports"
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["reporter", "status", "-created_at"], name="reports_reporter_status_idx"),
+            models.Index(
+                fields=["reporter", "status", "-created_at"],
+                name="reports_reporter_status_idx",
+            ),
             models.Index(fields=["status", "-created_at"], name="reports_status_created_idx"),
             models.Index(fields=["post", "status"], name="reports_post_status_idx"),
             models.Index(fields=["comment", "status"], name="reports_comment_status_idx"),

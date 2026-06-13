@@ -2,8 +2,6 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework import status
 
-from posts.models import Board, Post
-
 User = get_user_model()
 
 
