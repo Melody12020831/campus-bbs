@@ -71,8 +71,14 @@ onMounted(async () => {
   ])
 })
 
-function switchHotTab(tab) {
+async function switchHotTab(tab) {
   hotTab.value = tab
+  hotLoading.value = true
+  try {
+    await postStore.fetchHotPosts(tab)
+  } finally {
+    hotLoading.value = false
+  }
 }
 </script>
 

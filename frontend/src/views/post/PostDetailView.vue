@@ -449,15 +449,27 @@ async function submitComment(payload) {
       is_anonymous: payload.is_anonymous,
     }
 
-    if (replyTarget.value) {
+    const isReply = !!replyTarget.value
+    if (isReply) {
       requestBody.parent = replyTarget.value.id
       requestBody.quote_id = replyTarget.value.id
     }
 
-    await client.post(`/posts/${postId.value}/comments/`, requestBody)
+    const newComment = await client.post(`/posts/${postId.value}/comments/`, requestBody)
     replyTarget.value = null
     commentInputResetKey.value += 1
-    await fetchComments()
+
+    // 直接将新评论追加到列表，避免重新获取导致的重复
+    const normalized = normalizeCommentForUi(newComment)
+    if (isReply) {
+      // 回复评论时，添加到父评论的 replies 中
+      comments.value = addReplyToTree(comments.value, normalized)
+    } else {
+      // 直接评论，添加到根列表
+      comments.value = [normalized, ...comments.value]
+    }
+    commentTotal.value += 1
+
     await fetchPost()
   } catch (err) {
     commentSubmitError.value = err.response?.data?.message
@@ -467,6 +479,18 @@ async function submitComment(payload) {
   } finally {
     commentSubmitting.value = false
   }
+}
+
+function addReplyToTree(items, newReply) {
+  return items.map((item) => {
+    if (item.id === newReply.parent || item.id === newReply.parent?.id) {
+      return { ...item, replies: [...(item.replies || []), newReply] }
+    }
+    if (item.replies?.length) {
+      return { ...item, replies: addReplyToTree(item.replies, newReply) }
+    }
+    return item
+  })
 }
 
 function ensureLoggedIn(message) {

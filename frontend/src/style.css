@@ -117,7 +117,7 @@ select:focus {
 }
 
 .primary-button {
-  color: white;
+  color: var(--text-primary);
   background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
 }
@@ -342,6 +342,10 @@ select:focus {
   font-size: 0.8rem;
   background: linear-gradient(135deg, #f5df8f, #ffb06f);
   flex-shrink: 0;
+}
+
+.avatar-badge.avatar-img {
+  object-fit: cover;
 }
 
 .user-chip-copy {

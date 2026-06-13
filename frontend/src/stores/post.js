@@ -22,6 +22,7 @@ export const usePostStore = defineStore('post', {
 
     hotPosts: [],
     hotLoaded: false,
+    hotPeriod: 'week',
 
     searchResults: [],
     searchCount: 0,
@@ -53,12 +54,13 @@ export const usePostStore = defineStore('post', {
       return this.boards
     },
 
-    async fetchHotPosts() {
-      if (this.hotLoaded && this.hotPosts.length) return this.hotPosts
+    async fetchHotPosts(period = 'week') {
+      if (this.hotLoaded && this.hotPeriod === period && this.hotPosts.length) return this.hotPosts
       try {
-        const data = await client.get('/discovery/hot/')
+        const data = await client.get('/discovery/hot/', { params: { period } })
         this.hotPosts = data
         this.hotLoaded = true
+        this.hotPeriod = period
       } catch {
         this.hotPosts = []
       }

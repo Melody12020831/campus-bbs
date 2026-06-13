@@ -7,10 +7,6 @@
       <aside class="auth-intro">
         <p class="auth-kicker">Campus BBS · 登录</p>
         <h1>在校园社区里，继续你的讨论。</h1>
-        <p>
-          占位文本
-          占位文本
-        </p>
       </aside>
 
       <div class="auth-card">
@@ -21,12 +17,12 @@
 
         <form class="auth-form" @submit.prevent="handleSubmit">
           <label>
-            <span>学号</span>
+            <span>用户名</span>
             <input
-              v-model.trim="form.studentId"
+              v-model.trim="form.username"
               type="text"
               autocomplete="username"
-              placeholder="请输入学号"
+              placeholder="请输入用户名"
               required
             />
           </label>
@@ -75,7 +71,7 @@ const submitting = ref(false)
 const errorMessage = ref('')
 
 const form = reactive({
-  studentId: '',
+  username: '',
   password: '',
 })
 
@@ -86,7 +82,7 @@ async function handleSubmit() {
 
   try {
     await userStore.login({
-      studentId: form.studentId,
+      username: form.username,
       password: form.password,
     })
 
@@ -95,7 +91,7 @@ async function handleSubmit() {
     const redirectTo = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
     await router.replace(redirectTo || '/')
   } catch (error) {
-    const message = error?.message || '登录失败，请检查学号和密码。'
+    const message = error?.message || '登录失败，请检查用户名和密码。'
     errorMessage.value = message
     appStore.pushToast(message, 'error')
   } finally {
