@@ -72,6 +72,8 @@ class Post(models.Model):
         indexes = [
             models.Index(fields=["board", "created_at"], name="posts_board_created_idx"),
             models.Index(fields=["author", "created_at"], name="posts_author_created_idx"),
+            models.Index(fields=["is_draft", "-is_pinned", "-created_at"], name="posts_public_order_idx"),
+            models.Index(fields=["-is_pinned", "-is_featured", "-created_at"], name="posts_hot_order_idx"),
         ]
         verbose_name = "帖子"
         verbose_name_plural = verbose_name
@@ -119,6 +121,7 @@ class Comment(models.Model):
         indexes = [
             models.Index(fields=["post", "created_at"], name="comments_post_created_idx"),
             models.Index(fields=["author", "created_at"], name="comments_author_created_idx"),
+            models.Index(fields=["post", "parent", "created_at"], name="comments_thread_idx"),
         ]
         verbose_name = "评论"
         verbose_name_plural = verbose_name

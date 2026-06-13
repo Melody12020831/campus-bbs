@@ -2,6 +2,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework import status
 
+from posts.models import Board, Post
+
 User = get_user_model()
 
 
@@ -119,6 +121,16 @@ class TestAccountExtras:
         )
         assert response.status_code == 200
         assert response.data["message"] == "密码修改成功"
+
+    def test_change_password_wrong_old_password_returns_400(self, authenticated_client):
+        client, _user = authenticated_client
+        response = client.post("/api/auth/change-password/", {
+            "old_password": "badpass123",
+            "new_password": "newsecurepass123"
+        })
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["code"] == 2002
+        assert response.data["message"] == "旧密码错误"
 
     def test_ban_user_as_admin(self, api_client, create_user):
         admin = create_user(username="admin_user", student_id="ADMIN001", is_staff=True)

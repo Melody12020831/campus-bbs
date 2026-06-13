@@ -4,6 +4,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from campus_bbs.utils import format_response
+from posts.serializers import PostListSerializer
 
 from .models import BanRecord
 
@@ -22,6 +23,8 @@ class RegisterView(views.APIView):
     """用户注册"""
 
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "write"
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
@@ -70,6 +73,11 @@ class ProfileView(views.APIView):
     """个人资料查看与更新"""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+
+    def get_throttles(self):
+        self.throttle_scope = "write" if self.request.method in {"PUT", "PATCH"} else None
+        return super().get_throttles()
 
     def get(self, request):
         serializer = UserSerializer(request.user)
@@ -88,6 +96,8 @@ class ChangePasswordView(views.APIView):
     """修改密码"""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "write"
 
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data)
@@ -107,6 +117,8 @@ class ChangePasswordView(views.APIView):
 # 管理员专属：封禁用户接口 (如果暂时用不到可以先不加)
 class BanUserView(views.APIView):
     permission_classes = [permissions.IsAdminUser]
+    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
+    throttle_scope = "write"
 
     def post(self, request, user_id):
         # 优化：使用 get_object_or_404，如果找不到用户直接返回标准 404 响应
@@ -158,9 +170,13 @@ class UserDetailView(views.APIView):
 
     permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, user_id):
+    def get(self, request, user_id=None, pk=None):
+        lookup_id = user_id or pk
         try:
-            user = User.objects.get(id=user_id)
+            user = User.objects.annotate(
+                post_count=Count("posts", distinct=True),
+                comment_count=Count("comments", distinct=True),
+            ).get(id=lookup_id)
         except User.DoesNotExist:
             return format_response(
                 code=3001, message="用户不存在", status=status.HTTP_404_NOT_FOUND
@@ -179,6 +195,7 @@ class UserPostsView(views.APIView):
     """用户帖子列表"""
 
     permission_classes = [permissions.IsAuthenticated]
+    pagination_class = StandardPageNumberPagination
 
     def get(self, request, user_id):
         try:

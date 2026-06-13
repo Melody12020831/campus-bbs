@@ -129,6 +129,11 @@ class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
         read_only_fields = ("id", "post", "author", "created_at", "replies", "like_count", "liked")
 
     def get_replies(self, obj):
+        children_by_parent = self.context.get("comment_children_by_parent")
+        if children_by_parent is not None:
+            replies = children_by_parent.get(obj.id, [])
+            return CommentSerializer(replies, many=True, context=self.context).data
+
         replies = obj.replies.select_related("author", "quote", "quote__author")
         return CommentSerializer(replies, many=True, context=self.context).data
 
@@ -269,6 +274,15 @@ class PostDetailSerializer(PostListSerializer):
         )
 
     def get_comments(self, obj):
+        prefetched = getattr(obj, "_prefetched_objects_cache", {}).get("comments")
+        if prefetched is not None:
+            children_by_parent = {}
+            for comment in prefetched:
+                children_by_parent.setdefault(comment.parent_id, []).append(comment)
+            context = {**self.context, "comment_children_by_parent": children_by_parent}
+            comments = [comment for comment in prefetched if comment.parent_id is None]
+            return CommentSerializer(comments, many=True, context=context).data
+
         comments = obj.comments.filter(parent__isnull=True).select_related(
             "author",
             "quote",

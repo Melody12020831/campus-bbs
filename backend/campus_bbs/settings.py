@@ -27,7 +27,7 @@ load_dotenv(os.path.join(BASE_DIR.parent, ".env"))
 SECRET_KEY = "django-insecure-xcy0ewo16yg42i9c@emeyb@4qbg_xu+*$)#^1lsahz$gnn3^nx"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = env_bool("DJANGO_DEBUG", True)
 
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
@@ -95,7 +95,6 @@ DATABASES = {
         "HOST": os.environ.get("DB_HOST", "localhost"),
         "PORT": os.environ.get("DB_PORT", "5432"),
     }
-}
 
 
 # Password validation
@@ -159,7 +158,6 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "campus-bbs-discovery",
     }
-}
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",

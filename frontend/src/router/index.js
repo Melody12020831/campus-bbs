@@ -10,6 +10,7 @@ import BoardsView from '../views/board/BoardsView.vue'
 import SearchView from '../views/search/SearchView.vue'
 import adminRoutes, { leaderboardRoute } from './admin'
 import { useUserStore } from '../stores/user'
+import { useAppStore } from '../stores/app'
 import { setAuthFailureHandler } from '../api/client'
 
 const PostCreateView = () => import('../views/post/PostCreateView.vue')
@@ -160,6 +161,7 @@ setAuthFailureHandler(() => {
 
 router.beforeEach(async (to) => {
   const userStore = useUserStore()
+  const appStore = useAppStore()
 
   if (!userStore.bootstrapped) {
     await userStore.bootstrap()
@@ -179,6 +181,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.requiresAdmin && !userStore.isAdmin) {
+    appStore.pushToast('需要管理员权限', 'error')
     return { name: 'home' }
   }
 

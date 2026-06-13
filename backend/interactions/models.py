@@ -65,6 +65,10 @@ class Favorite(models.Model):
                 name="unique_favorite_per_post",
             ),
         ]
+        indexes = [
+            models.Index(fields=["user", "-created_at"], name="favorites_user_created_idx"),
+            models.Index(fields=["post", "-created_at"], name="favorites_post_created_idx"),
+        ]
         verbose_name = "收藏"
         verbose_name_plural = verbose_name
 
@@ -96,6 +100,10 @@ class Follow(models.Model):
                 fields=["follower", "following"],
                 name="unique_follow",
             ),
+        ]
+        indexes = [
+            models.Index(fields=["follower", "-created_at"], name="follows_follower_created_idx"),
+            models.Index(fields=["following", "-created_at"], name="follows_following_created_idx"),
         ]
         verbose_name = "关注"
         verbose_name_plural = verbose_name
@@ -220,6 +228,12 @@ class Report(models.Model):
     class Meta:
         db_table = "reports"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["reporter", "status", "-created_at"], name="reports_reporter_status_idx"),
+            models.Index(fields=["status", "-created_at"], name="reports_status_created_idx"),
+            models.Index(fields=["post", "status"], name="reports_post_status_idx"),
+            models.Index(fields=["comment", "status"], name="reports_comment_status_idx"),
+        ]
         verbose_name = "举报"
         verbose_name_plural = verbose_name
 
