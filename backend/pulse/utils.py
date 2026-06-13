@@ -1,15 +1,10 @@
-import json
 import re
 from collections import Counter
 from datetime import timedelta
+from pathlib import Path
 
 import jieba
-from celery import shared_task
-from django.core.cache import cache
 from django.utils import timezone
-
-PULSE_CACHE_KEY = 'pulse:daily_words'
-PULSE_CACHE_TTL = 30 * 60  # 30 minutes
 
 _stopwords_cache = None
 
@@ -17,10 +12,9 @@ _stopwords_cache = None
 def _load_stopwords():
     global _stopwords_cache
     if _stopwords_cache is None:
-        import os
-        path = os.path.join(os.path.dirname(__file__), 'stopwords.txt')
+        path = Path(__file__).parent / 'stopwords.txt'
         try:
-            with open(path, encoding='utf-8') as f:
+            with path.open(encoding='utf-8') as f:
                 _stopwords_cache = {line.strip() for line in f if line.strip()}
         except FileNotFoundError:
             _stopwords_cache = set()
@@ -58,11 +52,4 @@ def generate_campus_pulse():
             if len(word) >= 2 and word not in stopwords:
                 counter[word] += 1
 
-    top_words = [{'word': w, 'weight': c} for w, c in counter.most_common(50)]
-    cache.set(PULSE_CACHE_KEY, json.dumps(top_words), PULSE_CACHE_TTL)
-    return top_words
-
-
-@shared_task(name='pulse.tasks.generate_campus_pulse_task')
-def generate_campus_pulse_task():
-    return generate_campus_pulse()
+    return [{'word': w, 'weight': c} for w, c in counter.most_common(50)]

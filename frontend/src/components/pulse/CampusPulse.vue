@@ -12,35 +12,37 @@
 
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
+import WordCloud from 'wordcloud'
 import { fetchPulse } from '../../api/pulse.js'
 
 const words = ref([])
 const loading = ref(true)
 const canvasRef = ref(null)
 
-async function renderCloud(data) {
+function renderCloud(data) {
   const canvas = canvasRef.value
   if (!canvas || !data.length) return
 
-  canvas.width = canvas.offsetWidth || 300
-  canvas.height = 200
+  // Read dimensions after a layout frame so offsetWidth is reliable
+  const w = canvas.getBoundingClientRect().width || canvas.parentElement?.clientWidth || 300
+  canvas.width = Math.round(w)
+  canvas.height = 220
 
-  const maxWeight = data[0].weight || 1
+  const maxWeight = Math.max(...data.map(d => d.weight), 1)
 
-  const wc = await import('wordcloud')
-  const WordCloud = wc.default || wc
   WordCloud(canvas, {
     list: data.map(d => [d.word, d.weight]),
-    gridSize: 6,
-    weightFactor: s => Math.max(11, (s / maxWeight) * 48),
+    gridSize: Math.max(4, Math.round(w / 50)),
+    weightFactor: s => Math.max(14, (s / maxWeight) * Math.min(w / 5, 56)),
     fontFamily: 'Bugatti Display, Avenir Next, Helvetica Neue, sans-serif',
+    // Explicit dark fill — 'transparent' can leave a white canvas
+    backgroundColor: '#0D0D0D',
     color: (_word, weight) => {
       const ratio = weight / maxWeight
-      const v = Math.round(100 + ratio * 155)
+      const v = Math.round(120 + ratio * 135)
       return `rgb(${v},${v},${v})`
     },
-    backgroundColor: 'transparent',
-    rotateRatio: 0.25,
+    rotateRatio: 0.3,
     rotationSteps: 2,
     shrinkToFit: true,
     drawOutOfBound: false,
@@ -51,15 +53,24 @@ onMounted(async () => {
   try {
     const data = await fetchPulse()
     words.value = Array.isArray(data) ? data : []
-    if (words.value.length) {
-      await nextTick()
-      await renderCloud(words.value)
-    }
-  } catch {
+  } catch (err) {
+    console.error('[CampusPulse] fetch error:', err)
     words.value = []
   } finally {
     loading.value = false
   }
+
+  if (!words.value.length) return
+
+  // nextTick flushes the DOM; rAF waits for the browser layout pass
+  await nextTick()
+  requestAnimationFrame(() => {
+    try {
+      renderCloud(words.value)
+    } catch (err) {
+      console.error('[CampusPulse] render error:', err)
+    }
+  })
 })
 </script>
 
@@ -94,6 +105,7 @@ onMounted(async () => {
 .pulse-canvas {
   display: block;
   width: 100%;
+  border-radius: var(--radius-sm);
 }
 
 .pulse-status {
