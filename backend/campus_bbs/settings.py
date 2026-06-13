@@ -41,12 +41,14 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
+    'django_celery_beat',
     'accounts',
     'posts',
     'interactions',
     'discovery',
     'moderation',
     'reputation',
+    'pulse',
 ]
 
 MIDDLEWARE = [
@@ -152,11 +154,25 @@ REST_FRAMEWORK = {
     }
 }
 
+_REDIS_URL = os.environ.get('REDIS_URL', '')
 CACHES = {
     'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': _REDIS_URL,
+    } if _REDIS_URL else {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'campus-bbs-discovery',
+        'LOCATION': 'campus-bbs-cache',
     }
+}
+
+# Celery
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
+CELERY_BEAT_SCHEDULE = {
+    'generate-campus-pulse': {
+        'task': 'pulse.tasks.generate_campus_pulse_task',
+        'schedule': 30 * 60,  # every 30 minutes
+    },
 }
 
 CORS_ALLOWED_ORIGINS = [

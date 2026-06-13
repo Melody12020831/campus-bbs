@@ -9,3 +9,9 @@ psycopg2-binary>=2.9,<3.0
 
 # 图片处理 (用于头像)
 Pillow>=10.4,<11.0
+
+# 校园脉搏：任务队列 + 分词 + Redis 缓存
+celery>=5.3,<5.5
+django-celery-beat>=2.6,<2.8
+redis>=5.0,<6.0
+jieba>=0.42,<0.43

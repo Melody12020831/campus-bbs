@@ -27,6 +27,7 @@ urlpatterns = [
     path('api/interactions/', include('interactions.urls')),
     path('api/reputation/', include('reputation.urls')),
     path('api/admin/', include('moderation.urls')),
+    path('api/pulse/', include('pulse.urls')),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
