@@ -18,7 +18,7 @@ from posts.models import Board, Comment, Post
 from posts.serializers import BoardSerializer
 
 from .mixins import log_audit
-from .permissions import IsAdminOrModerator
+from .permissions import IsAdmin, IsAdminOrModerator
 from .serializers import (
     AdminBanRecordSerializer,
     AdminBanSerializer,
@@ -139,7 +139,7 @@ class ChangeRoleView(views.APIView):
         role: "user" | "moderator" | "admin"
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def patch(self, request, user_id):
         """
@@ -187,7 +187,7 @@ class UserBanHistoryView(generics.ListAPIView):
     """
 
     serializer_class = AdminBanRecordSerializer
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def get_queryset(self):
         """
@@ -231,7 +231,7 @@ class AdminBanUserView(views.APIView):
         expires_at: 过期时间（ISO 8601）
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def post(self, request, user_id):
         """
@@ -285,7 +285,7 @@ class AdminUnbanView(views.APIView):
         id: 封禁记录 ID
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def patch(self, request, record_id):
         """
@@ -367,7 +367,7 @@ class AdminPostDeleteView(views.APIView):
         id: 帖子 ID
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def delete(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
@@ -404,7 +404,7 @@ class AdminPostPinView(views.APIView):
         is_pinned: true=置顶，false=取消置顶
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def patch(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
@@ -444,7 +444,7 @@ class AdminPostFeatureView(views.APIView):
         is_featured: true=加精，false=取消加精
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def patch(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
@@ -516,7 +516,7 @@ class AdminCommentDeleteView(views.APIView):
         id: 回帖 ID
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def delete(self, request, comment_id):
         comment = get_object_or_404(Comment, pk=comment_id)
@@ -689,7 +689,7 @@ class AdminAuditLogListView(generics.ListAPIView):
 
     queryset = AuditLog.objects.all().select_related("operator").order_by("-created_at")
     serializer_class = AuditLogListSerializer
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
     pagination_class = None
 
     def get_queryset(self):

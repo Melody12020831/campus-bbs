@@ -26,8 +26,9 @@ NOW = timezone.now()
 def create_users():
     users = {}
 
+    # 登录方式说明：所有用户使用 username（如下箭头所指）登录，不是 student_id
     admin, _ = User.objects.get_or_create(
-        username="admin",
+        username="admin",  # <-- 登录名
         defaults={
             "student_id": "admin001",
             "email": "admin@campus.edu",
@@ -40,19 +41,20 @@ def create_users():
         },
     )
     if _:
-        admin.set_password("admin123")
+        admin.set_password("admin123")  # <-- 密码
         admin.save()
     users["admin"] = admin
 
-    for name, sid, nickname, dept, year, role in [
+    # username / student_id / nickname / dept / year / role
+    for username, sid, nickname, dept, year, role in [
         ("moderator1", "mod001", "版主张三", "计算机学院", 2021, User.ROLE_MODERATOR),
         ("moderator2", "mod002", "版主李四", "外国语学院", 2021, User.ROLE_MODERATOR),
     ]:
         u, created = User.objects.get_or_create(
-            username=name,
+            username=username,  # <-- 登录用此字段
             defaults={
                 "student_id": sid,
-                "email": f"{name}@campus.edu",
+                "email": f"{username}@campus.edu",
                 "nickname": nickname,
                 "department": dept,
                 "enrollment_year": year,
@@ -61,9 +63,9 @@ def create_users():
             },
         )
         if created:
-            u.set_password("password123")
+            u.set_password("password123")  # <-- 密码
             u.save()
-        users[name] = u
+        users[username] = u  # dict key = username
 
     for username, sid, nickname, dept, year in [
         ("alice", "2024001", "爱丽丝", "计算机学院", 2023),
@@ -75,7 +77,7 @@ def create_users():
         ("grace", "2024007", "格蕾丝", "经管学院", 2024),
     ]:
         u, created = User.objects.get_or_create(
-            username=username,
+            username=username,  # <-- 登录用此字段
             defaults={
                 "student_id": sid,
                 "email": f"{username}@campus.edu",
@@ -86,9 +88,9 @@ def create_users():
             },
         )
         if created:
-            u.set_password("password123")
+            u.set_password("password123")  # <-- 密码
             u.save()
-        users[username] = u
+        users[username] = u  # dict key = username
 
     print(f"  users: {User.objects.count()}")
     return users
@@ -413,6 +415,21 @@ def main():
     create_point_transactions(posts, comments)
 
     print("\nDone! Database seeded successfully.")
+    print("\n登录信息 (使用 username 登录，不是 student_id):")
+    print("  ┌─────────────┬──────────────┬──────────┬────────────────────┐")
+    print("  │ username    │ password     │ role     │ student_id         │")
+    print("  ├─────────────┼──────────────┼──────────┼────────────────────┤")
+    print("  │ admin       │ admin123     │ admin    │ admin001           │")
+    print("  │ moderator1  │ password123  │moderator │ mod001             │")
+    print("  │ moderator2  │ password123  │moderator │ mod002             │")
+    print("  │ alice       │ password123  │ user     │ 2024001            │")
+    print("  │ bob         │ password123  │ user     │ 2024002            │")
+    print("  │ charlie     │ password123  │ user     │ 2024003            │")
+    print("  │ diana       │ password123  │ user     │ 2024004            │")
+    print("  │ eve         │ password123  │ user     │ 2024005            │")
+    print("  │ frank       │ password123  │ user     │ 2024006            │")
+    print("  │ grace       │ password123  │ user     │ 2024007            │")
+    print("  └─────────────┴──────────────┴──────────┴────────────────────┘")
 
 
 if __name__ == "__main__":
