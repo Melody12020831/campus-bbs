@@ -47,13 +47,15 @@
               <td>{{ p.comment_count }}</td>
               <td class="text-muted">{{ formatDate(p.created_at) }}</td>
               <td class="action-cell">
-                <button class="action-link" type="button" @click="togglePin(p)">
-                  {{ p.is_pinned ? '取消置顶' : '置顶' }}
-                </button>
-                <button class="action-link" type="button" @click="toggleFeature(p)">
-                  {{ p.is_featured ? '取消加精' : '加精' }}
-                </button>
-                <button class="action-link danger" type="button" @click="confirmDelete(p)">删除</button>
+                <template v-if="isSuperAdmin">
+                  <button class="action-link" type="button" @click="togglePin(p)">
+                    {{ p.is_pinned ? '取消置顶' : '置顶' }}
+                  </button>
+                  <button class="action-link" type="button" @click="toggleFeature(p)">
+                    {{ p.is_featured ? '取消加精' : '加精' }}
+                  </button>
+                  <button class="action-link danger" type="button" @click="confirmDelete(p)">删除</button>
+                </template>
               </td>
             </tr>
           </tbody>
@@ -83,13 +85,15 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'
+import { useUserStore } from '../../stores/user'
 import { formatDate } from '../../utils/format'
 
 const adminStore = useAdminStore()
 const appStore = useAppStore()
+const isSuperAdmin = computed(() => useUserStore().isSuperAdmin)
 
 const posts = ref([])
 const loading = ref(false)

@@ -2,7 +2,7 @@
   <div class="admin-shell">
     <aside class="admin-sidebar" :class="{ 'is-open': sidebarOpen }">
       <div class="sidebar-header">
-        <RouterLink class="sidebar-brand" to="/admin/dashboard">
+        <RouterLink class="sidebar-brand" :to="navItems[0]?.path || '/admin/posts'">
           <span class="brand-mark">CB</span>
           <span class="brand-label">管理后台</span>
         </RouterLink>
@@ -77,15 +77,25 @@ const themeStore = useThemeStore()
 
 const sidebarOpen = ref(false)
 
-const navItems = [
-  { path: '/admin/dashboard', icon: '📊', label: '数据总览' },
-  { path: '/admin/users', icon: '👤', label: '用户管理' },
-  { path: '/admin/posts', icon: '📄', label: '帖子管理' },
-  { path: '/admin/comments', icon: '💬', label: '评论管理' },
-  { path: '/admin/boards', icon: '📋', label: '板块管理' },
-  { path: '/admin/reports', icon: '🚩', label: '举报管理' },
-  { path: '/admin/audit-logs', icon: '📝', label: '审计日志' },
-]
+const navItems = computed(() => {
+  if (!userStore.isSuperAdmin) {
+    return [
+      { path: '/admin/posts', icon: '\uD83D\uDCC4', label: '帖子管理' },
+      { path: '/admin/comments', icon: '\uD83D\uDCAC', label: '评论管理' },
+      { path: '/admin/boards', icon: '\uD83D\uDCCB', label: '板块管理' },
+      { path: '/admin/reports', icon: '\uD83D\uDEA9', label: '举报管理' },
+    ]
+  }
+  return [
+    { path: '/admin/dashboard', icon: '\uD83D\uDCCA', label: '数据总览' },
+    { path: '/admin/users', icon: '\uD83D\uDC64', label: '用户管理' },
+    { path: '/admin/posts', icon: '\uD83D\uDCC4', label: '帖子管理' },
+    { path: '/admin/comments', icon: '\uD83D\uDCAC', label: '评论管理' },
+    { path: '/admin/boards', icon: '\uD83D\uDCCB', label: '板块管理' },
+    { path: '/admin/reports', icon: '\uD83D\uDEA9', label: '举报管理' },
+    { path: '/admin/audit-logs', icon: '\uD83D\uDCDD', label: '审计日志' },
+  ]
+})
 
 const routeLabels = {
   '/admin/dashboard': '数据总览',

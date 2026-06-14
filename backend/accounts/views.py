@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Count
-from rest_framework import generics, permissions, status, views
+from rest_framework import permissions, status, views
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -8,11 +8,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from campus_bbs.throttling import UserOrAnonScopedRateThrottle
 from campus_bbs.utils import format_response
 
-from .models import BanRecord
-
-# 导入你自己的工具和序列化器
 from .serializers import (
-    BanRecordSerializer,
     ChangePasswordSerializer,
     RegisterSerializer,
     UserSerializer,
@@ -111,55 +107,7 @@ class ChangePasswordView(views.APIView):
         return format_response(code=1001, data=serializer.errors, message="参数校验失败")
 
 
-# 管理员专属：封禁用户接口 (如果暂时用不到可以先不加)
-class BanUserView(views.APIView):
-    permission_classes = [permissions.IsAdminUser]
-    throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
-    throttle_scope = "write"
 
-    def post(self, request, user_id):
-        # 优化：使用 get_object_or_404，如果找不到用户直接返回标准 404 响应
-        # 或者保留 try-except 但明确状态码
-        try:
-            target_user = User.objects.get(id=user_id)
-            BanRecord.objects.update_or_create(
-                user=target_user,
-                is_active=True,
-                defaults={
-                    "moderator": request.user,
-                    "reason": request.data.get("reason", "未注明原因"),
-                    "expires_at": request.data.get("expires_at"),
-                },
-            )
-            return format_response(message=f"用户 {target_user.username} 已封禁")
-        except User.DoesNotExist:
-            # 明确返回 404 状态码，方便调试
-            return format_response(
-                code=3001, message="用户不存在", status=status.HTTP_404_NOT_FOUND
-            )
-
-
-class BanRecordDetailView(generics.RetrieveUpdateAPIView):
-    """
-    查看或修改单条封禁记录 (用于解禁)
-    """
-
-    queryset = BanRecord.objects.all()
-    serializer_class = BanRecordSerializer
-    permission_classes = [permissions.IsAdminUser]  # 仅限管理员操作
-
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop("partial", False)
-        instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial)
-
-        if serializer.is_valid():
-            self.perform_update(serializer)
-            # 适配统一响应格式
-            message = "解禁成功" if not serializer.data["is_active"] else "封禁记录已更新"
-            return format_response(data=serializer.data, message=message)
-
-        return format_response(code=1001, message="参数错误", data=serializer.errors)
 
 
 class UserDetailView(views.APIView):

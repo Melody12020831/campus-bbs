@@ -40,7 +40,7 @@
               </td>
               <td class="text-muted">{{ formatDate(c.created_at) }}</td>
               <td>
-                <button class="action-link danger" type="button" @click="confirmDelete(c)">删除</button>
+                <button v-if="isSuperAdmin" class="action-link danger" type="button" @click="confirmDelete(c)">删除</button>
               </td>
             </tr>
           </tbody>
@@ -73,10 +73,12 @@
 import { computed, onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'
+import { useUserStore } from '../../stores/user'
 import { formatDate } from '../../utils/format'
 
 const adminStore = useAdminStore()
 const appStore = useAppStore()
+const isSuperAdmin = computed(() => useUserStore().isSuperAdmin)
 
 const comments = ref([])
 const loading = ref(false)

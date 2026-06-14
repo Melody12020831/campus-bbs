@@ -128,27 +128,6 @@ class TestAccountExtras:
         assert response.data["code"] == 2002
         assert response.data["message"] == "旧密码错误"
 
-    def test_ban_user_as_admin(self, api_client, create_user):
-        admin = create_user(username="admin_user", student_id="ADMIN001", is_staff=True)
-        target = create_user(username="bad_user", student_id="BAD001")
-        api_client.force_authenticate(user=admin)
-
-        # 确保使用 pk 并且 URL 拼接正确
-        response = api_client.post(
-            f"/api/auth/ban/{target.pk}/",
-            {"reason": "违规发言", "expires_at": "2026-12-31T23:59:59Z"},
-        )
-
-        # 如果这里失败了，说明 status 不是 200，你会看到具体的错误响应
-        assert response.status_code == 200, (
-            f"Expected 200 but got {response.status_code}. Response: {response.data}"
-        )
-
-        from accounts.models import BanRecord
-
-        # 检查记录是否真的存在
-        assert BanRecord.objects.filter(user=target, is_active=True).exists()
-
     def test_upload_avatar(self, authenticated_client):
         from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -162,32 +141,6 @@ class TestAccountExtras:
         assert response.status_code == 200
         user.refresh_from_db()
         assert user.avatar is not None
-
-    @pytest.mark.django_db
-    def test_unban_user_via_put(self, api_client, create_user):
-        admin = create_user(username="admin", student_id="ADMIN01", is_staff=True)
-        target = create_user(username="user", student_id="USER01")
-        # 先创建一条封禁记录
-        from accounts.models import BanRecord
-
-        record = BanRecord.objects.create(
-            user=target,
-            moderator=admin,
-            reason="test",
-            expires_at="2026-12-31T00:00:00Z",
-            is_active=True,
-        )
-
-        api_client.force_authenticate(user=admin)
-        # 发送 PATCH 请求修改 is_active 为 False
-        response = api_client.patch(f"/api/auth/ban-records/{record.id}/", {"is_active": False})
-
-        assert response.status_code == 200
-        assert response.data["data"]["is_active"] is False
-        # 验证数据库确实更新了
-        record.refresh_from_db()
-        assert record.is_active is False
-
 
 @pytest.mark.django_db
 class TestRegisterEdgeCases:
@@ -343,29 +296,4 @@ class TestUserPostsView:
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
-@pytest.mark.django_db
-class TestBanEdgeCases:
-    def test_ban_user_nonexistent(self, api_client, create_user):
-        admin = create_user(username="admin_ban", student_id="ADMIN_BAN", is_staff=True)
-        api_client.force_authenticate(user=admin)
-        response = api_client.post(
-            "/api/auth/ban/99999/",
-            {
-                "reason": "test",
-                "expires_at": "2026-12-31T23:59:59Z",
-            },
-        )
-        assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    def test_ban_requires_admin(self, api_client, create_user):
-        normal = create_user(username="normal", student_id="NORMAL01")
-        target = create_user(username="target", student_id="TARGET01")
-        api_client.force_authenticate(user=normal)
-        response = api_client.post(
-            f"/api/auth/ban/{target.id}/",
-            {
-                "reason": "test",
-                "expires_at": "2026-12-31T23:59:59Z",
-            },
-        )
-        assert response.status_code == status.HTTP_403_FORBIDDEN

@@ -18,7 +18,7 @@ from posts.models import Board, Comment, Post
 from posts.serializers import BoardSerializer
 
 from .mixins import log_audit
-from .permissions import IsAdminOrModerator
+from .permissions import IsAdmin, IsAdminOrModerator
 from .serializers import (
     AdminBanRecordSerializer,
     AdminBanSerializer,
@@ -139,7 +139,7 @@ class ChangeRoleView(views.APIView):
         role: "user" | "moderator" | "admin"
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def patch(self, request, user_id):
         """
@@ -187,7 +187,7 @@ class UserBanHistoryView(generics.ListAPIView):
     """
 
     serializer_class = AdminBanRecordSerializer
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def get_queryset(self):
         """
@@ -231,7 +231,7 @@ class AdminBanUserView(views.APIView):
         expires_at: 过期时间（ISO 8601）
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def post(self, request, user_id):
         """
@@ -285,7 +285,7 @@ class AdminUnbanView(views.APIView):
         id: 封禁记录 ID
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def patch(self, request, record_id):
         """
@@ -342,14 +342,16 @@ class AdminPostListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        qs = super().get_queryset()
+        if self.request.user.role != "admin":
+            qs = qs.filter(board__moderator=self.request.user)
         board = self.request.query_params.get("board", "").strip()
         if board:
-            queryset = queryset.filter(board__slug=board)
+            qs = qs.filter(board__slug=board)
         search = self.request.query_params.get("search", "").strip()
         if search:
-            queryset = queryset.filter(title__icontains=search)
-        return queryset
+            qs = qs.filter(title__icontains=search)
+        return qs
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
@@ -367,7 +369,7 @@ class AdminPostDeleteView(views.APIView):
         id: 帖子 ID
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def delete(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
@@ -404,7 +406,7 @@ class AdminPostPinView(views.APIView):
         is_pinned: true=置顶，false=取消置顶
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def patch(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
@@ -444,7 +446,7 @@ class AdminPostFeatureView(views.APIView):
         is_featured: true=加精，false=取消加精
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def patch(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
@@ -488,17 +490,19 @@ class AdminCommentListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        qs = super().get_queryset()
+        if self.request.user.role != "admin":
+            qs = qs.filter(post__board__moderator=self.request.user)
         search = self.request.query_params.get("search", "").strip()
         if search:
-            queryset = queryset.filter(body__icontains=search)
+            qs = qs.filter(body__icontains=search)
         author = self.request.query_params.get("author", "").strip()
         if author:
-            queryset = queryset.filter(author__username__icontains=author)
+            qs = qs.filter(author__username__icontains=author)
         post_id = self.request.query_params.get("post", "").strip()
         if post_id:
-            queryset = queryset.filter(post_id=post_id)
-        return queryset
+            qs = qs.filter(post_id=post_id)
+        return qs
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
@@ -516,7 +520,7 @@ class AdminCommentDeleteView(views.APIView):
         id: 回帖 ID
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def delete(self, request, comment_id):
         comment = get_object_or_404(Comment, pk=comment_id)
@@ -546,6 +550,12 @@ class AdminBoardListView(generics.ListCreateAPIView):
     queryset = Board.objects.all().select_related("parent", "moderator")
     permission_classes = [IsAdminOrModerator]
     pagination_class = None
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.request.user.role != "admin":
+            qs = qs.filter(moderator=self.request.user)
+        return qs
 
     def get_serializer_class(self):
         return BoardSerializer
@@ -586,8 +596,15 @@ class AdminBoardDetailView(views.APIView):
 
     permission_classes = [IsAdminOrModerator]
 
-    def put(self, request, slug):
+    def get_object(self, slug):
         board = get_object_or_404(Board, slug=slug)
+        if self.request.user.role != "admin" and board.moderator != self.request.user:
+            from django.http import Http404
+            raise Http404
+        return board
+
+    def put(self, request, slug):
+        board = self.get_object(slug)
         serializer = BoardSerializer(board, data=request.data)
         if not serializer.is_valid():
             return format_response(
@@ -600,7 +617,7 @@ class AdminBoardDetailView(views.APIView):
         return format_response(data=serializer.data, message="板块更新成功")
 
     def delete(self, request, slug):
-        board = get_object_or_404(Board, slug=slug)
+        board = self.get_object(slug)
         board_id = board.id
         board_name = board.name
         board.delete()
@@ -630,6 +647,11 @@ class AdminAssignModeratorView(views.APIView):
 
     def patch(self, request, slug):
         board = get_object_or_404(Board, slug=slug)
+        if request.user.role != "admin" and board.moderator != request.user:
+            return format_response(
+                code=1001, message="无权操作此板块",
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = AssignModeratorSerializer(data=request.data)
         if not serializer.is_valid():
             return format_response(
@@ -689,7 +711,7 @@ class AdminAuditLogListView(generics.ListAPIView):
 
     queryset = AuditLog.objects.all().select_related("operator").order_by("-created_at")
     serializer_class = AuditLogListSerializer
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
     pagination_class = None
 
     def get_queryset(self):
@@ -725,7 +747,7 @@ class StatsOverviewView(views.APIView):
     返回总用户数、总帖子数、总回帖数、板块数。
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         total_users = User.objects.count()
@@ -754,7 +776,7 @@ class DailyStatsView(views.APIView):
     返回每日新增用户数、发帖量、回帖量。
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         from datetime import timedelta
@@ -810,7 +832,7 @@ class ActiveUsersView(views.APIView):
     活跃定义为当天/当周有回帖或发帖的用户。
     """
 
-    permission_classes = [IsAdminOrModerator]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         from datetime import timedelta
@@ -872,11 +894,16 @@ class AdminReportListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        qs = super().get_queryset()
+        if self.request.user.role != "admin":
+            qs = qs.filter(
+                Q(post__board__moderator=self.request.user)
+                | Q(comment__post__board__moderator=self.request.user)
+            )
         status = self.request.query_params.get("status", "").strip()
         if status:
-            queryset = queryset.filter(status=status)
-        return queryset
+            qs = qs.filter(status=status)
+        return qs
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
@@ -900,6 +927,18 @@ class AdminReportUpdateView(views.APIView):
 
     def patch(self, request, report_id):
         report = get_object_or_404(Report, pk=report_id)
+        if request.user.role != "admin":
+            in_board = Report.objects.filter(
+                pk=report_id,
+            ).filter(
+                Q(post__board__moderator=request.user)
+                | Q(comment__post__board__moderator=request.user)
+            ).exists()
+            if not in_board:
+                return format_response(
+                    code=1001, message="无权操作此举报",
+                    status=status.HTTP_403_FORBIDDEN,
+                )
         serializer = AdminReportUpdateSerializer(data=request.data)
         if not serializer.is_valid():
             return format_response(

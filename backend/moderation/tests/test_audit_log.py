@@ -271,11 +271,7 @@ class TestModeratorAuditLog:
             role="moderator",
         )
 
-    def test_moderator_can_list_audit_logs(self, api_client, moderator):
-        from moderation.models import AuditLog
-
-        AuditLog.objects.create(operator=None, action="test", target_type="user", target_id=1)
+    def test_moderator_cannot_list_audit_logs(self, api_client, moderator):
         api_client.force_authenticate(user=moderator)
         response = api_client.get("/api/admin/audit-logs/")
-        assert response.status_code == 200
-        assert len(response.data["data"]) >= 1
+        assert response.status_code == 403

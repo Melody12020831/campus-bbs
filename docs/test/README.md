@@ -1,5 +1,59 @@
 # Campus BBS 测试指南
 
+## 快速启动（手动测试）
+
+### 前置条件
+
+- Docker（运行 PostgreSQL）
+- Python 3.12+（后端）
+- Node.js 20+（前端）
+
+### 1. 启动数据库
+
+```bash
+docker compose up -d       # 启动 PostgreSQL（端口 5432）
+```
+
+### 2. 启动后端
+
+```bash
+cd backend
+python -m venv venv                     # 创建虚拟环境（仅首次）
+source venv/bin/activate                # Linux/macOS
+# venv\Scripts\activate                 # Windows
+pip install -r requirements.txt         # 安装依赖（仅首次）
+python manage.py migrate                # 创建数据库表
+python seed.py                          # 一键填充测试数据
+python manage.py runserver              # 启动 Django（端口 8000）
+```
+
+### 3. 启动前端
+
+```bash
+cd frontend
+npm install                             # 安装依赖（仅首次）
+npm run dev                             # 启动 Vite 开发服务器（端口 5173）
+```
+
+### 4. 访问应用
+
+打开浏览器访问 `http://localhost:5173`。
+
+### 5. 登录账号
+
+使用 **username** 登录，不是 student_id：
+
+| username | password | role | 可访问的后台功能 |
+|---|---|---|---|
+| `admin` | `admin123` | 管理员 | 全部（数据总览、用户/帖子/评论/板块/举报管理、审计日志） |
+| `moderator1` | `password123` | 版主 | 帖子/评论/板块/举报管理（仅自己管辖的板块） |
+| `moderator2` | `password123` | 版主 | 同上 |
+| `alice` | `password123` | 普通用户 | 无后台权限 |
+
+所有用户的 student_id 见 `seed.py` 末尾的输出表格。
+
+---
+
 ## 测试概览
 
 项目采用前后端分离的测试策略，共 **46 个测试文件**：
@@ -282,7 +336,7 @@ pip install locust
 ```bash
 cd backend
 python manage.py migrate
-python seed_boards.py
+python seed.py
 python manage.py runserver
 ```
 
