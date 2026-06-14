@@ -24,6 +24,7 @@
       </div>
 
       <aside class="home-sidebar">
+        <CampusPulse />
         <div class="hot-posts-panel panel">
           <div class="section-header">
             <h2>热帖推荐</h2>
@@ -52,6 +53,7 @@ import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePostStore } from '../stores/post'
 import BoardCard from '../components/board/BoardCard.vue'
+import CampusPulse from '../components/pulse/CampusPulse.vue'
 
 const postStore = usePostStore()
 const hotTab = ref('week')
@@ -165,10 +167,14 @@ async function switchHotTab(tab) {
   gap: var(--space-4);
 }
 
+.home-sidebar {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
 .hot-posts-panel {
   padding: var(--space-6);
-  position: sticky;
-  top: 96px;
   background: var(--color-surface);
 }
 
