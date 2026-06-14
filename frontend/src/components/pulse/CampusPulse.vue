@@ -11,13 +11,15 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, nextTick, watch } from 'vue'
 import WordCloud from 'wordcloud'
 import { fetchPulse } from '../../api/pulse.js'
+import { useThemeStore } from '../../stores/theme.js'
 
 const words = ref([])
 const loading = ref(true)
 const canvasRef = ref(null)
+const themeStore = useThemeStore()
 
 function renderCloud(data) {
   const canvas = canvasRef.value
@@ -29,18 +31,25 @@ function renderCloud(data) {
   canvas.height = 220
 
   const maxWeight = Math.max(...data.map(d => d.weight), 1)
+  const isLight = themeStore.theme === 'light'
 
   WordCloud(canvas, {
     list: data.map(d => [d.word, d.weight]),
     gridSize: Math.max(4, Math.round(w / 50)),
     weightFactor: s => Math.max(14, (s / maxWeight) * Math.min(w / 5, 56)),
     fontFamily: 'Bugatti Display, Avenir Next, Helvetica Neue, sans-serif',
-    // Explicit dark fill — 'transparent' can leave a white canvas
-    backgroundColor: '#0D0D0D',
+    backgroundColor: isLight ? '#F8F8F8' : '#0D0D0D',
     color: (_word, weight) => {
       const ratio = weight / maxWeight
-      const v = Math.round(120 + ratio * 135)
-      return `rgb(${v},${v},${v})`
+      if (isLight) {
+        // Dark text on light bg: #646464 (low weight, 5.6:1) → #111111 (high weight, 17:1)
+        const v = Math.round(100 - ratio * 83)
+        return `rgb(${v},${v},${v})`
+      } else {
+        // Light text on dark bg: mid-gray (low weight) → white (high weight)
+        const v = Math.round(120 + ratio * 135)
+        return `rgb(${v},${v},${v})`
+      }
     },
     rotateRatio: 0.3,
     rotationSteps: 2,
@@ -71,6 +80,17 @@ onMounted(async () => {
       console.error('[CampusPulse] render error:', err)
     }
   })
+})
+
+watch(() => themeStore.theme, () => {
+  if (!words.value.length) return
+  nextTick().then(() => requestAnimationFrame(() => {
+    try {
+      renderCloud(words.value)
+    } catch (err) {
+      console.error('[CampusPulse] render error:', err)
+    }
+  }))
 })
 </script>
 
