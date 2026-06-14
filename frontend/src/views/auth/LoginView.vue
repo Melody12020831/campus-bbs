@@ -22,7 +22,7 @@
           <label>
             <span>用户名</span>
             <input
-              v-model.trim="form.studentId"
+              v-model.trim="form.username"
               type="text"
               autocomplete="username"
               placeholder="请输入用户名"
@@ -74,7 +74,7 @@ const submitting = ref(false)
 const errorMessage = ref('')
 
 const form = reactive({
-  studentId: '',
+  username: '',
   password: '',
 })
 
@@ -85,7 +85,7 @@ async function handleSubmit() {
 
   try {
     await userStore.login({
-      studentId: form.studentId,
+      username: form.username,
       password: form.password,
     })
 

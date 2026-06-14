@@ -530,19 +530,20 @@ function handleAvatarChange(e) {
 async function handleSaveProfile() {
   savingProfile.value = true
   try {
+    let profile
     if (avatarFile.value) {
       const fd = new FormData()
       fd.append('avatar', avatarFile.value)
       Object.entries(editForm.value).forEach(([k, v]) => {
         if (v !== null && v !== undefined && v !== '') fd.append(k, v)
       })
-      const profile = await client.put('/auth/me/', fd, {
+      profile = await client.put('/auth/me/', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      userStore.user = profile
     } else {
-      await userStore.updateProfile(editForm.value)
+      profile = await userStore.updateProfile(editForm.value)
     }
+    userStore.user = profile
     editingProfile.value = false
     appStore.pushToast('资料更新成功', 'success')
   } catch (err) {

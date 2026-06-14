@@ -77,7 +77,7 @@ async function switchHotTab(tab) {
   if (hotTab.value === tab) return
   hotTab.value = tab
   hotLoading.value = true
-  await postStore.fetchHotPosts(tab)
+  await postStore.fetchHotPosts(tab, true)
   hotLoading.value = false
 }
 </script>

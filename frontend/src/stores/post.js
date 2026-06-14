@@ -54,8 +54,8 @@ export const usePostStore = defineStore('post', {
       return this.boards
     },
 
-    async fetchHotPosts(period = 'week') {
-      if (this.hotLoadedPeriods[period] && this.hotPostsByPeriod[period]) {
+    async fetchHotPosts(period = 'week', forceRefresh = false) {
+      if (!forceRefresh && this.hotLoadedPeriods[period] && this.hotPostsByPeriod[period]) {
         this.hotPosts = this.hotPostsByPeriod[period]
         return this.hotPosts
       }

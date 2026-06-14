@@ -77,7 +77,7 @@ class BbsE2EClientTest(LiveServerTestCase):
         resp = self.client.post(
             "/api/auth/login/",
             {
-                "username": "2024001",
+                "username": "testuser",
                 "password": "test123456",
             },
             content_type="application/json",
@@ -470,7 +470,7 @@ class BbsE2ERequestsTest(LiveServerTestCase):
         resp = self._post(
             "/api/auth/login/",
             {
-                "username": "2024001",
+                "username": "testuser",
                 "password": "test123456",
             },
         )

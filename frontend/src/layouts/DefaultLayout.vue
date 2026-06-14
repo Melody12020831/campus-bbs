@@ -37,7 +37,8 @@
             aria-haspopup="menu"
             @click="toggleUserMenu"
           >
-            <span class="avatar-badge">{{ userStore.avatarLabel }}</span>
+            <img v-if="userStore.user?.avatar" :src="userStore.user.avatar" alt="头像" class="avatar-badge avatar-img" />
+            <span v-else class="avatar-badge">{{ userStore.avatarLabel }}</span>
             <span class="user-chip-copy">
               <strong>{{ userStore.displayName }}</strong>
               <small>{{ userStore.user?.student_id || '已登录' }}</small>

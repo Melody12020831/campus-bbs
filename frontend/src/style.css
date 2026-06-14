@@ -120,15 +120,15 @@ select:focus {
 }
 
 .primary-button {
-  color: #FFFFFF;
-  background: var(--accent);
+  color: #0D1628;
+  background: #60A5FA;
   box-shadow: none;
-  border: 1px solid var(--accent);
+  border: 1px solid #60A5FA;
 }
 
 .primary-button:hover {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  background: #3B82F6;
+  border-color: #3B82F6;
   box-shadow: none;
 }
 

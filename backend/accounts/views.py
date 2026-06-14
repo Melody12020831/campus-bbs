@@ -54,14 +54,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     throttle_classes = [ScopedRateThrottle]
 
     def post(self, request, *args, **kwargs):
-        data = request.data.copy()
-        login_id = data.get("username")
-        if login_id:
-            user = User.objects.filter(student_id=login_id).only("username").first()
-            if user is not None:
-                data["username"] = user.username
-
-        serializer = self.get_serializer(data=data)
+        serializer = self.get_serializer(data=request.data)
         try:
             serializer.is_valid(raise_exception=True)
             return format_response(data=serializer.validated_data, message="登录成功")
