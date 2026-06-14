@@ -5,7 +5,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color-scheme: dark;
   --bg-primary: var(--color-bg);
   --bg-secondary: var(--color-surface);
   --surface: var(--color-surface);
@@ -22,9 +21,6 @@
   --danger: var(--color-danger);
   --success: var(--color-success);
   --warning: var(--color-warm);
-  --shadow-lg: none;
-  --shadow-md: none;
-  --shadow-sm: none;
 }
 
 * {

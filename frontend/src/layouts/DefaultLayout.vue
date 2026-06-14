@@ -27,6 +27,14 @@
 
       <div class="topbar-right">
         <div ref="topbarActionsRef" class="topbar-actions">
+          <button
+            type="button"
+            class="icon-button ghost"
+            :aria-label="themeStore.theme === 'dark' ? '切换到白色主题' : '切换到黑色主题'"
+            :title="themeStore.theme === 'dark' ? '切换到白色主题' : '切换到黑色主题'"
+            @click="themeStore.toggle()"
+          >{{ themeStore.theme === 'dark' ? '☀' : '🌙' }}</button>
+
           <NotificationDropdown />
 
           <button
@@ -76,10 +84,12 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { useThemeStore } from '../stores/theme'
 import ChangePasswordDialog from '../components/common/ChangePasswordDialog.vue'
 import NotificationDropdown from '../components/notification/NotificationDropdown.vue'
 
 const userStore = useUserStore()
+const themeStore = useThemeStore()
 const router = useRouter()
 const searchQuery = ref('')
 const userMenuOpen = ref(false)

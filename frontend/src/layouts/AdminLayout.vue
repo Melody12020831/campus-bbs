@@ -45,6 +45,13 @@
         </div>
         <div class="topbar-spacer" />
         <div class="topbar-user">
+          <button
+            type="button"
+            class="icon-button ghost theme-toggle-admin"
+            :aria-label="themeStore.theme === 'dark' ? '切换到白色主题' : '切换到黑色主题'"
+            :title="themeStore.theme === 'dark' ? '切换到白色主题' : '切换到黑色主题'"
+            @click="themeStore.toggle()"
+          >{{ themeStore.theme === 'dark' ? '☀' : '🌙' }}</button>
           <span class="user-badge">{{ userStore.displayName }}</span>
           <button class="logout-btn" type="button" @click="handleLogout">退出</button>
         </div>
@@ -61,10 +68,12 @@
 import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { useThemeStore } from '../stores/theme'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const themeStore = useThemeStore()
 
 const sidebarOpen = ref(false)
 
@@ -437,6 +446,13 @@ function handleLogout() {
   align-items: center;
   gap: 12px;
   font-size: 0.9rem;
+}
+
+.theme-toggle-admin {
+  width: 34px;
+  min-height: 34px;
+  font-size: 1rem;
+  color: var(--text-secondary);
 }
 
 .user-badge {

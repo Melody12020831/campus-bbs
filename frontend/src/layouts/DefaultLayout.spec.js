@@ -30,6 +30,10 @@ vi.mock('../stores/user', () => ({
   useUserStore: () => userStoreMock,
 }))
 
+vi.mock('../stores/theme', () => ({
+  useThemeStore: () => ({ theme: 'dark', toggle: vi.fn() }),
+}))
+
 vi.mock('../components/notification/NotificationDropdown.vue', () => ({
   default: {
     name: 'NotificationDropdown',
