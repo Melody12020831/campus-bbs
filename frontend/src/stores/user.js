@@ -21,6 +21,7 @@ export const useUserStore = defineStore('user', {
   getters: {
     isLoggedIn: (state) => Boolean(state.accessToken && state.user),
     isAdmin: (state) => state.user?.role === 'admin' || state.user?.role === 'moderator',
+    isSuperAdmin: (state) => state.user?.role === 'admin',
     displayName: (state) => state.user?.nickname || state.user?.username || state.user?.student_id || 'Campus User',
     avatarLabel: (state) => {
       const source = state.user?.nickname || state.user?.username || state.user?.student_id || 'CU'

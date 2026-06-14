@@ -333,11 +333,26 @@ class TestModeratorBoardManagement:
             role="moderator",
         )
 
-    def test_moderator_can_list_boards(self, api_client, moderator, sample_board):
+    @pytest.fixture
+    def mod_board(self, db, moderator):
+        return Board.objects.create(
+            name="版主管辖板块",
+            slug="mod-board",
+            description="版主管辖的板块",
+            moderator=moderator,
+        )
+
+    def test_moderator_can_list_boards(self, api_client, moderator, mod_board):
         api_client.force_authenticate(user=moderator)
         response = api_client.get("/api/admin/boards/")
         assert response.status_code == 200
         assert len(response.data["data"]) >= 1
+
+    def test_moderator_cannot_list_unmoderated_boards(self, api_client, moderator, sample_board):
+        api_client.force_authenticate(user=moderator)
+        response = api_client.get("/api/admin/boards/")
+        slugs = [b["slug"] for b in response.data["data"]]
+        assert sample_board.slug not in slugs
 
     def test_moderator_can_create_board(self, api_client, moderator):
         api_client.force_authenticate(user=moderator)
@@ -348,19 +363,24 @@ class TestModeratorBoardManagement:
         )
         assert response.status_code == status.HTTP_201_CREATED
 
-    def test_moderator_can_delete_board(self, api_client, moderator, sample_board):
+    def test_moderator_can_delete_own_board(self, api_client, moderator, mod_board):
         api_client.force_authenticate(user=moderator)
-        response = api_client.delete(f"/api/admin/boards/{sample_board.slug}/")
+        response = api_client.delete(f"/api/admin/boards/{mod_board.slug}/")
         assert response.status_code == 200
 
-    def test_moderator_can_assign_moderator(self, api_client, moderator, create_user, sample_board):
+    def test_moderator_cannot_delete_other_board(self, api_client, moderator, sample_board):
+        api_client.force_authenticate(user=moderator)
+        response = api_client.delete(f"/api/admin/boards/{sample_board.slug}/")
+        assert response.status_code == 404
+
+    def test_moderator_can_assign_moderator(self, api_client, moderator, create_user, mod_board):
         new_mod = create_user(student_id="NEW_MOD", username="new_mod", role="moderator")
         api_client.force_authenticate(user=moderator)
         response = api_client.patch(
-            f"/api/admin/boards/{sample_board.slug}/moderator/",
+            f"/api/admin/boards/{mod_board.slug}/moderator/",
             {"moderator_id": new_mod.id},
             format="json",
         )
         assert response.status_code == 200
-        sample_board.refresh_from_db()
-        assert sample_board.moderator == new_mod
+        mod_board.refresh_from_db()
+        assert mod_board.moderator == new_mod

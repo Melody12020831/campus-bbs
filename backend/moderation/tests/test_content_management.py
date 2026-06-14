@@ -609,13 +609,14 @@ class TestModeratorContentManagement:
         )
 
     @pytest.fixture
-    def board(self, db):
+    def board(self, db, moderator):
         from posts.models import Board
 
         return Board.objects.create(
             name="版主管辖板块",
             slug="mod-board",
             description="版主测试板块",
+            moderator=moderator,
         )
 
     def test_moderator_can_list_posts(self, api_client, moderator, board, create_user):

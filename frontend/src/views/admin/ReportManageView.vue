@@ -65,13 +65,15 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'
+import { useUserStore } from '../../stores/user'
 import { formatDate } from '../../utils/format'
 
 const adminStore = useAdminStore()
 const appStore = useAppStore()
+const isSuperAdmin = computed(() => useUserStore().isSuperAdmin)
 
 const reports = ref([])
 const loading = ref(false)
@@ -133,6 +135,7 @@ async function dismissReport(r) {
 }
 
 function chooseResolveAction(r) {
+  if (!isSuperAdmin.value) return 'mark_only'
   if (r.post && window.confirm('是否删除被举报帖子？选择“取消”将仅标记为已处理。')) {
     return 'delete_post'
   }

@@ -25,6 +25,10 @@ const adminRoute = {
   },
   children: [
     {
+      path: '',
+      redirect: { name: 'admin-dashboard' },
+    },
+    {
       path: 'dashboard',
       name: 'admin-dashboard',
       component: DashboardView,

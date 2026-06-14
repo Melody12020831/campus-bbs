@@ -291,11 +291,35 @@ class TestModeratorReports:
             role="moderator",
         )
 
+    @pytest.fixture
+    def board(self, db, moderator):
+        return Board.objects.create(
+            name="版主管辖板块",
+            slug="mod-report-board",
+            description="版主测试板块",
+            moderator=moderator,
+        )
+
     def test_moderator_can_list_reports(self, api_client, moderator, sample_report):
         api_client.force_authenticate(user=moderator)
         response = api_client.get("/api/admin/reports/")
         assert response.status_code == 200
         assert len(response.data["data"]) >= 1
+
+    def test_moderator_cannot_list_other_reports(self, api_client, moderator, create_user):
+        other_board = Board.objects.create(name="其他板块", slug="other-board")
+        other_post = Post.objects.create(
+            title="其他帖子", body="...", author=create_user(student_id="RP_OTH", username="other"),
+            board=other_board,
+        )
+        other_report = Report.objects.create(
+            reporter=create_user(student_id="RP_RO", username="reporter_other"),
+            post=other_post, reason="test",
+        )
+        api_client.force_authenticate(user=moderator)
+        response = api_client.get("/api/admin/reports/")
+        ids = [r["id"] for r in response.data["data"]]
+        assert other_report.id not in ids
 
     def test_moderator_can_resolve_report(self, api_client, moderator, sample_report):
         api_client.force_authenticate(user=moderator)

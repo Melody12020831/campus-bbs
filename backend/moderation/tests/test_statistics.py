@@ -206,7 +206,7 @@ class TestActiveUsers:
 
 @pytest.mark.django_db
 class TestModeratorStats:
-    """测试版主查看统计"""
+    """测试版主无法查看统计"""
 
     @pytest.fixture
     def moderator(self, db, create_user):
@@ -216,17 +216,17 @@ class TestModeratorStats:
             role="moderator",
         )
 
-    def test_moderator_can_view_overview(self, api_client, moderator):
+    def test_moderator_cannot_view_overview(self, api_client, moderator):
         api_client.force_authenticate(user=moderator)
         response = api_client.get("/api/admin/stats/overview/")
-        assert response.status_code == 200
+        assert response.status_code == 403
 
-    def test_moderator_can_view_daily(self, api_client, moderator):
+    def test_moderator_cannot_view_daily(self, api_client, moderator):
         api_client.force_authenticate(user=moderator)
         response = api_client.get("/api/admin/stats/daily/")
-        assert response.status_code == 200
+        assert response.status_code == 403
 
-    def test_moderator_can_view_active_users(self, api_client, moderator):
+    def test_moderator_cannot_view_active_users(self, api_client, moderator):
         api_client.force_authenticate(user=moderator)
         response = api_client.get("/api/admin/stats/active-users/")
-        assert response.status_code == 200
+        assert response.status_code == 403

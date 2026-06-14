@@ -13,7 +13,7 @@
           <RouterLink to="/new-topics" @click="mobileMenuOpen = false">新帖</RouterLink>
           <RouterLink to="/notifications" @click="mobileMenuOpen = false">通知</RouterLink>
           <RouterLink to="/leaderboard" @click="mobileMenuOpen = false">积分榜</RouterLink>
-          <RouterLink v-if="userStore.isAdmin" to="/admin/dashboard" @click="mobileMenuOpen = false">管理后台</RouterLink>
+          <RouterLink v-if="userStore.isAdmin" :to="userStore.isSuperAdmin ? '/admin/dashboard' : '/admin/posts'" @click="mobileMenuOpen = false">管理后台</RouterLink>
         </nav>
       </div>
 
@@ -114,7 +114,8 @@ function goToProfile() {
 function goToAdmin() {
   userMenuOpen.value = false
   mobileMenuOpen.value = false
-  router.push({ name: 'admin-dashboard' })
+  const target = userStore.isSuperAdmin ? 'admin-dashboard' : 'admin-posts'
+  router.push({ name: target })
 }
 
 function openChangePassword() {

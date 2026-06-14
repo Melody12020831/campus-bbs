@@ -50,12 +50,14 @@
                 <span v-else class="status-dot inactive" title="封禁" />
               </td>
               <td class="action-cell">
-                <select class="role-select" @change="onRoleChange(u, $event)" :value="u.role">
-                  <option value="user">设为用户</option>
-                  <option value="moderator">设为版主</option>
-                  <option value="admin">设为管理员</option>
-                </select>
-                <button class="action-link" type="button" @click="openBanDialog(u)">封禁</button>
+                <template v-if="isSuperAdmin">
+                  <select class="role-select" @change="onRoleChange(u, $event)" :value="u.role">
+                    <option value="user">设为用户</option>
+                    <option value="moderator">设为版主</option>
+                    <option value="admin">设为管理员</option>
+                  </select>
+                  <button class="action-link" type="button" @click="openBanDialog(u)">封禁</button>
+                </template>
                 <button class="action-link" type="button" @click="openBanHistory(u)">记录</button>
               </td>
             </tr>
@@ -125,7 +127,7 @@
                 <span>过期：{{ formatDate(r.expires_at) }}</span>
               </div>
               <button
-                v-if="r.is_active"
+                v-if="r.is_active && isSuperAdmin"
                 class="action-link"
                 type="button"
                 @click="handleUnban(r)"
@@ -141,13 +143,16 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'
+import { useUserStore } from '../../stores/user'
 import { formatDate } from '../../utils/format'
 
 const adminStore = useAdminStore()
 const appStore = useAppStore()
+const userStore = useUserStore()
+const isSuperAdmin = computed(() => userStore.isSuperAdmin)
 
 const users = ref([])
 const page = ref(1)
