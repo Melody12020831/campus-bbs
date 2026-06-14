@@ -10,7 +10,7 @@ describe('DESIGN.md visual tokens', () => {
     expect(tokens).toContain('--color-surface: #0D0D0D;')
     expect(tokens).toContain('--color-surface-raised: #141414;')
     expect(tokens).toContain('--color-text-primary: #FFFFFF;')
-    expect(tokens).toContain('--color-accent: #FFFFFF;')
+    expect(tokens).toContain('--color-accent: #60A5FA;')
     expect(tokens).toContain('--color-link: #C3D9F3;')
   })
 })

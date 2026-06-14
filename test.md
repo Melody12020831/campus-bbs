@@ -95,7 +95,7 @@ user_b 的封禁正在生效中，但是状态依然为活跃状态。刷新过�
 # 终端 1 — 后端
 cd backend
 python manage.py flush --no-input
-python seed_boards.py
+python seed.py
 python manage.py runserver
 
 # 终端 2 — 前端

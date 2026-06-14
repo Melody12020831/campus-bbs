@@ -282,7 +282,7 @@ pip install locust
 ```bash
 cd backend
 python manage.py migrate
-python seed_boards.py
+python seed.py
 python manage.py runserver
 ```
 

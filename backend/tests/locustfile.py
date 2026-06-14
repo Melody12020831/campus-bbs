@@ -10,7 +10,7 @@ Locust 负载测试脚本 — Campus BBS
 
   # 1. 准备数据
   python manage.py migrate
-  python seed_boards.py
+  python seed.py
 
   # 2. 启动 Django 服务
   python manage.py runserver
