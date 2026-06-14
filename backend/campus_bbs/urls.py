@@ -24,10 +24,11 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/discovery/", include("discovery.urls")),
     path("api/auth/", include("accounts.urls")),
-    path("api/posts/", include("posts.urls")),
-    path("api/interactions/", include("interactions.urls")),
-    path("api/reputation/", include("reputation.urls")),
-    path("api/admin/", include("moderation.urls")),
+    path('api/posts/', include('posts.urls')),
+    path('api/interactions/', include('interactions.urls')),
+    path('api/reputation/', include('reputation.urls')),
+    path('api/admin/', include('moderation.urls')),
+    path('api/pulse/', include('pulse.urls')),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
