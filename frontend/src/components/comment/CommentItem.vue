@@ -53,6 +53,7 @@
           nested
           @reply="$emit('reply', $event)"
           @like="$emit('like', $event)"
+          @report="$emit('report', $event)"
         />
       </div>
     </div>

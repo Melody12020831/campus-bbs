@@ -8,6 +8,7 @@ import RegisterView from '../views/auth/RegisterView.vue'
 import BoardView from '../views/board/BoardView.vue'
 import BoardsView from '../views/board/BoardsView.vue'
 import SearchView from '../views/search/SearchView.vue'
+import UsageGuideView from '../views/guide/UsageGuideView.vue'
 import adminRoutes, { leaderboardRoute } from './admin'
 import { useUserStore } from '../stores/user'
 import { useAppStore } from '../stores/app'
@@ -126,6 +127,12 @@ const routes = [
         meta: { requiresAuth: true },
       },
       leaderboardRoute,
+      {
+        path: 'guide',
+        name: 'guide',
+        component: UsageGuideView,
+        meta: { requiresAuth: true },
+      },
     ],
   },
   adminRoutes,

@@ -331,7 +331,10 @@ def create_notifications(comments):
     post_ct = ContentType.objects.get_for_model(Post)
     likes_on_posts = Like.objects.filter(content_type=post_ct).select_related("user")
     for like in likes_on_posts:
-        post = Post.objects.get(pk=like.object_id)
+        try:
+            post = Post.objects.get(pk=like.object_id)
+        except Post.DoesNotExist:
+            continue
         if post.author_id != like.user_id:
             Notification.objects.get_or_create(
                 recipient=post.author,
@@ -387,7 +390,10 @@ def create_point_transactions(posts, comments):
     post_ct = ContentType.objects.get_for_model(Post)
     likes = Like.objects.filter(content_type=post_ct).select_related("user")
     for like in likes:
-        post = Post.objects.get(pk=like.object_id)
+        try:
+            post = Post.objects.get(pk=like.object_id)
+        except Post.DoesNotExist:
+            continue
         PointTransaction.objects.get_or_create(
             user=post.author, reason=PointTransaction.REASON_LIKE, post=post,
             defaults={"amount": 1, "created_at": NOW},

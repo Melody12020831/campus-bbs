@@ -13,6 +13,7 @@
           <RouterLink to="/new-topics" @click="mobileMenuOpen = false">新帖</RouterLink>
           <RouterLink to="/notifications" @click="mobileMenuOpen = false">通知</RouterLink>
           <RouterLink to="/leaderboard" @click="mobileMenuOpen = false">积分榜</RouterLink>
+          <RouterLink to="/guide" @click="mobileMenuOpen = false">使用文档</RouterLink>
           <RouterLink v-if="userStore.isAdmin" :to="userStore.isSuperAdmin ? '/admin/dashboard' : '/admin/posts'" @click="mobileMenuOpen = false">管理后台</RouterLink>
         </nav>
       </div>
