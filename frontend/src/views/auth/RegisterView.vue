@@ -138,6 +138,7 @@ async function handleSubmit() {
       password_confirm: form.password_confirm,
     })
 
+    localStorage.setItem('campus-bbs.tour-pending', 'true')
     appStore.pushToast('注册成功，已自动登录', 'success')
 
     await router.replace('/')
