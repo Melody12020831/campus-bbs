@@ -48,6 +48,7 @@
 <script setup>
 import { ref } from 'vue'
 
+/** Whether the tour dialog is visible. */
 const props = defineProps({
   open: {
     type: Boolean,
@@ -55,10 +56,12 @@ const props = defineProps({
   },
 })
 
+/** Emit close when user skips or finishes the tour. */
 const emit = defineEmits(['close'])
 
 const current = ref(0)
 
+/** Step definitions (icon, title, description) for each tour page. */
 const steps = [
   {
     icon: '👋',
@@ -87,18 +90,22 @@ const steps = [
   },
 ]
 
+/** Go to the previous step. */
 function prev() {
   if (current.value > 0) current.value--
 }
 
+/** Go to the next step. */
 function next() {
   if (current.value < steps.length - 1) current.value++
 }
 
+/** Close the tour without completing. */
 function handleSkip() {
   emit('close')
 }
 
+/** Complete the tour and close. */
 function finish() {
   emit('close')
 }

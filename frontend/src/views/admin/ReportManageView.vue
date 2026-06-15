@@ -120,6 +120,7 @@
  * 后台举报管理：查看和处理用户举报
  */
 <script setup>
+/** Report management: review, action, and resolve user reports. */
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'

@@ -69,6 +69,7 @@
  * 后台仪表盘：概览统计、每日趋势和活跃用户
  */
 <script setup>
+/** Admin dashboard: overview stats, DAU/WAU, and daily trends. */
 import { onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 

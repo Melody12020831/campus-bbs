@@ -74,6 +74,18 @@ npm run lint
 cd "$ROOT_DIR"
 echo ""
 
+echo ">>> 5. 后端文档覆盖率检查（interrogate）"
+cd "$ROOT_DIR/backend"
+$PYTHON -m interrogate --fail-under 65 .
+cd "$ROOT_DIR"
+echo ""
+
+echo ">>> 6. 前端注释覆盖率检查"
+cd "$ROOT_DIR/frontend"
+npm run check:comment-coverage
+cd "$ROOT_DIR"
+echo ""
+
 echo "========================================"
 echo "  全部通过!"
 echo "========================================"

@@ -22,6 +22,7 @@
 </template>
 
 <script setup>
+/** Section definitions for the usage guide page. */
 const sections = [
   {
     id: 'boards',

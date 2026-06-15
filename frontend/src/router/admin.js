@@ -7,6 +7,7 @@ import BoardManageView from '../views/admin/BoardManageView.vue'
 import ReportManageView from '../views/admin/ReportManageView.vue'
 import AuditLogView from '../views/admin/AuditLogView.vue'
 
+/** Leaderboard route config. */
 export const leaderboardRoute = {
   path: 'leaderboard',
   name: 'leaderboard',

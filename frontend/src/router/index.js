@@ -142,6 +142,7 @@ const routes = [
   },
 ]
 
+/** Main application router instance. */
 const router = createRouter({
   history: createWebHistory(),
   routes,
@@ -150,6 +151,7 @@ const router = createRouter({
   },
 })
 
+/** Redirect to login and clear session on auth failure. */
 setAuthFailureHandler(() => {
   const userStore = useUserStore()
   userStore.clearSession()
@@ -166,6 +168,7 @@ setAuthFailureHandler(() => {
   }
 })
 
+/** Global navigation guard for auth, guest-only, and admin routes. */
 router.beforeEach(async (to) => {
   const userStore = useUserStore()
   const appStore = useAppStore()

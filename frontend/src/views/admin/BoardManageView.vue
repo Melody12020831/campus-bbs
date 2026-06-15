@@ -113,6 +113,7 @@
  * 后台版块管理：编辑版块信息、指派版主
  */
 <script setup>
+/** Board management: create, edit, and delete discussion boards. */
 import { onMounted, reactive, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'

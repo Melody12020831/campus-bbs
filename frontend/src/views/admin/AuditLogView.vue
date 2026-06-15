@@ -52,6 +52,7 @@
  * 后台审计日志：按操作/操作人/目标类型筛选
  */
 <script setup>
+/** Audit log viewer: browse administrative actions with filters. */
 import { onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { formatDate } from '../../utils/format'
