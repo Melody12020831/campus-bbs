@@ -608,6 +608,7 @@ class DailyStatsView(views.APIView):
     def get(self, request):
         """返回最近 N 天的每日新增用户、帖子、回帖量"""
         from datetime import timedelta
+
         from django.utils import timezone
 
         days = request.query_params.get("days", 7)
@@ -657,6 +658,7 @@ class ActiveUsersView(views.APIView):
     def get(self, request):
         """返回日活（DAU）和周活（WAU）用户数"""
         from datetime import timedelta
+
         from django.utils import timezone
 
         now = timezone.now()
