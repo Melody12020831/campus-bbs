@@ -92,6 +92,7 @@
         @sort-change="changeCommentSort"
         @reply="setReplyTarget"
         @like-comment="toggleCommentLike"
+        @report-comment="openReportDialog('comment', $event.id)"
       />
 
       <CommentInput
@@ -115,6 +116,9 @@
   </section>
 </template>
 
+/**
+ * 帖子详情页：展示正文、评论列表及交互操作
+ */
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -234,6 +238,7 @@ function isImageUrl(url) {
   return /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(url)
 }
 
+/** 加载帖子正文数据，成功后同步收藏状态 */
 async function fetchPost() {
   if (!postId.value) return false
 
@@ -271,6 +276,7 @@ function normalizeCommentForUi(comment) {
   }
 }
 
+/** 加载评论列表，支持追加分页；自动构建树结构并排序 */
 async function fetchComments({ append = false } = {}) {
   if (!postId.value || !post.value) return
 
@@ -301,6 +307,7 @@ async function fetchComments({ append = false } = {}) {
   }
 }
 
+/** 将扁平评论列表转换为树形结构（通过 parent 字段关联） */
 function buildCommentTree(items) {
   if (!Array.isArray(items)) return []
 
@@ -323,6 +330,7 @@ function buildCommentTree(items) {
   return roots
 }
 
+/** 递归展开多层嵌套的评论列表（含 replies 字段） */
 function flattenComments(items) {
   const flattened = []
   const seen = new Set()
@@ -340,6 +348,7 @@ function flattenComments(items) {
   return flattened
 }
 
+/** 按时间排序评论树，根评论根据 sortOrder 排序，回复始终正序 */
 function sortCommentTree(items) {
   const direction = commentSort.value === 'newest' ? -1 : 1
 
@@ -364,6 +373,7 @@ function compareDate(left, right) {
   return new Date(left || 0).getTime() - new Date(right || 0).getTime()
 }
 
+/** 将后端返回的完整 URL 转换为客户端相对路径 */
 function toClientUrl(url) {
   if (!url) return url
   try {
@@ -374,6 +384,7 @@ function toClientUrl(url) {
   }
 }
 
+/** 切换评论排序并重新加载 */
 function changeCommentSort(sortOrder) {
   if (commentSort.value === sortOrder) return
   commentSort.value = sortOrder
@@ -385,6 +396,7 @@ function setReplyTarget(comment) {
   commentSubmitError.value = ''
 }
 
+/** 切换帖子点赞状态 */
 async function togglePostLike() {
   if (!ensureLoggedIn('请先登录再点赞帖子。')) return
 
@@ -400,6 +412,7 @@ async function togglePostLike() {
   }
 }
 
+/** 切换评论点赞状态 */
 async function toggleCommentLike(comment) {
   if (!ensureLoggedIn('请先登录再点赞评论。')) return
 
@@ -414,6 +427,7 @@ async function toggleCommentLike(comment) {
   }
 }
 
+/** 切换帖子收藏状态 */
 async function toggleFavorite() {
   if (!ensureLoggedIn('请先登录再收藏帖子。')) return
 
@@ -435,6 +449,7 @@ async function toggleFavorite() {
   }
 }
 
+/** 从 store 同步当前帖子的收藏状态 */
 async function syncFavoriteStatus() {
   if (!hasAccessToken() || !post.value?.id) return
 
@@ -450,6 +465,7 @@ function isCommentAnimating(commentId) {
   return interactionStore.isAnimating(`like:comment:${commentId}`)
 }
 
+/** 打开举报弹窗 */
 function openReportDialog(type, id) {
   if (!ensureLoggedIn('请先登录再举报内容。')) return
 
@@ -464,6 +480,7 @@ function closeReportDialog() {
   reportError.value = ''
 }
 
+/** 提交举报内容 */
 async function submitReport(reason) {
   if (!reportTarget.value) return
 
@@ -486,6 +503,7 @@ async function submitReport(reason) {
   }
 }
 
+/** 在评论树中更新指定评论的部分字段 */
 function updateCommentInTree(commentId, patch) {
   const applyPatch = (items) => items.map((item) => {
     if (item.id === commentId) {
@@ -497,6 +515,7 @@ function updateCommentInTree(commentId, patch) {
   comments.value = applyPatch(comments.value)
 }
 
+/** 提交新评论或回复，自动追加到列表树中 */
 async function submitComment(payload) {
   if (!ensureLoggedIn('请先登录再评论。')) return
 
@@ -585,6 +604,7 @@ function extractFirstError(data) {
 
 let isMounted = false
 
+/** 页面挂载和路由切换时加载帖子及评论 */
 async function loadPostPage() {
   if (!postId.value) return
   if (!isMounted) {

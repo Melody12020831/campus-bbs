@@ -43,6 +43,9 @@
   </div>
 </template>
 
+/**
+ * 帖子操作栏：点赞、收藏、分享
+ */
 <script setup>
 defineProps({
   liked: {

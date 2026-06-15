@@ -48,6 +48,9 @@
   </section>
 </template>
 
+/**
+ * 版块详情页：版块内帖子列表及排序筛选
+ */
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -60,6 +63,7 @@ const ordering = ref('-created_at')
 const loading = ref(true)
 const postsLoading = ref(false)
 
+/** 加载版块详情和帖子列表 */
 async function loadBoard() {
   const slug = route.params.slug
   if (!slug) return
@@ -82,6 +86,7 @@ onMounted(() => {
   })
 })
 
+/** 切换排序方式并重新加载 */
 function setOrdering(val) {
   ordering.value = val
   postsLoading.value = true
@@ -89,11 +94,13 @@ function setOrdering(val) {
     .finally(() => { postsLoading.value = false })
 }
 
+/** 加载下一页 */
 function loadNext() {
   postsLoading.value = true
   postStore.loadNextBoardPosts().finally(() => { postsLoading.value = false })
 }
 
+/** 加载上一页 */
 function loadPrev() {
   postsLoading.value = true
   const page = Math.max(1, postStore.boardCurrentPage - 1)

@@ -24,6 +24,7 @@ NOW = timezone.now()
 
 
 def create_users():
+    """创建测试用户（管理员、版主、普通用户）"""
     users = {}
 
     # 登录方式说明：所有用户使用 username（如下箭头所指）登录，不是 student_id
@@ -97,6 +98,7 @@ def create_users():
 
 
 def create_boards(users):
+    """创建测试板块"""
     boards = {}
     boards_data = [
         ("校园生活", "campus-life", "分享校园日常、社团活动、宿舍趣事", "moderator1"),
@@ -120,6 +122,7 @@ def create_boards(users):
 
 
 def create_posts(users, boards):
+    """创建测试帖子"""
     posts = []
     posts_data = [
         ("食堂三楼新开的麻辣香锅好吃吗？",
@@ -183,6 +186,7 @@ def create_posts(users, boards):
 
 
 def create_comments(users, posts):
+    """创建测试评论"""
     comments_data = [
         ("我觉得还不错！就是有点辣，不能吃辣的同学慎点。", "bob", 0, 40),
         ("价格人均30左右，量挺多的，两个人吃一份就够了。", "diana", 0, 36),
@@ -251,6 +255,7 @@ def create_comments(users, posts):
 
 
 def create_likes(users, posts, comments):
+    """创建测试点赞记录"""
     post_ct = ContentType.objects.get_for_model(Post)
     comment_ct = ContentType.objects.get_for_model(Comment)
 
@@ -283,6 +288,7 @@ def create_likes(users, posts, comments):
 
 
 def create_favorites(users, posts):
+    """创建测试收藏记录"""
     fav_pairs = [
         (users["alice"], posts[1]),
         (users["bob"], posts[3]),
@@ -300,6 +306,7 @@ def create_favorites(users, posts):
 
 
 def create_follows(users):
+    """创建测试关注记录"""
     follow_pairs = [
         (users["alice"], users["moderator1"]),
         (users["bob"], users["moderator1"]),
@@ -318,6 +325,7 @@ def create_follows(users):
 
 
 def create_notifications(comments):
+    """创建测试通知记录"""
     notification_count = 0
 
     post_ct = ContentType.objects.get_for_model(Post)
@@ -359,6 +367,7 @@ def create_notifications(comments):
 
 
 def create_point_transactions(posts, comments):
+    """创建测试积分流水记录"""
     tx_count = 0
     for post in posts:
         PointTransaction.objects.get_or_create(
@@ -389,6 +398,7 @@ def create_point_transactions(posts, comments):
 
 
 def main():
+    """执行数据库填充主流程"""
     print("Seeding database...\n")
 
     print("[1/7] Creating users...")

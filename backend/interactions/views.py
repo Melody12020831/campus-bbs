@@ -21,11 +21,13 @@ User = get_user_model()
 
 
 class StandardPageNumberPagination(PageNumberPagination):
+    """标准分页器"""
     page_size = 20
     page_size_query_param = "page_size"
     max_page_size = 100
 
     def get_paginated_response(self, data):
+        """返回统一格式的分页响应"""
         return format_response(
             data={
                 "count": self.page.paginator.count,
@@ -44,6 +46,7 @@ class LikeToggleView(APIView):
     throttle_scope = "write"
 
     def post(self, request):
+        """处理点赞或取消点赞请求"""
         serializer = LikeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -82,10 +85,12 @@ class FavoriteViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "delete", "head", "options"]
 
     def get_throttles(self):
+        """写入操作应用 write 限流范围"""
         self.throttle_scope = "write" if self.action in ("create", "destroy") else None
         return super().get_throttles()
 
     def get_queryset(self):
+        """获取当前用户的收藏列表"""
         return (
             Favorite.objects.filter(user=self.request.user)
             .select_related("post")
@@ -93,6 +98,7 @@ class FavoriteViewSet(viewsets.ModelViewSet):
         )
 
     def create(self, request, *args, **kwargs):
+        """添加收藏"""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -111,10 +117,12 @@ class FavoriteViewSet(viewsets.ModelViewSet):
         )
 
     def retrieve(self, request, *args, **kwargs):
+        """获取单个收藏详情"""
         instance = self.get_object()
         return format_response(data=self.get_serializer(instance).data)
 
     def destroy(self, request, *args, **kwargs):
+        """取消收藏"""
         instance = self.get_object()
         instance.delete()
         return format_response(message="已取消收藏")
@@ -128,6 +136,7 @@ class FollowToggleView(APIView):
     throttle_scope = "write"
 
     def post(self, request):
+        """处理关注或取消关注请求"""
         serializer = FollowSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
 
@@ -152,6 +161,7 @@ class FollowingListView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        """获取当前用户的关注列表"""
         following_ids = Follow.objects.filter(follower=request.user).values_list(
             "following_id", flat=True
         )
@@ -166,6 +176,7 @@ class FollowerListView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        """获取当前用户的粉丝列表"""
         follower_ids = Follow.objects.filter(following=request.user).values_list(
             "follower_id", flat=True
         )
@@ -182,6 +193,7 @@ class ReportCreateView(APIView):
     throttle_scope = "write"
 
     def post(self, request):
+        """处理举报提交请求"""
         serializer = ReportSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -214,11 +226,13 @@ class NotificationViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "head", "options"]
 
     def get_queryset(self):
+        """获取当前用户的通知列表"""
         return Notification.objects.filter(recipient=self.request.user).select_related(
             "sender", "post", "comment"
         )
 
     def list(self, request, *args, **kwargs):
+        """获取通知列表，含未读数"""
         queryset = self.filter_queryset(self.get_queryset())
 
         is_read = request.query_params.get("is_read")
@@ -246,6 +260,7 @@ class MarkNotificationReadView(APIView):
     throttle_scope = "write"
 
     def post(self, request, pk):
+        """标记指定通知为已读"""
         updated = Notification.objects.filter(pk=pk, recipient=request.user, is_read=False).update(
             is_read=True
         )
@@ -264,6 +279,7 @@ class MarkAllNotificationsReadView(APIView):
     throttle_scope = "write"
 
     def post(self, request):
+        """将所有未读通知标记为已读"""
         count = Notification.objects.filter(recipient=request.user, is_read=False).update(
             is_read=True
         )

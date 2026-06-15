@@ -7,6 +7,9 @@
   </div>
 </template>
 
+/**
+ * Toast 通知容器：渲染 appStore.toasts 列表
+ */
 <script setup>
 import { computed } from 'vue'
 import { useAppStore } from '../../stores/app'

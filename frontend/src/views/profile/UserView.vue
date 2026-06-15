@@ -100,6 +100,9 @@
   </section>
 </template>
 
+/**
+ * 用户中心：个人信息概览
+ */
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'

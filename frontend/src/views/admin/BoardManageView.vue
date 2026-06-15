@@ -109,6 +109,9 @@
   </section>
 </template>
 
+/**
+ * 后台版块管理：编辑版块信息、指派版主
+ */
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
@@ -130,6 +133,7 @@ const modSubmitting = ref(false)
 const modError = ref('')
 const modForm = reactive({ username: '' })
 
+/** 加载所有版块列表 */
 async function loadBoards() {
   loading.value = true
   try {
@@ -142,6 +146,7 @@ async function loadBoards() {
   }
 }
 
+/** 打开版块编辑对话框 */
 function openEdit(b) {
   editBoard.value = b
   editForm.name = b.name
@@ -151,10 +156,12 @@ function openEdit(b) {
   editError.value = ''
 }
 
+/** 关闭编辑对话框 */
 function closeEdit() {
   editBoard.value = null
 }
 
+/** 提交版块信息更新 */
 async function submitEdit() {
   if (!editForm.name.trim() || !editForm.slug.trim()) return
   editSubmitting.value = true
@@ -176,12 +183,14 @@ async function submitEdit() {
   }
 }
 
+/** 打开版主任命对话框 */
 function openModerator(b) {
   modBoard.value = b
   modForm.username = ''
   modError.value = ''
 }
 
+/** 提交版主任命 */
 async function submitModerator() {
   const username = modForm.username.trim()
   if (!username) return
@@ -207,6 +216,7 @@ async function submitModerator() {
   }
 }
 
+/** 移除版主 */
 async function removeModerator() {
   modSubmitting.value = true
   modError.value = ''

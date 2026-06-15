@@ -21,6 +21,9 @@
   </article>
 </template>
 
+/**
+ * 单条通知展示组件：根据类型渲染图标和链接
+ */
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'

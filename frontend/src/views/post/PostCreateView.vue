@@ -146,6 +146,9 @@
   </section>
 </template>
 
+/**
+ * 发帖页面：选择版块、填写标题和内容、上传图片
+ */
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -192,6 +195,7 @@ const toolbars = [
   'pageFullscreen', 'preview', 'catalog',
 ]
 
+/** 向 Markdown 编辑器中插入带颜色的文本 */
 function applyColor(color) {
   currentColor.value = color
   colorPickerVisible.value = false

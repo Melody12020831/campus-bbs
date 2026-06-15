@@ -80,6 +80,9 @@
   </div>
 </template>
 
+/**
+ * 前台默认布局：顶栏导航 + 侧边栏 + 主内容区
+ */
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
@@ -97,12 +100,14 @@ const passwordDialogOpen = ref(false)
 const mobileMenuOpen = ref(false)
 const topbarActionsRef = ref(null)
 
+/** 退出登录并跳转到登录页 */
 function handleLogout() {
   userStore.logout()
   userMenuOpen.value = false
   router.push({ name: 'login' })
 }
 
+/** 提交搜索查询 */
 function onSearch() {
   const q = String(searchQuery.value || '').trim()
   if (!q) {
@@ -112,10 +117,12 @@ function onSearch() {
   mobileMenuOpen.value = false
 }
 
+/** 切换用户菜单的展开/收起 */
 function toggleUserMenu() {
   userMenuOpen.value = !userMenuOpen.value
 }
 
+/** 跳转到个人主页 */
 function goToProfile() {
   userMenuOpen.value = false
   router.push({ name: 'profile' })

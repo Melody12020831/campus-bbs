@@ -65,6 +65,9 @@
   </section>
 </template>
 
+/**
+ * 后台仪表盘：概览统计、每日趋势和活跃用户
+ */
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
@@ -77,6 +80,7 @@ const dailyStats = ref([])
 const loading = ref(false)
 const error = ref('')
 
+/** 并发加载概览统计、活跃用户和每日趋势 */
 async function loadAll() {
   loading.value = true
   error.value = ''

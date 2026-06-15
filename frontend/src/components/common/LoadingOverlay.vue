@@ -7,6 +7,9 @@
   </div>
 </template>
 
+/**
+ * 全局加载遮罩：监听 appStore.loadingCount 控制显隐
+ */
 <script setup>
 import { computed } from 'vue'
 import { useAppStore } from '../../stores/app'

@@ -12,6 +12,9 @@
   </RouterLink>
 </template>
 
+/**
+ * 版块卡片组件：展示版块名称、描述和帖子数
+ */
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'

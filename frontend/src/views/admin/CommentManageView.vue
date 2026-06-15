@@ -40,7 +40,7 @@
               </td>
               <td class="text-muted">{{ formatDate(c.created_at) }}</td>
               <td>
-                <button v-if="isSuperAdmin" class="action-link danger" type="button" @click="confirmDelete(c)">删除</button>
+                <button class="action-link danger" type="button" @click="confirmDelete(c)">删除</button>
               </td>
             </tr>
           </tbody>
@@ -69,16 +69,17 @@
   </section>
 </template>
 
+/**
+ * 后台评论管理：搜索、筛选和删除评论
+ */
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'
-import { useUserStore } from '../../stores/user'
 import { formatDate } from '../../utils/format'
 
 const adminStore = useAdminStore()
 const appStore = useAppStore()
-const isSuperAdmin = computed(() => useUserStore().isSuperAdmin)
 
 const comments = ref([])
 const loading = ref(false)
@@ -89,6 +90,7 @@ const deleteTarget = ref(null)
 
 const hasFilter = computed(() => searchQuery.value.trim() || authorQuery.value.trim())
 
+/** 加载评论列表，支持搜索内容和作者 */
 async function loadComments() {
   loading.value = true
   error.value = ''
@@ -106,20 +108,24 @@ async function loadComments() {
   }
 }
 
+/** 应用筛选条件 */
 function doFilter() {
   loadComments()
 }
 
+/** 清除所有筛选条件 */
 function clearFilter() {
   searchQuery.value = ''
   authorQuery.value = ''
   loadComments()
 }
 
+/** 确认删除目标 */
 function confirmDelete(c) {
   deleteTarget.value = c
 }
 
+/** 执行删除评论 */
 async function doDelete() {
   if (!deleteTarget.value) return
   try {

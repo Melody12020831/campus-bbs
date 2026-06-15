@@ -2,7 +2,6 @@
 moderation 视图定义。
 
 提供管理后台的用户管理、内容管理、板块管理、统计等 API。
-当前实现：用户管理部分。
 """
 
 from django.contrib.auth import get_user_model
@@ -38,31 +37,14 @@ User = get_user_model()
 
 
 class AdminUserListView(generics.ListAPIView):
-    """
-    管理员获取用户列表。
-
-    功能：
-        - 分页返回用户列表（每页 20 条）
-        - 支持按学号、用户名、昵称搜索（?search=关键词）
-        - 仅管理员和版主可访问
-
-    HTTP GET /api/admin/users/?search=xxx
-    """
+    """管理员获取用户列表"""
 
     queryset = User.objects.all().order_by("-date_joined")
     serializer_class = AdminUserListSerializer
     permission_classes = [IsAdminOrModerator]
 
     def get_queryset(self):
-        """
-        根据搜索参数过滤用户列表。
-
-        搜索关键词匹配学号、用户名、昵称三个字段。
-        无搜索关键词时返回全部用户。
-
-        返回:
-            QuerySet: 过滤后的用户列表
-        """
+        """根据搜索参数过滤用户列表"""
         queryset = super().get_queryset()
         search = self.request.query_params.get("search", "").strip()
         if search:
@@ -74,9 +56,7 @@ class AdminUserListView(generics.ListAPIView):
         return queryset
 
     def list(self, request, *args, **kwargs):
-        """
-        重写 list 方法以返回统一响应格式。
-        """
+        """重写 list 方法以返回统一响应格式"""
         queryset = self.filter_queryset(self.get_queryset())
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -87,9 +67,7 @@ class AdminUserListView(generics.ListAPIView):
         return format_response(data=serializer.data)
 
     def get_paginated_response(self, data):
-        """
-        返回分页格式的统一响应。
-        """
+        """返回分页格式的统一响应"""
         return format_response(
             data={
                 "count": self.paginator.page.paginator.count,
@@ -101,56 +79,24 @@ class AdminUserListView(generics.ListAPIView):
 
 
 class AdminUserDetailView(views.APIView):
-    """
-    管理员查看单个用户详情。
-
-    HTTP GET /api/admin/users/{id>}/
-
-    参数:
-        id: 用户 ID
-    """
+    """管理员查看单个用户详情"""
 
     permission_classes = [IsAdminOrModerator]
 
     def get(self, request, user_id):
-        """
-        获取指定用户的详细信息。
-
-        参数:
-            request: HTTP 请求
-            user_id: 目标用户 ID
-        返回:
-            Response: 统一格式的用户详情
-        """
+        """获取指定用户的详细信息"""
         user = get_object_or_404(User, pk=user_id)
         serializer = AdminUserListSerializer(user)
         return format_response(data=serializer.data)
 
 
 class ChangeRoleView(views.APIView):
-    """
-    管理员变更用户角色。
-
-    HTTP PATCH /api/admin/users/{id}/role/
-
-    参数:
-        id: 用户 ID
-    请求体:
-        role: "user" | "moderator" | "admin"
-    """
+    """管理员变更用户角色"""
 
     permission_classes = [IsAdmin]
 
     def patch(self, request, user_id):
-        """
-        变更指定用户的角色。
-
-        参数:
-            request: HTTP 请求（含 role 字段）
-            user_id: 目标用户 ID
-        返回:
-            Response: 统一格式的操作结果
-        """
+        """变更指定用户的角色"""
         user = get_object_or_404(User, pk=user_id)
         serializer = ChangeRoleSerializer(data=request.data)
         if not serializer.is_valid():
@@ -177,39 +123,23 @@ class ChangeRoleView(views.APIView):
 
 
 class UserBanHistoryView(generics.ListAPIView):
-    """
-    查看用户的封禁历史。
-
-    HTTP GET /api/admin/users/{id}/ban-history/
-
-    参数:
-        id: 用户 ID
-    """
+    """查看用户的封禁历史"""
 
     serializer_class = AdminBanRecordSerializer
     permission_classes = [IsAdmin]
 
     def get_queryset(self):
-        """
-        获取指定用户的所有封禁记录，按时间倒序排列。
-
-        返回:
-            QuerySet: 封禁记录列表
-        """
+        """获取指定用户的所有封禁记录"""
         user_id = self.kwargs.get("user_id")
         return BanRecord.objects.filter(user_id=user_id).order_by("-created_at")
 
     def list(self, request, *args, **kwargs):
-        """
-        重写 list 方法，先验证用户存在。
-        """
+        """重写 list 方法，先验证用户存在"""
         get_object_or_404(User, pk=self.kwargs.get("user_id"))
         return super().list(request, *args, **kwargs)
 
     def get_paginated_response(self, data):
-        """
-        返回分页格式的统一响应。
-        """
+        """返回分页格式的统一响应"""
         return format_response(
             data={
                 "count": self.paginator.page.paginator.count,
@@ -219,30 +149,12 @@ class UserBanHistoryView(generics.ListAPIView):
 
 
 class AdminBanUserView(views.APIView):
-    """
-    管理员封禁用户。
-
-    HTTP POST /api/admin/users/{id}/ban/
-
-    参数:
-        id: 用户 ID
-    请求体:
-        reason: 封禁原因
-        expires_at: 过期时间（ISO 8601）
-    """
+    """管理员封禁用户"""
 
     permission_classes = [IsAdmin]
 
     def post(self, request, user_id):
-        """
-        封禁指定用户。
-
-        参数:
-            request: HTTP 请求（含 reason, expires_at）
-            user_id: 目标用户 ID
-        返回:
-            Response: 统一格式的封禁结果
-        """
+        """封禁指定用户"""
         target_user = get_object_or_404(User, pk=user_id)
         serializer = AdminBanSerializer(data=request.data)
         if not serializer.is_valid():
@@ -276,27 +188,12 @@ class AdminBanUserView(views.APIView):
 
 
 class AdminUnbanView(views.APIView):
-    """
-    管理员解禁用户（将封禁记录设为失效）。
-
-    HTTP PATCH /api/admin/ban-records/{id}/unban/
-
-    参数:
-        id: 封禁记录 ID
-    """
+    """管理员解禁用户"""
 
     permission_classes = [IsAdmin]
 
     def patch(self, request, record_id):
-        """
-        解禁指定封禁记录。
-
-        参数:
-            request: HTTP 请求
-            record_id: 封禁记录 ID
-        返回:
-            Response: 统一格式的解禁结果
-        """
+        """解禁指定封禁记录"""
         record = get_object_or_404(BanRecord, pk=record_id)
         record.is_active = False
         record.save(update_fields=["is_active"])
@@ -318,23 +215,8 @@ class AdminUnbanView(views.APIView):
         )
 
 
-# ============================================================
-# 内容管理
-# ============================================================
-
-
 class AdminPostListView(generics.ListAPIView):
-    """
-    管理员查看所有帖子列表。
-
-    包含草稿和匿名帖子，管理员可见真实作者。
-
-    HTTP GET /api/admin/posts/
-
-    查询参数:
-        board: 按板块 slug 筛选
-        search: 按标题搜索
-    """
+    """管理员查看所有帖子列表"""
 
     queryset = Post.objects.all().select_related("author", "board").order_by("-created_at")
     serializer_class = AdminPostListSerializer
@@ -342,6 +224,7 @@ class AdminPostListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
+        """筛选帖子：版主只能看管辖板块，管理员看全部"""
         qs = super().get_queryset()
         if self.request.user.role != "admin":
             qs = qs.filter(board__moderator=self.request.user)
@@ -354,25 +237,25 @@ class AdminPostListView(generics.ListAPIView):
         return qs
 
     def list(self, request, *args, **kwargs):
+        """返回帖子列表"""
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
         return format_response(data=serializer.data)
 
 
 class AdminPostDeleteView(views.APIView):
-    """
-    管理员强制删除帖子。
+    """强制删除帖子（管理员/版主）"""
 
-    HTTP DELETE /api/admin/posts/{id}/
-
-    参数:
-        id: 帖子 ID
-    """
-
-    permission_classes = [IsAdmin]
+    permission_classes = [IsAdminOrModerator]
 
     def delete(self, request, post_id):
+        """删除指定帖子并通知作者"""
         post = get_object_or_404(Post, pk=post_id)
+        if request.user.role != "admin" and post.board.moderator_id != request.user.id:
+            return format_response(
+                code=1001, message="无权操作此帖子",
+                status=status.HTTP_403_FORBIDDEN,
+            )
         post_title = post.title
         post_id_val = post.id
         author = post.author
@@ -395,21 +278,18 @@ class AdminPostDeleteView(views.APIView):
 
 
 class AdminPostPinView(views.APIView):
-    """
-    管理员置顶/取消置顶帖子。
+    """置顶/取消置顶帖子（管理员/版主）"""
 
-    HTTP PATCH /api/admin/posts/{id}/pin/
-
-    参数:
-        id: 帖子 ID
-    请求体:
-        is_pinned: true=置顶，false=取消置顶
-    """
-
-    permission_classes = [IsAdmin]
+    permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, post_id):
+        """切换帖子置顶状态"""
         post = get_object_or_404(Post, pk=post_id)
+        if request.user.role != "admin" and post.board.moderator_id != request.user.id:
+            return format_response(
+                code=1001, message="无权操作此帖子",
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = TogglePinSerializer(data=request.data)
         if not serializer.is_valid():
             return format_response(
@@ -435,21 +315,18 @@ class AdminPostPinView(views.APIView):
 
 
 class AdminPostFeatureView(views.APIView):
-    """
-    管理员加精/取消加精帖子。
+    """加精/取消加精帖子（管理员/版主）"""
 
-    HTTP PATCH /api/admin/posts/{id}/feature/
-
-    参数:
-        id: 帖子 ID
-    请求体:
-        is_featured: true=加精，false=取消加精
-    """
-
-    permission_classes = [IsAdmin]
+    permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, post_id):
+        """切换帖子加精状态"""
         post = get_object_or_404(Post, pk=post_id)
+        if request.user.role != "admin" and post.board.moderator_id != request.user.id:
+            return format_response(
+                code=1001, message="无权操作此帖子",
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = ToggleFeatureSerializer(data=request.data)
         if not serializer.is_valid():
             return format_response(
@@ -475,14 +352,7 @@ class AdminPostFeatureView(views.APIView):
 
 
 class AdminCommentListView(generics.ListAPIView):
-    """
-    管理员查看所有回帖列表。
-
-    HTTP GET /api/admin/comments/
-
-    查询参数:
-        post: 按帖子 ID 筛选
-    """
+    """管理员查看所有回帖列表"""
 
     queryset = Comment.objects.all().select_related("author", "post").order_by("-created_at")
     serializer_class = AdminCommentListSerializer
@@ -490,6 +360,7 @@ class AdminCommentListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
+        """筛选回帖：版主只能看管辖板块，管理员看全部"""
         qs = super().get_queryset()
         if self.request.user.role != "admin":
             qs = qs.filter(post__board__moderator=self.request.user)
@@ -505,25 +376,25 @@ class AdminCommentListView(generics.ListAPIView):
         return qs
 
     def list(self, request, *args, **kwargs):
+        """返回回帖列表"""
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
         return format_response(data=serializer.data)
 
 
 class AdminCommentDeleteView(views.APIView):
-    """
-    管理员强制删除回帖。
+    """强制删除回帖（管理员/版主）"""
 
-    HTTP DELETE /api/admin/comments/{id}/
-
-    参数:
-        id: 回帖 ID
-    """
-
-    permission_classes = [IsAdmin]
+    permission_classes = [IsAdminOrModerator]
 
     def delete(self, request, comment_id):
+        """删除指定回帖"""
         comment = get_object_or_404(Comment, pk=comment_id)
+        if request.user.role != "admin" and comment.post.board.moderator_id != request.user.id:
+            return format_response(
+                code=1001, message="无权操作此评论",
+                status=status.HTTP_403_FORBIDDEN,
+            )
         comment.delete()
         log_audit(
             request,
@@ -534,38 +405,32 @@ class AdminCommentDeleteView(views.APIView):
         return format_response(message=f"回帖 #{comment_id} 已删除")
 
 
-# ============================================================
-# 板块管理
-# ============================================================
-
-
 class AdminBoardListView(generics.ListCreateAPIView):
-    """
-    管理员获取板块列表 / 创建板块。
-
-    HTTP GET /api/admin/boards/      → 板块列表
-    HTTP POST /api/admin/boards/     → 创建板块（需提供 name, slug）
-    """
+    """管理员获取板块列表 / 创建板块"""
 
     queryset = Board.objects.all().select_related("parent", "moderator")
     permission_classes = [IsAdminOrModerator]
     pagination_class = None
 
     def get_queryset(self):
+        """筛选板块：版主只能看管辖板块"""
         qs = super().get_queryset()
         if self.request.user.role != "admin":
             qs = qs.filter(moderator=self.request.user)
         return qs
 
     def get_serializer_class(self):
+        """返回板块序列化器"""
         return BoardSerializer
 
     def list(self, request, *args, **kwargs):
+        """返回板块列表"""
         queryset = self.filter_queryset(self.get_queryset())
         serializer = BoardSerializer(queryset, many=True)
         return format_response(data=serializer.data)
 
     def create(self, request, *args, **kwargs):
+        """创建新板块"""
         serializer = BoardSerializer(data=request.data)
         if not serializer.is_valid():
             return format_response(
@@ -580,23 +445,17 @@ class AdminBoardListView(generics.ListCreateAPIView):
         )
 
     def perform_create(self, serializer):
+        """保存新板块"""
         serializer.save()
 
 
 class AdminBoardDetailView(views.APIView):
-    """
-    管理员更新 / 删除板块。
-
-    HTTP PUT /api/admin/boards/{slug}/    → 更新板块
-    HTTP DELETE /api/admin/boards/{slug}/ → 删除板块
-
-    参数:
-        slug: 板块标识
-    """
+    """管理员更新 / 删除板块"""
 
     permission_classes = [IsAdminOrModerator]
 
     def get_object(self, slug):
+        """获取板块实例并校验权限"""
         board = get_object_or_404(Board, slug=slug)
         if self.request.user.role != "admin" and board.moderator != self.request.user:
             from django.http import Http404
@@ -604,6 +463,7 @@ class AdminBoardDetailView(views.APIView):
         return board
 
     def put(self, request, slug):
+        """更新板块信息"""
         board = self.get_object(slug)
         serializer = BoardSerializer(board, data=request.data)
         if not serializer.is_valid():
@@ -617,6 +477,7 @@ class AdminBoardDetailView(views.APIView):
         return format_response(data=serializer.data, message="板块更新成功")
 
     def delete(self, request, slug):
+        """删除板块"""
         board = self.get_object(slug)
         board_id = board.id
         board_name = board.name
@@ -632,20 +493,12 @@ class AdminBoardDetailView(views.APIView):
 
 
 class AdminAssignModeratorView(views.APIView):
-    """
-    任命/撤换版主。
-
-    HTTP PATCH /api/admin/boards/{slug}/moderator/
-
-    参数:
-        slug: 板块标识
-    请求体:
-        moderator_id: 版主用户 ID（不传或 null 则撤换版主）
-    """
+    """任命/撤换版主"""
 
     permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, slug):
+        """任命或撤换指定板块的版主"""
         board = get_object_or_404(Board, slug=slug)
         if request.user.role != "admin" and board.moderator != request.user:
             return format_response(
@@ -698,16 +551,7 @@ class AdminAssignModeratorView(views.APIView):
 
 
 class AdminAuditLogListView(generics.ListAPIView):
-    """
-    管理员查看审计日志列表。
-
-    HTTP GET /api/admin/audit-logs/
-
-    查询参数:
-        action: 按操作类型筛选
-        operator: 按操作人 ID 筛选
-        target_type: 按对象类型筛选
-    """
+    """管理员查看审计日志列表"""
 
     queryset = AuditLog.objects.all().select_related("operator").order_by("-created_at")
     serializer_class = AuditLogListSerializer
@@ -715,6 +559,7 @@ class AdminAuditLogListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
+        """按操作类型、操作人、对象类型筛选"""
         queryset = super().get_queryset()
         action = self.request.query_params.get("action", "").strip()
         if action:
@@ -728,28 +573,19 @@ class AdminAuditLogListView(generics.ListAPIView):
         return queryset
 
     def list(self, request, *args, **kwargs):
+        """返回审计日志列表"""
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
         return format_response(data=serializer.data)
 
 
-# ============================================================
-# 数据统计
-# ============================================================
-
-
 class StatsOverviewView(views.APIView):
-    """
-    数据概览统计。
-
-    HTTP GET /api/admin/stats/overview/
-
-    返回总用户数、总帖子数、总回帖数、板块数。
-    """
+    """数据概览统计"""
 
     permission_classes = [IsAdmin]
 
     def get(self, request):
+        """返回总用户数、总帖子数、总回帖数、板块数"""
         total_users = User.objects.count()
         total_posts = Post.objects.count()
         total_comments = Comment.objects.count()
@@ -765,22 +601,13 @@ class StatsOverviewView(views.APIView):
 
 
 class DailyStatsView(views.APIView):
-    """
-    每日统计数据。
-
-    HTTP GET /api/admin/stats/daily/?days=7
-
-    查询参数:
-        days: 最近 N 天（默认 7）
-
-    返回每日新增用户数、发帖量、回帖量。
-    """
+    """每日统计数据"""
 
     permission_classes = [IsAdmin]
 
     def get(self, request):
+        """返回最近 N 天的每日新增用户、帖子、回帖量"""
         from datetime import timedelta
-
         from django.utils import timezone
 
         days = request.query_params.get("days", 7)
@@ -823,27 +650,19 @@ class DailyStatsView(views.APIView):
 
 
 class ActiveUsersView(views.APIView):
-    """
-    活跃用户统计。
-
-    HTTP GET /api/admin/stats/active-users/
-
-    返回日活（DAU）和周活（WAU）用户数。
-    活跃定义为当天/当周有回帖或发帖的用户。
-    """
+    """活跃用户统计"""
 
     permission_classes = [IsAdmin]
 
     def get(self, request):
+        """返回日活（DAU）和周活（WAU）用户数"""
         from datetime import timedelta
-
         from django.utils import timezone
 
         now = timezone.now()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         week_start = today_start - timedelta(days=today_start.weekday())
 
-        # 日活：今天有发帖或回帖的用户
         dau_users = set()
         for model in (Post, Comment):
             ids = (
@@ -853,7 +672,6 @@ class ActiveUsersView(views.APIView):
             )
             dau_users.update(ids)
 
-        # 周活：本周有发帖或回帖的用户
         wau_users = set()
         for model in (Post, Comment):
             ids = (
@@ -871,20 +689,8 @@ class ActiveUsersView(views.APIView):
         )
 
 
-# ============================================================
-# 举报队列
-# ============================================================
-
-
 class AdminReportListView(generics.ListAPIView):
-    """
-    管理员查看举报队列。
-
-    HTTP GET /api/admin/reports/
-
-    查询参数:
-        status: 按状态筛选（pending / resolved / dismissed）
-    """
+    """管理员查看举报队列"""
 
     queryset = (
         Report.objects.all().select_related("reporter", "post", "comment").order_by("-created_at")
@@ -894,6 +700,7 @@ class AdminReportListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
+        """筛选举报：版主只看管辖板块，管理员看全部"""
         qs = super().get_queryset()
         if self.request.user.role != "admin":
             qs = qs.filter(
@@ -906,26 +713,19 @@ class AdminReportListView(generics.ListAPIView):
         return qs
 
     def list(self, request, *args, **kwargs):
+        """返回举报列表"""
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
         return format_response(data=serializer.data)
 
 
 class AdminReportUpdateView(views.APIView):
-    """
-    管理员处理举报。
-
-    HTTP PATCH /api/admin/reports/{id}/
-
-    参数:
-        id: 举报记录 ID
-    请求体:
-        status: "resolved"（通过）或 "dismissed"（驳回）
-    """
+    """管理员处理举报"""
 
     permission_classes = [IsAdminOrModerator]
 
     def patch(self, request, report_id):
+        """处理举报：通过或驳回，可选删除内容"""
         report = get_object_or_404(Report, pk=report_id)
         if request.user.role != "admin":
             in_board = Report.objects.filter(
@@ -1015,6 +815,7 @@ class AdminReportUpdateView(views.APIView):
         )
 
     def _notify_reporter(self, report, action, resolution_note, operator, include_target=True):
+        """通知举报人处理结果"""
         if not report.reporter_id:
             return
 

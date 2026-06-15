@@ -10,20 +10,25 @@ User = get_user_model()
 
 
 class UserSummarySerializer(serializers.ModelSerializer):
+    """用户概要信息序列化器，返回用户基本字段"""
     class Meta:
+        """序列化器元数据"""
         model = User
         fields = ("id", "username", "nickname", "role")
         read_only_fields = fields
 
 
 class BoardBriefSerializer(serializers.ModelSerializer):
+    """板块简要信息序列化器，仅返回 id/name/slug"""
     class Meta:
+        """序列化器元数据"""
         model = Board
         fields = ("id", "name", "slug")
         read_only_fields = fields
 
 
 class BoardSerializer(serializers.ModelSerializer):
+    """板块完整信息序列化器，含父板块、版主及帖子数"""
     parent = BoardBriefSerializer(read_only=True)
     parent_id = serializers.PrimaryKeyRelatedField(
         queryset=Board.objects.all(),
@@ -43,6 +48,7 @@ class BoardSerializer(serializers.ModelSerializer):
     post_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
+        """序列化器元数据"""
         model = Board
         fields = (
             "id",
@@ -59,6 +65,7 @@ class BoardSerializer(serializers.ModelSerializer):
         read_only_fields = ("id",)
 
     def validate(self, attrs):
+        """校验板块数据，调用模型的 clean 方法验证层级关系"""
         instance = self.instance or Board(**attrs)
         for field, value in attrs.items():
             setattr(instance, field, value)
@@ -67,7 +74,9 @@ class BoardSerializer(serializers.ModelSerializer):
 
 
 class AnonymousAuthorMixin:
+    """混入类，提供匿名作者的序列化逻辑"""
     def get_author(self, obj):
+        """根据匿名状态返回作者信息或 None"""
         if obj.is_anonymous:
             return None
         if obj.author is None:
@@ -76,19 +85,23 @@ class AnonymousAuthorMixin:
 
 
 class QuoteCommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
+    """引用的评论序列化器，含作者信息和正文摘要"""
     author = serializers.SerializerMethodField()
     excerpt = serializers.SerializerMethodField()
 
     class Meta:
+        """序列化器元数据"""
         model = Comment
         fields = ("id", "author", "excerpt", "is_anonymous", "created_at")
         read_only_fields = fields
 
     def get_excerpt(self, obj):
+        """截取评论正文前 80 个字符作为摘要"""
         return obj.body[:80]
 
 
 class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
+    """评论序列化器，支持楼中楼、引用回复、点赞状态"""
     author = serializers.SerializerMethodField()
     post = serializers.PrimaryKeyRelatedField(read_only=True)
     post_id = serializers.PrimaryKeyRelatedField(
@@ -110,6 +123,7 @@ class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
     liked = serializers.SerializerMethodField()
 
     class Meta:
+        """序列化器元数据"""
         model = Comment
         fields = (
             "id",
@@ -129,6 +143,7 @@ class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
         read_only_fields = ("id", "post", "author", "created_at", "replies", "like_count", "liked")
 
     def get_replies(self, obj):
+        """获取评论的子回复列表，优先使用预取数据"""
         children_by_parent = self.context.get("comment_children_by_parent")
         if children_by_parent is not None:
             replies = children_by_parent.get(obj.id, [])
@@ -138,10 +153,12 @@ class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
         return CommentSerializer(replies, many=True, context=self.context).data
 
     def get_like_count(self, obj):
+        """获取评论的点赞总数"""
         ct = ContentType.objects.get_for_model(Comment)
         return Like.objects.filter(content_type=ct, object_id=obj.id).count()
 
     def get_liked(self, obj):
+        """判断当前登录用户是否已点赞该评论"""
         request = self.context.get("request")
         if not request or not request.user or not request.user.is_authenticated:
             return False
@@ -151,6 +168,7 @@ class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
         ).exists()
 
     def validate(self, attrs):
+        """校验评论数据：帖子归属、楼中楼层级、自引用限制等"""
         post = attrs.get("post") or self.context.get("post")
         parent = attrs.get("parent")
         quote = attrs.get("quote")
@@ -184,6 +202,7 @@ class CommentSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
 
 
 class PostListSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
+    """帖子列表序列化器，含摘要、评论数、点赞状态"""
     author = serializers.SerializerMethodField()
     board = BoardBriefSerializer(read_only=True)
     board_id = serializers.PrimaryKeyRelatedField(
@@ -197,6 +216,7 @@ class PostListSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
     liked = serializers.SerializerMethodField()
 
     class Meta:
+        """序列化器元数据"""
         model = Post
         fields = (
             "id",
@@ -230,16 +250,20 @@ class PostListSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
         )
 
     def get_excerpt(self, obj):
+        """截取帖子正文前 140 个字符作为摘要"""
         return obj.body[:140]
 
     def get_comment_count(self, obj):
+        """获取帖子评论总数，优先使用注解字段"""
         return getattr(obj, "comment_count", obj.comments.count())
 
     def get_like_count(self, obj):
+        """获取帖子的点赞总数"""
         ct = ContentType.objects.get_for_model(Post)
         return Like.objects.filter(content_type=ct, object_id=obj.id).count()
 
     def get_liked(self, obj):
+        """判断当前登录用户是否已点赞该帖子"""
         request = self.context.get("request")
         if not request or not request.user or not request.user.is_authenticated:
             return False
@@ -250,9 +274,11 @@ class PostListSerializer(AnonymousAuthorMixin, serializers.ModelSerializer):
 
 
 class PostDetailSerializer(PostListSerializer):
+    """帖子详情序列化器，额外包含评论树"""
     comments = serializers.SerializerMethodField()
 
     class Meta(PostListSerializer.Meta):
+        """序列化器元数据"""
         fields = (
             "id",
             "title",
@@ -274,6 +300,7 @@ class PostDetailSerializer(PostListSerializer):
         )
 
     def get_comments(self, obj):
+        """获取帖子的顶级评论树，优先使用预取数据构建层级"""
         prefetched = getattr(obj, "_prefetched_objects_cache", {}).get("comments")
         if prefetched is not None:
             children_by_parent = {}

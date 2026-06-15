@@ -31,6 +31,9 @@
   </section>
 </template>
 
+/**
+ * 搜索页面：全文搜索帖子并展示结果
+ */
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -42,6 +45,7 @@ const postStore = usePostStore()
 const query = ref('')
 const loading = ref(false)
 
+/** 执行搜索，清空旧结果后发起新查询 */
 async function doSearch(q) {
   if (!q) {
     query.value = ''

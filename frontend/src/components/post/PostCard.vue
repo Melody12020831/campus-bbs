@@ -43,6 +43,9 @@
   </article>
 </template>
 
+/**
+ * 帖子卡片组件：列表页展示帖子的摘要信息
+ */
 <script setup>
 import { RouterLink, useRouter } from 'vue-router'
 

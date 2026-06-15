@@ -51,8 +51,8 @@
               <td class="text-muted">{{ formatDate(r.created_at) }}</td>
               <td>
                 <template v-if="r.status === 'pending'">
-                  <button class="action-link" type="button" @click="resolveReport(r)">通过</button>
-                  <button class="action-link danger" type="button" @click="dismissReport(r)">驳回</button>
+                  <button class="action-link" type="button" @click="openActionDialog('resolve', r)">通过</button>
+                  <button class="action-link danger" type="button" @click="openActionDialog('dismiss', r)">驳回</button>
                 </template>
                 <span v-else class="text-muted">—</span>
               </td>
@@ -61,24 +61,90 @@
         </table>
       </div>
     </template>
+
+    <teleport to="body">
+      <div v-if="dialog.open" class="dialog-backdrop" @click.self="cancelAction">
+        <form class="dialog" @submit.prevent="confirmAction">
+          <header class="dialog-header">
+            <h2>{{ dialog.mode === 'resolve' ? '通过举报' : '驳回举报' }}</h2>
+            <button type="button" class="close-button" @click="cancelAction">关闭</button>
+          </header>
+
+          <div class="dialog-body">
+            <p class="dialog-desc">
+              举报人：{{ dialog.report?.reporter_name }}
+              <br />
+              原因：{{ dialog.report?.reason }}
+            </p>
+
+            <div v-if="dialog.mode === 'resolve'" class="action-options">
+              <label class="option-row">
+                <input type="radio" v-model="dialog.action" value="mark_only" />
+                <span>仅标记为已处理</span>
+              </label>
+              <label v-if="dialog.report?.post" class="option-row">
+                <input type="radio" v-model="dialog.action" value="delete_post" :disabled="!isSuperAdmin" />
+                <span>删除帖子</span>
+              </label>
+              <label v-if="dialog.report?.comment" class="option-row">
+                <input type="radio" v-model="dialog.action" value="delete_comment" :disabled="!isSuperAdmin" />
+                <span>删除评论</span>
+              </label>
+            </div>
+
+            <textarea
+              v-model="dialog.note"
+              class="note-textarea"
+              rows="3"
+              :placeholder="dialog.mode === 'resolve' ? '处理说明（可选）' : '驳回理由（可选）'"
+            ></textarea>
+
+            <p v-if="dialog.error" class="dialog-error">{{ dialog.error }}</p>
+          </div>
+
+          <footer class="dialog-footer">
+            <button type="button" class="secondary-button" @click="cancelAction" :disabled="dialog.submitting">
+              取消
+            </button>
+            <button type="submit" class="primary-button" :disabled="dialog.submitting">
+              {{ dialog.submitting ? '提交中…' : '确认' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </teleport>
   </section>
 </template>
 
+/**
+ * 后台举报管理：查看和处理用户举报
+ */
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'
 import { useUserStore } from '../../stores/user'
 import { formatDate } from '../../utils/format'
 
+const userStore = useUserStore()
 const adminStore = useAdminStore()
 const appStore = useAppStore()
-const isSuperAdmin = computed(() => useUserStore().isSuperAdmin)
+const isSuperAdmin = computed(() => userStore.isSuperAdmin)
 
 const reports = ref([])
 const loading = ref(false)
 const error = ref('')
 const activeStatus = ref('')
+
+const dialog = reactive({
+  open: false,
+  mode: '',
+  report: null,
+  action: 'mark_only',
+  note: '',
+  submitting: false,
+  error: '',
+})
 
 const statusTabs = [
   { value: '', label: '全部' },
@@ -93,6 +159,7 @@ const statusLabels = {
   dismissed: '已驳回',
 }
 
+/** 加载举报列表，支持状态筛选 */
 async function loadReports() {
   loading.value = true
   error.value = ''
@@ -109,49 +176,50 @@ async function loadReports() {
   }
 }
 
+/** 切换举报状态筛选标签 */
 function switchStatus(status) {
   activeStatus.value = status
   loadReports()
 }
 
-async function resolveReport(r) {
-  const action = chooseResolveAction(r)
-  if (!action) return
-  const resolutionNote = window.prompt('处理说明（可选）', '') || ''
-  await handleReport(r, {
-    status: 'resolved',
-    action,
-    resolution_note: resolutionNote,
-  })
+/** 打开处理/驳回操作对话框 */
+function openActionDialog(mode, r) {
+  dialog.open = true
+  dialog.mode = mode
+  dialog.report = r
+  dialog.action = mode === 'resolve' && isSuperAdmin.value
+    ? (r.post ? 'delete_post' : 'delete_comment')
+    : 'mark_only'
+  dialog.note = ''
+  dialog.submitting = false
+  dialog.error = ''
 }
 
-async function dismissReport(r) {
-  const resolutionNote = window.prompt('驳回理由（可选）', '') || ''
-  await handleReport(r, {
-    status: 'dismissed',
-    action: 'mark_only',
-    resolution_note: resolutionNote,
-  })
+/** 取消操作 */
+function cancelAction() {
+  dialog.open = false
 }
 
-function chooseResolveAction(r) {
-  if (!isSuperAdmin.value) return 'mark_only'
-  if (r.post && window.confirm('是否删除被举报帖子？选择“取消”将仅标记为已处理。')) {
-    return 'delete_post'
-  }
-  if (r.comment && window.confirm('是否删除被举报评论？选择“取消”将仅标记为已处理。')) {
-    return 'delete_comment'
-  }
-  return 'mark_only'
-}
+/** 确认执行举报处理 */
+async function confirmAction() {
+  dialog.submitting = true
+  dialog.error = ''
 
-async function handleReport(r, payload) {
   try {
-    await adminStore.handleReport(r.id, payload)
-    r.status = payload.status
+    const payload = {
+      status: dialog.mode === 'resolve' ? 'resolved' : 'dismissed',
+      action: dialog.action,
+      resolution_note: dialog.note,
+    }
+    await adminStore.handleReport(dialog.report.id, payload)
+    dialog.report.status = payload.status
+    dialog.open = false
     appStore.pushToast(payload.status === 'resolved' ? '已处理' : '已驳回', 'success')
   } catch (e) {
-    appStore.pushToast(e?.message || '操作失败', 'error')
+    dialog.error = e?.message || '操作失败'
+    appStore.pushToast(dialog.error, 'error')
+  } finally {
+    dialog.submitting = false
   }
 }
 
@@ -216,6 +284,133 @@ onMounted(loadReports)
 .status-dismissed {
   background: rgba(107, 114, 128, 0.1);
   color: var(--text-secondary);
+}
+
+.dialog-backdrop {
+  align-items: center;
+  background: rgba(26, 26, 26, 0.24);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: var(--space-4);
+  position: fixed;
+  z-index: 1000;
+}
+
+.dialog {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text-primary);
+  max-width: 440px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.dialog-header {
+  align-items: center;
+  border-bottom: 1px solid var(--color-border-light);
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-4);
+}
+
+.dialog-header h2 {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+.close-button {
+  background: transparent;
+  border: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.dialog-body {
+  padding: var(--space-4);
+}
+
+.dialog-desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-4);
+  line-height: var(--leading-normal);
+}
+
+.action-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.option-row {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: var(--text-sm);
+  gap: var(--space-2);
+}
+
+.option-row input[type="radio"] {
+  accent-color: var(--color-accent);
+}
+
+.note-textarea {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  display: block;
+  line-height: var(--leading-normal);
+  padding: var(--space-3);
+  resize: vertical;
+  width: 100%;
+}
+
+.dialog-error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  margin: var(--space-3) 0 0;
+}
+
+.dialog-footer {
+  align-items: center;
+  border-top: 1px solid var(--color-border-light);
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  padding: var(--space-4);
+}
+
+.secondary-button,
+.primary-button {
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 1px;
+  padding: 7px var(--space-4);
+}
+
+.secondary-button {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.primary-button {
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  color: #FFFFFF;
+}
+
+.primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 </style>

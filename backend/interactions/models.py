@@ -23,6 +23,7 @@ class Like(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="点赞时间")
 
     class Meta:
+        """点赞模型元数据"""
         db_table = "likes"
         constraints = [
             models.UniqueConstraint(
@@ -37,6 +38,7 @@ class Like(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
+        """返回点赞记录的字符串表示"""
         return f"{self.user_id} -> {self.content_type_id}:{self.object_id}"
 
 
@@ -58,6 +60,7 @@ class Favorite(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="收藏时间")
 
     class Meta:
+        """收藏模型元数据"""
         db_table = "favorites"
         constraints = [
             models.UniqueConstraint(
@@ -73,6 +76,7 @@ class Favorite(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
+        """返回收藏记录的字符串表示"""
         return f"{self.user_id} -> post:{self.post_id}"
 
 
@@ -94,6 +98,7 @@ class Follow(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="关注时间")
 
     class Meta:
+        """关注模型元数据"""
         db_table = "follows"
         constraints = [
             models.UniqueConstraint(
@@ -109,6 +114,7 @@ class Follow(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
+        """返回关注记录的字符串表示"""
         return f"{self.follower_id} -> {self.following_id}"
 
 
@@ -166,6 +172,7 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
 
     class Meta:
+        """通知模型元数据"""
         db_table = "notifications"
         ordering = ["-created_at"]
         indexes = [
@@ -178,6 +185,7 @@ class Notification(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
+        """返回通知记录的字符串表示"""
         return f"[{self.type}] -> {self.recipient_id}"
 
 
@@ -226,6 +234,7 @@ class Report(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="举报时间")
 
     class Meta:
+        """举报模型元数据"""
         db_table = "reports"
         ordering = ["-created_at"]
         indexes = [
@@ -237,9 +246,19 @@ class Report(models.Model):
             models.Index(fields=["post", "status"], name="reports_post_status_idx"),
             models.Index(fields=["comment", "status"], name="reports_comment_status_idx"),
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(post__isnull=False, comment__isnull=True)
+                    | models.Q(post__isnull=True, comment__isnull=False)
+                ),
+                name="report_must_have_post_or_comment",
+            ),
+        ]
         verbose_name = "举报"
         verbose_name_plural = verbose_name
 
     def __str__(self):
+        """返回举报记录的字符串表示"""
         target = f"post:{self.post_id}" if self.post_id else f"comment:{self.comment_id}"
         return f"{self.reporter_id} -> {target}"

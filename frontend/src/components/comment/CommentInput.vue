@@ -41,6 +41,9 @@
   </section>
 </template>
 
+/**
+ * 评论输入组件：支持回复模式和匿名发布
+ */
 <script setup>
 import { computed, ref, watch } from 'vue'
 

@@ -13,6 +13,9 @@
   </section>
 </template>
 
+/**
+ * 版块列表页面：所有版块的网格展示
+ */
 <script setup>
 import { ref, onMounted } from 'vue'
 import { usePostStore } from '../../stores/post'
@@ -21,6 +24,7 @@ import BoardCard from '../../components/board/BoardCard.vue'
 const postStore = usePostStore()
 const loading = ref(true)
 
+/** 页面挂载时加载所有版块 */
 onMounted(async () => {
   await postStore.fetchBoards()
   loading.value = false

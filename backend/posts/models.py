@@ -4,6 +4,7 @@ from django.db import models
 
 
 class Board(models.Model):
+    """板块模型，支持层级结构和版主"""
     name = models.CharField(max_length=80, unique=True, verbose_name="板块名称")
     slug = models.SlugField(max_length=100, unique=True, verbose_name="板块标识")
     description = models.TextField(blank=True, verbose_name="板块简介")
@@ -26,15 +27,18 @@ class Board(models.Model):
     )
 
     class Meta:
+        """板块模型元数据"""
         db_table = "boards"
         ordering = ["name"]
         verbose_name = "板块"
         verbose_name_plural = verbose_name
 
     def __str__(self):
+        """返回板块名称"""
         return self.name
 
     def clean(self):
+        """校验板块层级，防止循环引用"""
         super().clean()
         ancestor = self.parent
         while ancestor is not None:
@@ -44,6 +48,7 @@ class Board(models.Model):
 
 
 class Post(models.Model):
+    """帖子模型，含标题、正文、板块、匿名/置顶/加精状态"""
     title = models.CharField(max_length=120, verbose_name="标题")
     body = models.TextField(verbose_name="正文")
     author = models.ForeignKey(
@@ -67,6 +72,7 @@ class Post(models.Model):
     updated_at = models.DateTimeField(auto_now=True, verbose_name="更新时间")
 
     class Meta:
+        """帖子模型元数据，含排序和索引配置"""
         db_table = "posts"
         ordering = ["-is_pinned", "-created_at"]
         indexes = [
@@ -85,10 +91,12 @@ class Post(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
+        """返回帖子标题"""
         return self.title
 
 
 class Comment(models.Model):
+    """评论模型，支持楼中楼回复和引用回复"""
     post = models.ForeignKey(
         Post,
         on_delete=models.CASCADE,
@@ -122,6 +130,7 @@ class Comment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
 
     class Meta:
+        """评论模型元数据，含索引配置"""
         db_table = "comments"
         ordering = ["created_at"]
         indexes = [
@@ -133,9 +142,11 @@ class Comment(models.Model):
         verbose_name_plural = verbose_name
 
     def __str__(self):
+        """返回评论的帖子 ID 和正文摘要"""
         return f"{self.post_id}: {self.body[:30]}"
 
     def clean(self):
+        """校验评论归属、楼中楼及自引用限制"""
         super().clean()
         if self.parent_id and self.parent.post_id != self.post_id:
             raise ValidationError("楼中楼回复必须属于同一个帖子")

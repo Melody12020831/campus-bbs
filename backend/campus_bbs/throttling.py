@@ -5,6 +5,7 @@ class UserOrAnonScopedRateThrottle(ScopedRateThrottle):
     """Apply scoped throttles per user when authenticated, otherwise per IP."""
 
     def get_cache_key(self, request, view):
+        """生成限流缓存键，认证用户按用户ID，匿名按IP"""
         self.scope = getattr(view, self.scope_attr, None)
         if not self.scope:
             return None

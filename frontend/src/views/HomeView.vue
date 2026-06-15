@@ -48,6 +48,9 @@
   </section>
 </template>
 
+/**
+ * 首页：英雄区域、活跃版块、热门帖子与校园脉搏
+ */
 <script setup>
 import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'

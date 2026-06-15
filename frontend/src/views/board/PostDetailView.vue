@@ -52,6 +52,9 @@
   </section>
 </template>
 
+/**
+ * 版块内帖子详情页（独立路由）
+ */
 <script setup>
 import { ref, onMounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -65,6 +68,7 @@ const comments = ref([])
 const loading = ref(true)
 const commentsLoading = ref(true)
 
+/** 加载帖子正文，成功后加载评论 */
 async function loadPost() {
   loading.value = true
   const id = route.params.id
@@ -77,6 +81,7 @@ async function loadPost() {
   }
 }
 
+/** 加载帖子评论列表 */
 async function loadComments() {
   commentsLoading.value = true
   try {
@@ -88,6 +93,7 @@ async function loadComments() {
   commentsLoading.value = false
 }
 
+/** 格式化日期为相对时间或绝对时间 */
 function formatTime(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)

@@ -40,16 +40,19 @@ describe('CommentItem', () => {
     expect(wrapper.text()).toContain('评论正文')
     expect(wrapper.text()).toContain('赞 3')
     expect(wrapper.text()).toContain('回复')
+    expect(wrapper.text()).toContain('举报')
   })
 
-  it('emits like and reply events from the action buttons', async () => {
+  it('emits like, reply, and report events from the action buttons', async () => {
     const wrapper = mountItem()
 
     await wrapper.find('.inline-action').trigger('click')
     await wrapper.find('.reply-button').trigger('click')
+    await wrapper.find('.report-button').trigger('click')
 
     expect(wrapper.emitted('like')?.[0][0].id).toBe(1)
     expect(wrapper.emitted('reply')?.[0][0].id).toBe(1)
+    expect(wrapper.emitted('report')?.[0][0].id).toBe(1)
   })
 
   it('shows anonymous display text and nested layout when requested', () => {

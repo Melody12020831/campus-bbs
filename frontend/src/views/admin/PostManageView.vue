@@ -47,15 +47,13 @@
               <td>{{ p.comment_count }}</td>
               <td class="text-muted">{{ formatDate(p.created_at) }}</td>
               <td class="action-cell">
-                <template v-if="isSuperAdmin">
-                  <button class="action-link" type="button" @click="togglePin(p)">
-                    {{ p.is_pinned ? '取消置顶' : '置顶' }}
-                  </button>
-                  <button class="action-link" type="button" @click="toggleFeature(p)">
-                    {{ p.is_featured ? '取消加精' : '加精' }}
-                  </button>
-                  <button class="action-link danger" type="button" @click="confirmDelete(p)">删除</button>
-                </template>
+                <button class="action-link" type="button" @click="togglePin(p)">
+                  {{ p.is_pinned ? '取消置顶' : '置顶' }}
+                </button>
+                <button class="action-link" type="button" @click="toggleFeature(p)">
+                  {{ p.is_featured ? '取消加精' : '加精' }}
+                </button>
+                <button class="action-link danger" type="button" @click="confirmDelete(p)">删除</button>
               </td>
             </tr>
           </tbody>
@@ -84,16 +82,17 @@
   </section>
 </template>
 
+/**
+ * 后台帖子管理：搜索帖子、置顶、加精、删除
+ */
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAppStore } from '../../stores/app'
-import { useUserStore } from '../../stores/user'
 import { formatDate } from '../../utils/format'
 
 const adminStore = useAdminStore()
 const appStore = useAppStore()
-const isSuperAdmin = computed(() => useUserStore().isSuperAdmin)
 
 const posts = ref([])
 const loading = ref(false)
@@ -101,6 +100,7 @@ const error = ref('')
 const searchQuery = ref('')
 const deleteTarget = ref(null)
 
+/** 加载帖子列表，支持搜索 */
 async function loadPosts() {
   loading.value = true
   error.value = ''
@@ -115,6 +115,7 @@ async function loadPosts() {
   }
 }
 
+/** 切换帖子置顶状态 */
 async function togglePin(p) {
   try {
     await adminStore.togglePin(p.id, !p.is_pinned)
@@ -125,6 +126,7 @@ async function togglePin(p) {
   }
 }
 
+/** 切换帖子加精状态 */
 async function toggleFeature(p) {
   try {
     await adminStore.toggleFeature(p.id, !p.is_featured)
@@ -135,10 +137,12 @@ async function toggleFeature(p) {
   }
 }
 
+/** 确认删除目标 */
 function confirmDelete(p) {
   deleteTarget.value = p
 }
 
+/** 执行删除帖子 */
 async function doDelete() {
   if (!deleteTarget.value) return
   try {

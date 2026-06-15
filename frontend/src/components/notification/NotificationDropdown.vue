@@ -34,6 +34,9 @@
   </div>
 </template>
 
+/**
+ * 通知下拉菜单：轮询未读预览，支持点击打开
+ */
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
