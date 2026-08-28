@@ -29,6 +29,7 @@ class DiscoveryDependencyUnavailableError(Exception):
 
 
 def get_model_or_none(app_label: str, model_name: str):
+    """安全获取模型类，不存在时返回 None"""
     try:
         return apps.get_model(app_label, model_name)
     except LookupError:
@@ -36,6 +37,7 @@ def get_model_or_none(app_label: str, model_name: str):
 
 
 def get_post_model():
+    """获取帖子模型，不可用时抛出异常"""
     model = get_model_or_none("posts", "Post")
     if model is None:
         raise DiscoveryDependencyUnavailableError(
@@ -45,18 +47,22 @@ def get_post_model():
 
 
 def model_field_names(model) -> set[str]:
+    """获取模型所有字段名（含反向关系）"""
     return {field.name for field in model._meta.get_fields()}
 
 
 def concrete_field_names(model) -> set[str]:
+    """获取模型具体字段名（不含反向关系）"""
     return {field.name for field in model._meta.fields}
 
 
 def has_concrete_field(model, field_name: str) -> bool:
+    """判断模型是否包含指定具体字段"""
     return field_name in concrete_field_names(model)
 
 
 def require_post_fields(model, required: list[str]) -> None:
+    """检查帖子模型是否包含所需字段，缺失则抛异常"""
     missing = [field for field in required if not has_concrete_field(model, field)]
     if missing:
         raise DiscoveryDependencyUnavailableError(
@@ -65,6 +71,7 @@ def require_post_fields(model, required: list[str]) -> None:
 
 
 def public_posts_queryset(model=None):
+    """获取公开帖子的查询集，排除草稿/删除/隐藏状态"""
     model = model or get_post_model()
     require_post_fields(model, ["title", "created_at"])
     qs = model.objects.all()
@@ -83,6 +90,7 @@ def public_posts_queryset(model=None):
 
 
 def find_reverse_relation(post_model, target_model_names: set[str], preferred_names: set[str]):
+    """查找目标模型在帖子模型上的反向关系名"""
     for relation in post_model._meta.get_fields():
         if not relation.auto_created or relation.concrete:
             continue
@@ -98,6 +106,7 @@ def find_reverse_relation(post_model, target_model_names: set[str], preferred_na
 
 
 def annotate_hot_counts(qs, post_model):
+    """为查询集注解点赞数、评论数和浏览量"""
     fields = concrete_field_names(post_model)
     like_relation = find_reverse_relation(post_model, {"Like"}, {"likes", "post_likes"})
     comment_relation = find_reverse_relation(post_model, {"Comment"}, {"comments", "comment_set"})
@@ -120,6 +129,7 @@ def hot_score(
     created_at,
     now=None,
 ) -> float:
+    """根据点赞/评论/浏览量和发布时间计算热度分数"""
     now = now or timezone.now()
     if created_at is None:
         hours_since_creation = 0.0
@@ -133,11 +143,13 @@ def hot_score(
 
 
 def read_count(obj, attr_name: str) -> int:
+    """安全读取对象属性并转为整数"""
     value = getattr(obj, attr_name, 0)
     return int(value or 0)
 
 
 def attach_hot_scores(posts, now=None):
+    """为帖子列表附加热度分数并按分数降序排列"""
     now = now or timezone.now()
     scored = []
     for post in posts:
@@ -154,6 +166,7 @@ def attach_hot_scores(posts, now=None):
 
 
 def normalize_hot_period(value: str | None) -> str:
+    """规范化热度周期参数，无效时抛出异常"""
     period = (value or HOT_POSTS_DEFAULT_PERIOD).strip().lower()
     if period not in HOT_POSTS_PERIODS:
         valid_periods = ", ".join(HOT_POSTS_PERIODS)
@@ -162,6 +175,7 @@ def normalize_hot_period(value: str | None) -> str:
 
 
 def hot_period_since(period: str, now=None):
+    """计算热度周期开始的时间点"""
     days = HOT_POSTS_PERIODS[period]
     if days is None:
         return None
@@ -169,10 +183,12 @@ def hot_period_since(period: str, now=None):
 
 
 def hot_posts_cache_key(period: str) -> str:
+    """生成热度帖子的缓存键"""
     return f"{HOT_POSTS_CACHE_KEY_PREFIX}:{period}"
 
 
 def relation_payload(obj, field_name: str):
+    """从对象提取关联数据的基本负载（id, name, slug 等）"""
     related = getattr(obj, field_name, None)
     if related is None:
         return None
@@ -185,6 +201,7 @@ def relation_payload(obj, field_name: str):
 
 
 def author_payload(obj):
+    """根据匿名状态提取作者信息的负载"""
     if getattr(obj, "is_anonymous", False):
         return {"anonymous": True, "temp_author_id": getattr(obj, "temp_author_id", None)}
     author = getattr(obj, "author", None)
@@ -200,6 +217,7 @@ def author_payload(obj):
 def serialize_post(
     obj, *, include_hot_score: bool = False, include_rank: bool = False, query: str = ""
 ):
+    """序列化帖子对象为发现模块的标准输出格式"""
     data = {
         "id": getattr(obj, "id", None),
         "title": getattr(obj, "title", ""),
@@ -233,6 +251,7 @@ def serialize_post(
 
 
 def apply_board_or_category_filter(qs, params, post_model):
+    """根据 board/category 参数过滤查询集"""
     fields = concrete_field_names(post_model)
     model_fields = model_field_names(post_model)
 
@@ -262,6 +281,7 @@ def apply_board_or_category_filter(qs, params, post_model):
 
 
 def apply_relation_filter(qs, field_name: str, value: str, *, force_id: bool = False):
+    """按关联字段过滤，支持 id 或 slug/name 查找"""
     related_model = qs.model._meta.get_field(field_name).remote_field.model
     related_fields = concrete_field_names(related_model)
     if force_id or str(value).isdigit():
@@ -274,6 +294,7 @@ def apply_relation_filter(qs, field_name: str, value: str, *, force_id: bool = F
 
 
 def apply_author_filter(qs, params, post_model):
+    """根据作者参数过滤查询集"""
     model_fields = model_field_names(post_model)
     if "author" not in model_fields:
         if params.get("author") or params.get("author_id"):
@@ -297,6 +318,7 @@ def apply_author_filter(qs, params, post_model):
 
 
 def parse_datetime_bound(value: str, *, upper: bool = False):
+    """解析日期时间字符串，支持日期自动补全为当天开始/结束"""
     parsed = parse_datetime(value)
     if parsed is None:
         parsed_date = parse_date(value)
@@ -310,6 +332,7 @@ def parse_datetime_bound(value: str, *, upper: bool = False):
 
 
 def apply_time_filters(qs, params, post_model):
+    """根据 created_after/created_before 参数进行时间过滤"""
     if "created_at" not in concrete_field_names(post_model):
         if params.get("created_after") or params.get("created_before"):
             raise DiscoveryDependencyUnavailableError(
@@ -325,6 +348,7 @@ def apply_time_filters(qs, params, post_model):
 
 
 def apply_search_backend(qs, query: str, post_model):
+    """应用全文搜索（PostgreSQL 向量搜索或 fallback icontains）"""
     fields = concrete_field_names(post_model)
     searchable_fields = [field for field in ("title", "body") if field in fields]
     if not searchable_fields:
@@ -355,6 +379,7 @@ def apply_search_backend(qs, query: str, post_model):
 
 
 def search_score(obj, query: str) -> float:
+    """计算帖子与搜索查询的匹配分数"""
     if not query:
         return 0.0
     query_lower = query.lower()
@@ -367,6 +392,7 @@ def search_score(obj, query: str) -> float:
 
 
 def field_matches(text: str, query: str, field_name: str, *, context: int = 40):
+    """查找文本中匹配查询的位置及上下文片段"""
     if not text or not query:
         return []
 
@@ -387,6 +413,7 @@ def field_matches(text: str, query: str, field_name: str, *, context: int = 40):
 
 
 def post_matches(obj, query: str):
+    """获取帖子标题和正文中的搜索匹配信息"""
     matches = []
     matches.extend(field_matches(getattr(obj, "title", "") or "", query, "title"))
     matches.extend(field_matches(getattr(obj, "body", "") or "", query, "body"))

@@ -16,6 +16,7 @@ class LikeSerializer(serializers.Serializer):
     target_id = serializers.IntegerField()
 
     def validate(self, attrs):
+        """校验点赞目标是否存在并获取 content_type"""
         target_type = attrs["target_type"]
         target_id = attrs["target_id"]
 
@@ -36,14 +37,17 @@ class LikeStatusSerializer(serializers.Serializer):
 
 
 class FavoriteSerializer(serializers.ModelSerializer):
+    """收藏序列化器，含帖子标题"""
     post_title = serializers.CharField(source="post.title", read_only=True)
 
     class Meta:
+        """序列化器元数据"""
         model = Favorite
         fields = ("id", "post", "post_title", "created_at")
         read_only_fields = ("id", "created_at")
 
     def validate_post(self, value):
+        """校验不能收藏草稿帖子"""
         if value.is_draft:
             raise serializers.ValidationError("不能收藏草稿帖子")
         return value
@@ -55,11 +59,13 @@ class FollowSerializer(serializers.Serializer):
     user_id = serializers.IntegerField()
 
     def validate_user_id(self, value):
+        """校验被关注的用户是否存在"""
         if not User.objects.filter(pk=value).exists():
             raise serializers.ValidationError("用户不存在")
         return value
 
     def validate(self, attrs):
+        """校验不能关注自己"""
         request = self.context.get("request")
         if request and attrs["user_id"] == request.user.id:
             raise serializers.ValidationError({"user_id": "不能关注自己"})
@@ -74,6 +80,7 @@ class FollowUserSerializer(serializers.ModelSerializer):
     nickname = serializers.CharField()
 
     class Meta:
+        """序列化器元数据"""
         model = User
         fields = ("id", "username", "nickname")
         read_only_fields = fields
@@ -83,11 +90,13 @@ class ReportSerializer(serializers.ModelSerializer):
     """举报序列化器"""
 
     class Meta:
+        """序列化器元数据"""
         model = Report
         fields = ("id", "post", "comment", "reason", "status", "created_at")
         read_only_fields = ("id", "status", "created_at")
 
     def validate(self, attrs):
+        """校验必须且只能指定帖子或评论中的一个"""
         post = attrs.get("post")
         comment = attrs.get("comment")
         if not post and not comment:
@@ -104,6 +113,7 @@ class NotificationSerializer(serializers.ModelSerializer):
     post_title = serializers.CharField(source="post.title", read_only=True, default=None)
 
     class Meta:
+        """序列化器元数据"""
         model = Notification
         fields = (
             "id",
@@ -119,6 +129,7 @@ class NotificationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_sender_name(self, obj):
+        """获取发送者名称，系统通知返回'系统'"""
         if obj.sender is None:
             return "系统"
         return obj.sender.nickname or obj.sender.username

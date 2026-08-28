@@ -58,6 +58,9 @@
   </section>
 </template>
 
+/**
+ * 排行榜页面：按周期展示用户声望排名
+ */
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
@@ -81,6 +84,7 @@ const loading = ref(false)
 const error = ref('')
 const myLevelInfo = ref(null)
 
+/** 加载指定周期的排行榜数据 */
 async function loadLeaderboard() {
   loading.value = true
   error.value = ''
@@ -95,6 +99,7 @@ async function loadLeaderboard() {
   }
 }
 
+/** 加载当前用户的等级信息 */
 async function loadMyLevel() {
   try {
     const data = await adminStore.fetchMyLevel()
@@ -104,6 +109,7 @@ async function loadMyLevel() {
   }
 }
 
+/** 切换排名周期 */
 function switchPeriod(value) {
   activePeriod.value = value
   loadLeaderboard()

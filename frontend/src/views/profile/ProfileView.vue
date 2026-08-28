@@ -275,6 +275,9 @@
   </section>
 </template>
 
+/**
+ * 个人主页：资料编辑、帖子历史和收藏列表
+ */
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -351,6 +354,7 @@ function avatarInitials(user) {
   return s.charAt(0).toUpperCase()
 }
 
+/** 切换到指定标签页 */
 function switchTab(key) {
   activeTab.value = key
   router.replace({ query: { ...route.query, tab: key } })
@@ -372,6 +376,7 @@ onMounted(async () => {
   loadFollowers()
 })
 
+/** 加载当前用户的帖子列表（支持分页） */
 async function loadMyPosts(page = 1) {
   if (!userStore.user?.id) return
   loadingPosts.value = true
@@ -393,10 +398,12 @@ async function loadMyPosts(page = 1) {
   }
 }
 
+/** 加载更多帖子（追加分页） */
 function loadMorePosts() {
   loadMyPosts(postsPage.value + 1)
 }
 
+/** 加载当前用户的草稿列表 */
 async function loadMyDrafts() {
   if (!userStore.user?.id) return
   loadingDrafts.value = true
@@ -411,6 +418,7 @@ async function loadMyDrafts() {
   }
 }
 
+/** 加载当前用户的收藏列表 */
 async function loadFavorites() {
   loadingFavorites.value = true
   try {
@@ -423,6 +431,7 @@ async function loadFavorites() {
   }
 }
 
+/** 加载关注列表 */
 async function loadFollowing() {
   loadingFollowing.value = true
   try {
@@ -435,6 +444,7 @@ async function loadFollowing() {
   }
 }
 
+/** 加载粉丝列表 */
 async function loadFollowers() {
   loadingFollowers.value = true
   try {
@@ -447,6 +457,7 @@ async function loadFollowers() {
   }
 }
 
+/** 加载积分明细记录 */
 async function loadPoints() {
   loadingPoints.value = true
   try {
@@ -459,6 +470,7 @@ async function loadPoints() {
   }
 }
 
+/** 加载当前用户的声望等级 */
 async function loadLevel() {
   try {
     levelInfo.value = await fetchLevel()
@@ -467,14 +479,17 @@ async function loadLevel() {
   }
 }
 
+/** 跳转到帖子详情页 */
 function goToPost(post) {
   router.push(`/post/${post.id}`)
 }
 
+/** 跳转到用户主页 */
 function goToUser(userId) {
   router.push({ name: 'user-profile', params: { id: userId } })
 }
 
+/** 删除指定草稿 */
 async function handleDeleteDraft(draft) {
   if (!confirm('确定删除此草稿？')) return
   try {
@@ -487,6 +502,7 @@ async function handleDeleteDraft(draft) {
   }
 }
 
+/** 取消收藏 */
 async function handleRemoveFavorite(fav) {
   try {
     await removeFavorite(fav.id)
@@ -497,6 +513,7 @@ async function handleRemoveFavorite(fav) {
   }
 }
 
+/** 取消关注指定用户 */
 async function handleUnfollow(userId) {
   try {
     await toggleFollow(userId)
@@ -520,6 +537,7 @@ watch(editingProfile, (open) => {
   }
 })
 
+/** 处理头像文件选择，生成预览 URL */
 function handleAvatarChange(e) {
   const file = e.target.files?.[0]
   if (!file) return
@@ -527,6 +545,7 @@ function handleAvatarChange(e) {
   avatarPreview.value = URL.createObjectURL(file)
 }
 
+/** 保存个人资料编辑（支持头像上传） */
 async function handleSaveProfile() {
   savingProfile.value = true
   try {

@@ -13,6 +13,7 @@
           <RouterLink to="/new-topics" @click="mobileMenuOpen = false">新帖</RouterLink>
           <RouterLink to="/notifications" @click="mobileMenuOpen = false">通知</RouterLink>
           <RouterLink to="/leaderboard" @click="mobileMenuOpen = false">积分榜</RouterLink>
+          <RouterLink to="/guide" @click="mobileMenuOpen = false">使用文档</RouterLink>
           <RouterLink v-if="userStore.isAdmin" :to="userStore.isSuperAdmin ? '/admin/dashboard' : '/admin/posts'" @click="mobileMenuOpen = false">管理后台</RouterLink>
         </nav>
       </div>
@@ -80,6 +81,9 @@
   </div>
 </template>
 
+/**
+ * 前台默认布局：顶栏导航 + 侧边栏 + 主内容区
+ */
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
@@ -97,12 +101,14 @@ const passwordDialogOpen = ref(false)
 const mobileMenuOpen = ref(false)
 const topbarActionsRef = ref(null)
 
+/** 退出登录并跳转到登录页 */
 function handleLogout() {
   userStore.logout()
   userMenuOpen.value = false
   router.push({ name: 'login' })
 }
 
+/** 提交搜索查询 */
 function onSearch() {
   const q = String(searchQuery.value || '').trim()
   if (!q) {
@@ -112,10 +118,12 @@ function onSearch() {
   mobileMenuOpen.value = false
 }
 
+/** 切换用户菜单的展开/收起 */
 function toggleUserMenu() {
   userMenuOpen.value = !userMenuOpen.value
 }
 
+/** 跳转到个人主页 */
 function goToProfile() {
   userMenuOpen.value = false
   router.push({ name: 'profile' })

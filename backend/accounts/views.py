@@ -25,6 +25,7 @@ class RegisterView(views.APIView):
     throttle_scope = "write"
 
     def post(self, request):
+        """处理用户注册请求"""
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
@@ -50,6 +51,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     throttle_classes = [ScopedRateThrottle]
 
     def post(self, request, *args, **kwargs):
+        """处理登录请求，返回 JWT token"""
         serializer = self.get_serializer(data=request.data)
         try:
             serializer.is_valid(raise_exception=True)
@@ -67,15 +69,17 @@ class ProfileView(views.APIView):
     throttle_classes = [UserRateThrottle, UserOrAnonScopedRateThrottle]
 
     def get_throttles(self):
+        """写入操作应用 write 限流范围"""
         self.throttle_scope = "write" if self.request.method in {"PUT", "PATCH"} else None
         return super().get_throttles()
 
     def get(self, request):
+        """获取当前用户个人资料"""
         serializer = UserSerializer(request.user)
         return format_response(data=serializer.data)
 
     def put(self, request):
-        # partial=True 表示允许部分更新（比如只改个昵称）
+        """更新当前用户个人资料（允许部分更新）"""
         serializer = UserSerializer(request.user, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
@@ -91,6 +95,7 @@ class ChangePasswordView(views.APIView):
     throttle_scope = "write"
 
     def post(self, request):
+        """处理修改密码请求"""
         serializer = ChangePasswordSerializer(data=request.data)
         if serializer.is_valid():
             user = request.user
@@ -116,6 +121,7 @@ class UserDetailView(views.APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, user_id=None, pk=None):
+        """获取指定用户的详情信息"""
         lookup_id = user_id or pk
         try:
             user = User.objects.annotate(
@@ -137,6 +143,7 @@ class UserDetailView(views.APIView):
 
 
 class StandardPageNumberPagination(PageNumberPagination):
+    """标准分页器，默认每页 20 条"""
     page_size = 20
     page_size_query_param = "page_size"
     max_page_size = 100
@@ -149,6 +156,7 @@ class UserPostsView(views.APIView):
     pagination_class = StandardPageNumberPagination
 
     def get(self, request, user_id):
+        """获取指定用户的帖子列表"""
         try:
             user = User.objects.get(id=user_id)
         except User.DoesNotExist:

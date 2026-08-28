@@ -45,22 +45,32 @@
         </div>
       </aside>
     </div>
+
+    <GuidedTour :open="showTour" @close="finishTour" />
   </section>
 </template>
 
+/**
+ * 首页：英雄区域、活跃版块、热门帖子与校园脉搏
+ */
 <script setup>
 import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePostStore } from '../stores/post'
 import BoardCard from '../components/board/BoardCard.vue'
 import CampusPulse from '../components/pulse/CampusPulse.vue'
+import GuidedTour from '../components/tour/GuidedTour.vue'
 
 const postStore = usePostStore()
 const hotTab = ref('week')
 const boardsLoading = ref(true)
 const hotLoading = ref(true)
+const showTour = ref(false)
 
 onMounted(async () => {
+  if (localStorage.getItem('campus-bbs.tour-pending') === 'true') {
+    showTour.value = true
+  }
   postStore.boardsLoaded = false
   postStore.hotLoadedPeriods = {}
   await Promise.all([
@@ -81,6 +91,11 @@ async function switchHotTab(tab) {
   hotLoading.value = true
   await postStore.fetchHotPosts(tab, true)
   hotLoading.value = false
+}
+
+function finishTour() {
+  showTour.value = false
+  localStorage.removeItem('campus-bbs.tour-pending')
 }
 </script>
 

@@ -8,6 +8,7 @@ from .models import PointRule, PointTransaction
 
 
 def _get_points_for(action: str) -> int:
+    """根据动作类型获取积分值"""
     try:
         rule = PointRule.objects.filter(action=action, enabled=True).first()
         if rule:
@@ -19,7 +20,7 @@ def _get_points_for(action: str) -> int:
 
 @receiver(post_save, sender=Post)
 def post_created_or_featured(sender, instance: Post, created, **kwargs):
-    # 发帖奖励
+    """发帖时奖励积分"""
     if created:
         pts = _get_points_for("post")
         if pts:
@@ -30,7 +31,7 @@ def post_created_or_featured(sender, instance: Post, created, **kwargs):
 
 @receiver(pre_save, sender=Post)
 def post_pre_save(sender, instance: Post, **kwargs):
-    # store previous is_featured state for comparison in post_save
+    """保存前记录旧状态以便后续比较"""
     if instance.pk:
         try:
             prev = Post.objects.filter(pk=instance.pk).values("is_featured").first()
@@ -43,6 +44,7 @@ def post_pre_save(sender, instance: Post, **kwargs):
 
 @receiver(post_save, sender=Post)
 def post_featured_award(sender, instance: Post, created, **kwargs):
+    """帖子被加精时奖励积分"""
     if created:
         return
     prev = getattr(instance, "_prev_is_featured", False)
@@ -59,6 +61,7 @@ def post_featured_award(sender, instance: Post, created, **kwargs):
 
 @receiver(post_save, sender=Comment)
 def comment_created_award(sender, instance: Comment, created, **kwargs):
+    """回帖时奖励积分"""
     if not created:
         return
     pts = _get_points_for("comment")
@@ -74,6 +77,7 @@ def comment_created_award(sender, instance: Comment, created, **kwargs):
 
 @receiver(post_save, sender=Like)
 def like_created_award(sender, instance: Like, created, **kwargs):
+    """内容被点赞时奖励作者积分"""
     if not created:
         return
 
@@ -81,7 +85,6 @@ def like_created_award(sender, instance: Like, created, **kwargs):
     if target is None:
         return
 
-    # award point to author of target if exists and not self-like
     author = getattr(target, "author", None)
     if author is None:
         return
@@ -90,13 +93,10 @@ def like_created_award(sender, instance: Like, created, **kwargs):
 
     pts = _get_points_for("liked")
     if pts:
-        # If target is a comment, associate comment; if post, associate post
         kwargs = {"user": author, "amount": pts, "reason": PointTransaction.REASON_LIKE}
         if hasattr(target, "post") and not hasattr(target, "title"):
-            # it's a comment
             kwargs["comment"] = target
             kwargs["post"] = target.post
         else:
-            # post
             kwargs["post"] = target
         PointTransaction.objects.create(**kwargs)

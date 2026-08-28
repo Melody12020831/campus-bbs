@@ -37,6 +37,9 @@
   </section>
 </template>
 
+/**
+ * 用户公开主页：查看他人资料和帖子
+ */
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -60,6 +63,7 @@ const avatarLabel = computed(() => {
     .toUpperCase()
 })
 
+/** 加载用户公开资料 */
 async function loadProfile() {
   loading.value = true
   const id = route.params.id
@@ -67,6 +71,7 @@ async function loadProfile() {
   loading.value = false
 }
 
+/** 加载用户的帖子列表 */
 async function loadPosts() {
   postsLoading.value = true
   try {

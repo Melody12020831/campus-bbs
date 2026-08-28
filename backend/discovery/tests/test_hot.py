@@ -12,6 +12,7 @@ from discovery.utils import HOT_POSTS_CACHE_KEY, attach_hot_scores, hot_posts_ca
 
 
 def has_post_model():
+    """检查 Post 模型是否可用"""
     try:
         apps.get_model("posts", "Post")
     except LookupError:
@@ -20,10 +21,12 @@ def has_post_model():
 
 
 def get_post_models():
+    """获取 Board 和 Post 模型类"""
     return apps.get_model("posts", "Board"), apps.get_model("posts", "Post")
 
 
 def test_hot_score_uses_backend_formula():
+    """测试热度计算公式正确性"""
     now = timezone.now()
 
     score = hot_score(
@@ -38,6 +41,7 @@ def test_hot_score_uses_backend_formula():
 
 
 def test_attach_hot_scores_sorts_descending_and_limits_are_view_responsibility():
+    """测试 attach_hot_scores 按热度降序排列"""
     now = timezone.now()
     older_popular = SimpleNamespace(
         created_at=now - timedelta(hours=5),
@@ -59,6 +63,7 @@ def test_attach_hot_scores_sorts_descending_and_limits_are_view_responsibility()
 
 
 def test_hot_dependency_missing_returns_clear_503():
+    """测试依赖缺失时返回 503"""
     if has_post_model():
         pytest.skip("posts.Post exists; dependency-missing behavior is not applicable.")
 
@@ -73,6 +78,7 @@ def test_hot_dependency_missing_returns_clear_503():
     not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
 )
 def test_hot_cache_key_exists_after_successful_request():
+    """测试成功请求后缓存键存在"""
     cache.delete(HOT_POSTS_CACHE_KEY)
 
     response = APIClient().get(reverse("discovery-hot"))
@@ -86,6 +92,7 @@ def test_hot_cache_key_exists_after_successful_request():
     not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
 )
 def test_hot_week_period_only_returns_recent_posts(create_user):
+    """测试周榜只返回一周内的帖子"""
     cache.delete(hot_posts_cache_key("week"))
     Board, Post = get_post_models()
     author = create_user(student_id="HOTW001", username="hot_week_author")
@@ -112,6 +119,7 @@ def test_hot_week_period_only_returns_recent_posts(create_user):
     not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
 )
 def test_hot_month_period_includes_month_posts_but_excludes_older_posts(create_user):
+    """测试月榜只返回一月内的帖子"""
     cache.delete(hot_posts_cache_key("month"))
     Board, Post = get_post_models()
     author = create_user(student_id="HOTM001", username="hot_month_author")
@@ -138,6 +146,7 @@ def test_hot_month_period_includes_month_posts_but_excludes_older_posts(create_u
     not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
 )
 def test_hot_all_period_keeps_older_posts(create_user):
+    """测试总榜保留所有帖子"""
     cache.delete(hot_posts_cache_key("all"))
     Board, Post = get_post_models()
     author = create_user(student_id="HOTA001", username="hot_all_author")
@@ -158,6 +167,7 @@ def test_hot_all_period_keeps_older_posts(create_user):
     not has_post_model(), reason="M2 posts.Post is not implemented in this workspace."
 )
 def test_hot_rejects_invalid_period():
+    """测试无效周期参数返回 400"""
     response = APIClient().get(reverse("discovery-hot"), {"period": "year"})
 
     assert response.status_code == 400

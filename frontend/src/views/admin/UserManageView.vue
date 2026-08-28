@@ -142,6 +142,9 @@
   </section>
 </template>
 
+/**
+ * 后台用户管理：搜索用户、修改角色、封禁/解封
+ */
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
@@ -177,6 +180,7 @@ function roleLabel(role) {
   return { user: '用户', moderator: '版主', admin: '管理员' }[role] || role
 }
 
+/** 分页加载用户列表，支持搜索关键字 */
 async function loadUsers() {
   loading.value = true
   error.value = ''
@@ -203,6 +207,7 @@ function goPage(p) {
   loadUsers()
 }
 
+/** 变更用户角色并提示结果 */
 async function onRoleChange(u, event) {
   const role = event.target.value
   try {
@@ -222,6 +227,7 @@ function openBanDialog(u) {
   banError.value = ''
 }
 
+/** 提交封禁表单 */
 async function submitBan() {
   if (!banForm.reason.trim() || !banForm.expiresAt) return
   banSubmitting.value = true
@@ -239,6 +245,7 @@ async function submitBan() {
   }
 }
 
+/** 查看指定用户的封禁历史 */
 async function openBanHistory(u) {
   historyUser.value = u
   historyRecords.value = []
@@ -253,6 +260,7 @@ async function openBanHistory(u) {
   }
 }
 
+/** 解封指定用户 */
 async function handleUnban(record) {
   try {
     await adminStore.unbanUser(record.id)

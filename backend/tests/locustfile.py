@@ -39,6 +39,8 @@ django.setup()
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from posts.models import Board, Post
+
 User = get_user_model()
 
 
@@ -50,35 +52,102 @@ class BbsUser(HttpUser):
         cls = self.__class__
         cls.counter += 1
         uid = cls.counter
-        user = User.objects.create_user(
+        user, _ = User.objects.get_or_create(
             username=f"locust_{uid}",
-            student_id=f"LOC{uid:06d}",
-            password="test123456",
+            defaults={
+                "student_id": f"LOC{uid:06d}",
+                "password": "test123456",
+            },
         )
+        if not _:
+            user.set_password("test123456")
+            user.save(update_fields=["password"])
         refresh = RefreshToken.for_user(user)
         self.token = str(refresh.access_token)
         self.headers = {"Authorization": f"Bearer {self.token}"}
 
     @task(5)
     def list_posts(self):
-        self.client.get("/api/posts/", headers=self.headers)
+        self.client.get("/api/posts/", headers=self.headers, name="/api/posts/")
 
-    @task(3)
+    @task(4)
     def list_boards(self):
-        self.client.get("/api/posts/boards/")
+        self.client.get("/api/posts/boards/", name="/api/posts/boards/")
 
     @task(3)
     def view_hot(self):
-        self.client.get("/api/discovery/hot/")
+        self.client.get("/api/discovery/hot/", name="/api/discovery/hot/")
 
-    @task(2)
+    @task(3)
+    def view_post_detail(self):
+        post_id = (Post.objects.count() - 1) or 1
+        self.client.get(
+            f"/api/posts/{post_id}/",
+            headers=self.headers,
+            name="/api/posts/{id}/",
+        )
+
+    @task(3)
     def search_posts(self):
-        self.client.get("/api/discovery/search/", params={"q": "测试"}, headers=self.headers)
+        self.client.get(
+            "/api/discovery/search/",
+            params={"q": "测试"},
+            headers=self.headers,
+            name="/api/discovery/search/",
+        )
 
     @task(2)
     def view_notifications(self):
-        self.client.get("/api/interactions/notifications/", headers=self.headers)
+        self.client.get(
+            "/api/interactions/notifications/",
+            headers=self.headers,
+            name="/api/interactions/notifications/",
+        )
+
+    @task(2)
+    def like_post(self):
+        post_id = (Post.objects.count() - 1) or 1
+        self.client.post(
+            "/api/interactions/like/",
+            json={"target_type": "post", "target_id": post_id},
+            headers=self.headers,
+            name="/api/interactions/like/",
+        )
+
+    @task(2)
+    def view_board(self):
+        board = Board.objects.first()
+        if board:
+            self.client.get(
+                f"/api/posts/boards/{board.slug}/",
+                name="/api/posts/boards/{slug}/",
+            )
+
+    @task(2)
+    def view_profile(self):
+        self.client.get("/api/auth/me/", headers=self.headers, name="/api/auth/me/")
 
     @task(1)
     def view_leaderboard(self):
-        self.client.get("/api/reputation/leaderboard/")
+        self.client.get(
+            "/api/reputation/leaderboard/",
+            name="/api/reputation/leaderboard/",
+        )
+
+    @task(1)
+    def view_reputation_history(self):
+        self.client.get(
+            "/api/reputation/history/",
+            headers=self.headers,
+            name="/api/reputation/history/",
+        )
+
+    @task(1)
+    def favorite_post(self):
+        post_id = (Post.objects.count() - 1) or 1
+        self.client.post(
+            "/api/interactions/favorites/",
+            json={"post": post_id},
+            headers=self.headers,
+            name="/api/interactions/favorites/",
+        )

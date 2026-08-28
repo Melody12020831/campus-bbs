@@ -10,6 +10,9 @@
   </div>
 </template>
 
+/**
+ * 校园脉搏组件：Canvas 词云展示近 24h 热词
+ */
 <script setup>
 import { ref, onMounted, nextTick, watch } from 'vue'
 import WordCloud from 'wordcloud'

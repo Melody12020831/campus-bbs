@@ -39,6 +39,9 @@
         <button type="button" class="reply-button" @click="$emit('reply', comment)">
           回复
         </button>
+        <button type="button" class="report-button" @click="$emit('report', comment)">
+          举报
+        </button>
       </div>
 
       <div v-if="comment.replies?.length" class="nested-replies">
@@ -50,12 +53,16 @@
           nested
           @reply="$emit('reply', $event)"
           @like="$emit('like', $event)"
+          @report="$emit('report', $event)"
         />
       </div>
     </div>
   </article>
 </template>
 
+/**
+ * 单条评论展示组件：支持嵌套、匿名、点赞和删除
+ */
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -75,7 +82,7 @@ const props = defineProps({
   },
 })
 
-defineEmits(['reply', 'like'])
+defineEmits(['reply', 'like', 'report'])
 
 const authorName = computed(() => {
   if (props.comment.is_anonymous) return `匿名 #${props.comment.id}`
@@ -250,6 +257,20 @@ const formattedCreatedAt = computed(() => {
 
 .reply-button:hover {
   color: var(--color-accent);
+}
+
+.report-button {
+  background: transparent;
+  border: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  margin-left: auto;
+  padding: 0;
+}
+
+.report-button:hover {
+  color: var(--color-danger);
 }
 
 .nested-replies {

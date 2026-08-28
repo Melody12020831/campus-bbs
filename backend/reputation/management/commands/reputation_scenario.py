@@ -1,5 +1,3 @@
-### Usage: python .\manage.py reputation_scenario
-
 from copy import deepcopy
 
 from django.conf import settings
@@ -18,11 +16,14 @@ from reputation.views import LeaderboardView, PointHistoryView, UserLevelView
 
 
 class Command(BaseCommand):
+    """积分场景测试命令，在内存数据库中验证积分逻辑"""
+
     help = "Run a realistic reputation scenario against an isolated in-memory database."
     requires_system_checks = []
     requires_migrations_checks = False
 
     def add_arguments(self, parser):
+        """添加命令行参数"""
         parser.add_argument(
             "--silent",
             action="store_true",
@@ -30,6 +31,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """执行测试场景的主逻辑"""
         original_databases = deepcopy(settings.DATABASES)
         try:
             self._configure_memory_database()
@@ -47,6 +49,7 @@ class Command(BaseCommand):
                 self.stdout.write(line)
 
     def _configure_memory_database(self):
+        """配置使用内存数据库"""
         settings.DATABASES = {
             "default": {
                 "ENGINE": "django.db.backends.sqlite3",
@@ -56,6 +59,7 @@ class Command(BaseCommand):
         connections.close_all()
 
     def _create_schema(self):
+        """在内存数据库中创建所有必要的表"""
         models_to_create = [
             ContentType,
             Permission,
@@ -75,7 +79,7 @@ class Command(BaseCommand):
                 schema_editor.create_model(model)
 
     def _run_scenario(self):
-        # Seed a small production-like setup.
+        """运行完整的积分测试场景并返回结果"""
         PointRule.objects.bulk_create(
             [
                 PointRule(action="post", points=5, description="发帖", enabled=True),
@@ -130,7 +134,6 @@ class Command(BaseCommand):
             object_id=post.pk,
         )
 
-        # Verify the real database side effects produced by signals.
         alice_total = (
             PointTransaction.objects.filter(user=alice).aggregate(total=Sum("amount"))["total"] or 0
         )

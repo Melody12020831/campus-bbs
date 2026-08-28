@@ -11,6 +11,14 @@ quote-style = "double"
 indent-style = "space"
 line-ending = "auto"
 
+[tool.interrogate]
+ignore-init-method = true
+ignore-module = true
+ignore-private = true
+ignore-nested-functions = true
+fail-under = 65
+exclude = ["migrations/*", "tests/*", "conftest.py"]
+
 [tool.ruff.lint.per-file-ignores]
 "*/tests/*" = ["ARG", "PTH", "N806", "B017", "E501"]
 "*/migrations/*" = ["E", "F", "I", "N"]

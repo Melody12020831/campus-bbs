@@ -64,6 +64,9 @@
   </div>
 </template>
 
+/**
+ * 管理后台布局：侧边栏导航 + 顶部操作栏 + 内容区
+ */
 <script setup>
 import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'

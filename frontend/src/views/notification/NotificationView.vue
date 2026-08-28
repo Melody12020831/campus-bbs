@@ -111,6 +111,9 @@
   </section>
 </template>
 
+/**
+ * 通知列表页面：支持类型和已读状态筛选
+ */
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 
@@ -153,6 +156,7 @@ onMounted(() => {
   void loadPage(1)
 })
 
+/** 包装异步操作：自动管理 loading 状态并处理错误 */
 async function runWithLoading(task, errorMessage) {
   loading.value = true
   try {
@@ -165,6 +169,7 @@ async function runWithLoading(task, errorMessage) {
   }
 }
 
+/** 加载指定页的通知 */
 function loadPage(page) {
   clearSelected()
   return runWithLoading(
@@ -173,6 +178,7 @@ function loadPage(page) {
   )
 }
 
+/** 切换通知类型筛选 */
 function handleTypeChange(type) {
   clearSelected()
   return runWithLoading(
@@ -181,6 +187,7 @@ function handleTypeChange(type) {
   )
 }
 
+/** 切换已读/未读筛选 */
 function handleReadFilterChange(filter) {
   clearSelected()
   return runWithLoading(

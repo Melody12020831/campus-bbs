@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 
 import client from '../api/client'
 
+// 帖子浏览与搜索状态管理，涵盖版块列表、帖子列表、热门帖子、搜索结果
 export const usePostStore = defineStore('post', {
   state: () => ({
     boards: [],
@@ -42,6 +43,7 @@ export const usePostStore = defineStore('post', {
   },
 
   actions: {
+    /** 获取版块列表（首次加载后缓存，后续直接返回） */
     async fetchBoards() {
       if (this.boardsLoaded && this.boards.length) return this.boards
       try {
@@ -54,6 +56,7 @@ export const usePostStore = defineStore('post', {
       return this.boards
     },
 
+    /** 获取热门帖子，支持按周期切换和强制刷新 */
     async fetchHotPosts(period = 'week', forceRefresh = false) {
       if (!forceRefresh && this.hotLoadedPeriods[period] && this.hotPostsByPeriod[period]) {
         this.hotPosts = this.hotPostsByPeriod[period]
@@ -70,6 +73,7 @@ export const usePostStore = defineStore('post', {
       return this.hotPosts
     },
 
+    /** 分页获取帖子列表，支持排序和版块筛选 */
     async fetchPosts({ page = 1, ordering = '-created_at', board = '' } = {}) {
       const params = { page, ordering }
       if (board) params.board = board
@@ -86,6 +90,7 @@ export const usePostStore = defineStore('post', {
       }
     },
 
+    /** 获取版块详情 */
     async fetchBoardDetail(slug) {
       try {
         const data = await client.get(`/posts/boards/${slug}/`)
@@ -97,6 +102,7 @@ export const usePostStore = defineStore('post', {
       }
     },
 
+    /** 分页获取指定版块下的帖子 */
     async fetchBoardPosts({ slug, page = 1, ordering = '-created_at' } = {}) {
       const params = { page, ordering }
       try {
@@ -112,6 +118,7 @@ export const usePostStore = defineStore('post', {
       }
     },
 
+    /** 搜索帖子，支持分页 */
     async search({ query, page = 1 } = {}) {
       const params = { q: query, page }
       try {
@@ -128,6 +135,7 @@ export const usePostStore = defineStore('post', {
       }
     },
 
+    /** 加载下一页帖子（从 nextPage URL 解析页码） */
     loadNextPosts() {
       if (!this.nextPage) return
       const url = new URL(this.nextPage, window.location.origin)
@@ -135,6 +143,7 @@ export const usePostStore = defineStore('post', {
       return this.fetchPosts({ page })
     },
 
+    /** 加载下一页版块帖子 */
     loadNextBoardPosts() {
       if (!this.boardNextPage) return
       const url = new URL(this.boardNextPage, window.location.origin)
@@ -142,6 +151,7 @@ export const usePostStore = defineStore('post', {
       return this.fetchBoardPosts({ slug: this.currentBoard?.slug, page })
     },
 
+    /** 加载下一页搜索结果 */
     loadNextSearch() {
       if (!this.searchNext) return
       const url = new URL(this.searchNext, window.location.origin)
@@ -149,6 +159,7 @@ export const usePostStore = defineStore('post', {
       return this.search({ query: this.lastSearchQuery, page })
     },
 
+    /** 根据 ID 获取单篇帖子（容错，失败返回 null） */
     async fetchPost(id) {
       try {
         const data = await client.get(`/posts/${id}/`)

@@ -35,6 +35,9 @@
   </div>
 </template>
 
+/**
+ * 修改密码弹窗组件
+ */
 <script setup>
 import { reactive, ref, watch } from 'vue'
 import { useAppStore } from '../../stores/app'

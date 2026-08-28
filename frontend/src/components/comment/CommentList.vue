@@ -37,6 +37,7 @@
         :is-comment-animating="isCommentAnimating"
         @reply="$emit('reply', $event)"
         @like="$emit('like-comment', $event)"
+        @report="$emit('report-comment', $event)"
       />
     </div>
 
@@ -50,6 +51,9 @@
   </section>
 </template>
 
+/**
+ * 评论列表组件：支持分页加载和排序切换
+ */
 <script setup>
 import CommentItem from './CommentItem.vue'
 
@@ -84,7 +88,7 @@ defineProps({
   },
 })
 
-defineEmits(['load-more', 'retry', 'sort-change', 'reply', 'like-comment'])
+defineEmits(['load-more', 'retry', 'sort-change', 'reply', 'like-comment', 'report-comment'])
 </script>
 
 <style scoped>

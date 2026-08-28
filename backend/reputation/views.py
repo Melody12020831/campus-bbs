@@ -13,19 +13,25 @@ User = get_user_model()
 
 
 class PointHistoryView(generics.ListAPIView):
+    """积分历史记录 API"""
+
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = PointTransactionSerializer
 
     def get_queryset(self):
+        """获取当前用户的积分流水"""
         return PointTransaction.objects.filter(user=self.request.user).select_related(
             "post", "comment"
         )
 
 
 class LeaderboardView(generics.ListAPIView):
+    """积分排行榜 API"""
+
     permission_classes = []
 
     def list(self, request, *args, **kwargs):
+        """返回指定周期的积分排行榜"""
         period = request.query_params.get("period", "all")
         limit = int(request.query_params.get("limit", 50))
         qs = PointTransaction.objects.all()
@@ -54,11 +60,13 @@ class LeaderboardView(generics.ListAPIView):
 
 
 class UserLevelView(generics.RetrieveAPIView):
+    """用户等级查询 API"""
+
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = UserLevelSerializer
 
     def get_object(self):
-        # compute current user's total points and return highest level <= points
+        """根据当前用户积分计算对应的等级"""
         total = (
             PointTransaction.objects.filter(user=self.request.user).aggregate(total=Sum("amount"))[
                 "total"

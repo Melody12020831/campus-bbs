@@ -47,6 +47,9 @@
   </teleport>
 </template>
 
+/**
+ * 举报弹窗：选择举报原因并提交
+ */
 <script setup>
 import { ref, watch } from 'vue'
 

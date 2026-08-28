@@ -85,6 +85,9 @@
   </section>
 </template>
 
+/**
+ * 注册页面：填写学号、用户名、密码注册新账号
+ */
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -109,6 +112,7 @@ const form = reactive({
   password_confirm: '',
 })
 
+/** 提交注册表单，校验密码一致性后自动登录 */
 async function handleSubmit() {
   submitting.value = true
   errorMessage.value = ''
@@ -134,6 +138,7 @@ async function handleSubmit() {
       password_confirm: form.password_confirm,
     })
 
+    localStorage.setItem('campus-bbs.tour-pending', 'true')
     appStore.pushToast('注册成功，已自动登录', 'success')
 
     await router.replace('/')

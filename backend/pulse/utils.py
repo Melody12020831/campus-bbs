@@ -10,6 +10,7 @@ _stopwords_cache = None
 
 
 def _load_stopwords():
+    """加载停用词表并缓存"""
     global _stopwords_cache
     if _stopwords_cache is None:
         path = Path(__file__).parent / 'stopwords.txt'
@@ -22,6 +23,7 @@ def _load_stopwords():
 
 
 def _clean_text(text):
+    """清洗文本：去除链接、HTML标签和特殊字符"""
     if not text:
         return ''
     text = re.sub(r'https?://\S+', '', text)
@@ -31,6 +33,7 @@ def _clean_text(text):
 
 
 def generate_campus_pulse():
+    """生成近24小时校园热点词云数据"""
     from django.apps import apps
     Post = apps.get_model('posts', 'Post')
     Comment = apps.get_model('posts', 'Comment')

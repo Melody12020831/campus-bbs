@@ -23,12 +23,18 @@ from .utils import (
 
 
 class DiscoveryDependencyMixin:
+    """发现模块依赖检查混入类"""
+
     def dependency_unavailable_response(self, exc):
+        """返回依赖不可用的错误响应"""
         return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 class HotPostsView(DiscoveryDependencyMixin, APIView):
+    """热点帖子 API"""
+
     def get(self, request):
+        """获取指定周期内的热门帖子列表"""
         try:
             period = normalize_hot_period(request.query_params.get("period"))
         except ValueError as exc:
@@ -57,9 +63,12 @@ class HotPostsView(DiscoveryDependencyMixin, APIView):
 
 
 class SearchView(DiscoveryDependencyMixin, generics.GenericAPIView):
+    """帖子搜索 API"""
+
     serializer_class = SearchPostSerializer
 
     def get(self, request):
+        """执行全文搜索并返回结果"""
         query = request.query_params.get("q", "").strip()
         if not query:
             return Response(

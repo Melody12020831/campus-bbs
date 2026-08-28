@@ -40,6 +40,9 @@
   </section>
 </template>
 
+/**
+ * 最新帖子页面：按时间倒序展示全站新帖
+ */
 <script setup>
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -51,23 +54,27 @@ const postStore = usePostStore()
 const ordering = ref('-created_at')
 const loading = ref(false)
 
+/** 加载最新帖子列表，支持分页 */
 async function loadPosts(page = 1) {
   loading.value = true
   await postStore.fetchPosts({ page, ordering: ordering.value })
   loading.value = false
 }
 
+/** 切换排序方式并重置到第一页 */
 function setOrdering(value) {
   if (ordering.value === value) return
   ordering.value = value
   loadPosts(1)
 }
 
+/** 加载下一页 */
 function loadNext() {
   if (!postStore.hasNextPage) return
   loadPosts(postStore.currentPage + 1)
 }
 
+/** 加载上一页 */
 function loadPrev() {
   if (!postStore.hasPreviousPage) return
   loadPosts(Math.max(1, postStore.currentPage - 1))

@@ -5,6 +5,7 @@ from .models import Board, Comment, Post
 
 @admin.register(Board)
 class BoardAdmin(admin.ModelAdmin):
+    """板块后台管理"""
     list_display = ("name", "slug", "parent", "moderator")
     list_filter = ("parent",)
     search_fields = ("name", "slug", "description")
@@ -13,6 +14,7 @@ class BoardAdmin(admin.ModelAdmin):
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
+    """帖子后台管理"""
     list_display = (
         "title",
         "board",
@@ -31,6 +33,7 @@ class PostAdmin(admin.ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
+    """评论后台管理"""
     list_display = ("post", "author", "parent", "quote", "is_anonymous", "created_at")
     list_filter = ("is_anonymous", "created_at")
     search_fields = ("body", "author__username", "author__student_id", "post__title")

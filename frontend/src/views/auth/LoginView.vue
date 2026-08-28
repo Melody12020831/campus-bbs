@@ -58,6 +58,9 @@
   </section>
 </template>
 
+/**
+ * 登录页面：学号/用户名 + 密码登录
+ */
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -78,6 +81,7 @@ const form = reactive({
   password: '',
 })
 
+/** 提交登录表单，成功后跳转至 redirect 或首页 */
 async function handleSubmit() {
   submitting.value = true
   errorMessage.value = ''

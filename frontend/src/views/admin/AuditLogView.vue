@@ -48,7 +48,11 @@
   </section>
 </template>
 
+/**
+ * 后台审计日志：按操作/操作人/目标类型筛选
+ */
 <script setup>
+/** Audit log viewer: browse administrative actions with filters. */
 import { onMounted, ref } from 'vue'
 import { useAdminStore } from '../../stores/admin'
 import { formatDate } from '../../utils/format'
@@ -82,6 +86,7 @@ function actionLabel(action) {
   return actionLabels[action] || action
 }
 
+/** 加载审计日志，支持按操作类型和目标类型筛选 */
 async function loadLogs() {
   loading.value = true
   try {

@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 
 
 def env_bool(key: str, default: bool = False) -> bool:
+    """读取环境变量并转为布尔值"""
     val = os.environ.get(key)
     if val is None:
         return default

@@ -629,7 +629,7 @@ class TestModeratorContentManagement:
         assert response.status_code == 200
         assert len(response.data["data"]) >= 1
 
-    def test_moderator_cannot_pin_post(self, api_client, moderator, board, create_user):
+    def test_moderator_can_pin_post(self, api_client, moderator, board, create_user):
         from posts.models import Post
 
         author = create_user(student_id="MOD_CT_B", username="mod_ct_author2")
@@ -640,9 +640,11 @@ class TestModeratorContentManagement:
             {"is_pinned": True},
             format="json",
         )
-        assert response.status_code == 403
+        assert response.status_code == 200
+        post.refresh_from_db()
+        assert post.is_pinned is True
 
-    def test_moderator_cannot_delete_comment(self, api_client, moderator, board, create_user):
+    def test_moderator_can_delete_comment(self, api_client, moderator, board, create_user):
         from posts.models import Comment, Post
 
         author = create_user(student_id="MOD_CT_C", username="mod_ct_author3")
@@ -650,4 +652,5 @@ class TestModeratorContentManagement:
         comment = Comment.objects.create(post=post, author=author, body="待删评论")
         api_client.force_authenticate(user=moderator)
         response = api_client.delete(f"/api/admin/comments/{comment.id}/")
-        assert response.status_code == 403
+        assert response.status_code == 200
+        assert not Comment.objects.filter(pk=comment.id).exists()

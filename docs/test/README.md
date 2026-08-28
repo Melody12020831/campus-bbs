@@ -11,7 +11,7 @@
 ### 1. 启动数据库
 
 ```bash
-docker compose up -d       # 启动 PostgreSQL（端口 5432）
+docker compose up -d postgres   # 仅启动 PostgreSQL（端口 5432），用于手动开发
 ```
 
 ### 2. 启动后端
@@ -421,17 +421,19 @@ CI 包含 4 个独立 job：
 如需在本地模拟 CI 环境：
 
 ```bash
-docker compose up -d              # 启动 PostgreSQL
+docker compose up -d postgres     # 启动 PostgreSQL（供 CI 测试）
 cd backend
 PERFORMANCE_TEST=1 python -m pytest --cov=...  # 带覆盖率运行
 ```
 
-## Docker 测试环境
+## Docker 开发/测试环境
 
-启动 PostgreSQL 测试数据库：
+`docker-compose.yml` 包含三个服务：`postgres`、`backend`（Django + Gunicorn）、`frontend`（Nginx）。
+
+### 仅启动数据库（手动开发）
 
 ```bash
-docker compose up -d
+docker compose up -d postgres
 ```
 
 然后在 `backend/.env`（已被 `.gitignore` 排除，不会提交到仓库）中写入数据库配置：
@@ -445,7 +447,15 @@ DB_HOST=127.0.0.1
 DB_PORT=5432
 ```
 
-停止并清理：
+### 一键启动全栈（Docker Compose）
+
+```bash
+docker compose up -d
+```
+
+访问 `http://localhost:80` 即可使用完整应用（前端 → Nginx, 后端 → Gunicorn）。
+
+### 停止并清理
 
 ```bash
 docker compose down
